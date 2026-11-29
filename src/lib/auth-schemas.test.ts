@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { normalizeNigerianPhone, signupSchema } from "./auth-schemas";
 
 const base = {
-  fullName: "Ada Okafor", email: "ada@example.com", phone: "08031234567",
+  fullName: "Ada Okafor", username: "ada_okafor", email: "ada@example.com", phone: "08031234567",
   password: "secret123", confirmPassword: "secret123", source: "whatsapp" as const,
 };
 

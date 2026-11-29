@@ -8,7 +8,7 @@ type AnalyticsData = {
   campaigns: { campaign_id:string; campaign_title:string; product_title:string; campaign_views:number; campaign_clicks:number; product_clicks:number; whatsapp_clicks:number; product_views:number; orders:number; order_value_kobo:number; ends_at:string; is_active:boolean }[];
   products: { product_id:string; product_title:string; views:number; clicks:number; whatsapp_clicks:number }[];
 };
-const money=(k:number)=>`₦${(k/100).toLocaleString("en-NG",{maximumFractionDigits:2})};
+const money=(k:number)=>`₦${(k/100).toLocaleString("en-NG",{maximumFractionDigits:2})}`;
 
 export function VendorCampaignAnalytics({storeId}:{storeId:string}) {
   const [days,setDays]=useState(30);
