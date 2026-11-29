@@ -46,7 +46,7 @@ export function CustomerShell({ children }: { children: ReactNode }) {
         <span className="hidden text-sm text-muted-foreground lg:block">Welcome to Smart Browsers</span>
         <div className="flex gap-2">
           <Link to="/app/$section" params={{ section: "notifications" }} aria-label="Notifications" className="relative grid size-10 place-items-center rounded-full bg-muted">
-            <Bell className="size-5" />{unreadCount>0&&<span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-red-600 px-1.5 py-0.5 text-center text-[10px] font-bold leading-4 text-white">{unreadCount>99?"99+":unreadCount}</span>
+            <Bell className="size-5" />{unreadCount>0&&<span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-red-600 px-1.5 py-0.5 text-center text-[10px] font-bold leading-4 text-white">{unreadCount>99?"99+":unreadCount}</span>}
           </Link>
           <Link to="/app/$section" params={{ section: "account" }} aria-label="My account" className="grid size-10 place-items-center rounded-full bg-muted">
             <UserCircle className="size-5" />
