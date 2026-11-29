@@ -126,7 +126,7 @@ begin
     'product_clicks',coalesce((select sum(e.event_count) from public.vendor_market_daily_events e where e.store_id=_store_id and e.product_id=p.id and e.event_type='product_click' and e.event_date>=since_date),0),
     'whatsapp_clicks',coalesce((select sum(e.event_count) from public.vendor_market_daily_events e where e.store_id=_store_id and e.product_id=p.id and e.event_type='whatsapp_click' and e.event_date>=since_date),0),
     'product_views',coalesce((select sum(v.view_count) from public.vendor_product_daily_views v where v.store_id=_store_id and v.product_id=p.id and v.view_date>=since_date),0),
-    'orders',coalesce((select count(*) from public.vendor_orders o where o.store_id=_store_id and o.campaign_id=c.id and o.created_at>=since_date::timestamptz),0),
+    'orders',coalesce((select count(*) from public.vendor_orders o where o.store_id=_store_id and o.campaign_id=c.id and o.created_at>=since_date::timestamptz and o.status not in ('cancelled','rejected')),0),
     'order_value_kobo',coalesce((select sum(o.total_kobo) from public.vendor_orders o where o.store_id=_store_id and o.campaign_id=c.id and o.created_at>=since_date::timestamptz and o.status not in ('cancelled','rejected')),0),
     'ends_at',c.ends_at,'is_active',c.is_active
   ) order by c.created_at desc),'[]'::jsonb) into campaign_rows
