@@ -1,15 +1,18 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { Bell, Menu, UserCircle, X } from "lucide-react";
 import { Footer } from "@/components/shared/Footer";
 import { customerNav, customerBottomNav } from "@/config/navigation";
 import { LogoMark } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
 import { FloatingSupportButton } from "@/components/customer/FloatingSupportButton";
 
 export function CustomerShell({ children }: { children: ReactNode }) {
   const { section } = useParams({ strict: false }) as { section?: string };
   const [open, setOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  useEffect(() => { let channel: any; let alive = true; (async () => { const {data:userData}=await supabase.auth.getUser(); const userId=userData.user?.id; if(!userId||!alive)return; const refresh=async()=>{const {count,error}=await supabase.from("user_notifications" as any).select("id",{count:"exact",head:true}).is("read_at",null);if(!error&&alive)setUnreadCount(count??0);}; await refresh(); channel=supabase.channel("notification-count").on("postgres_changes",{event:"*",schema:"public",table:"user_notifications",filter:"user_id=eq."+userId},refresh).subscribe(); })(); return()=>{alive=false;if(channel)supabase.removeChannel(channel);}; },[]);
   const bottom = customerNav.filter((n) => customerBottomNav.includes(n.slug));
 
   const NavList = ({ onPick }: { onPick?: () => void }) => (
@@ -42,8 +45,8 @@ export function CustomerShell({ children }: { children: ReactNode }) {
         <span className="lg:hidden"><LogoMark /></span>
         <span className="hidden text-sm text-muted-foreground lg:block">Welcome to Smart Browsers</span>
         <div className="flex gap-2">
-          <Link to="/app/$section" params={{ section: "notifications" }} aria-label="Notifications" className="grid size-10 place-items-center rounded-full bg-muted">
-            <Bell className="size-5" />
+          <Link to="/app/$section" params={{ section: "notifications" }} aria-label="Notifications" className="relative grid size-10 place-items-center rounded-full bg-muted">
+            <Bell className="size-5" />{unreadCount>0&&<span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-red-600 px-1.5 py-0.5 text-center text-[10px] font-bold leading-4 text-white">{unreadCount>99?"99+":unreadCount}</span>
           </Link>
           <Link to="/app/$section" params={{ section: "account" }} aria-label="My account" className="grid size-10 place-items-center rounded-full bg-muted">
             <UserCircle className="size-5" />

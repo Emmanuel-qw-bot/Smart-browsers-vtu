@@ -57,6 +57,7 @@ function SectionPage() {
   useEffect(()=>{const types:Record<string,string[]>={wallet:["wallet_credit"],rewards:["reward_ready"],"weekend-rush":["weekend_rush"]};const selected=types[slug];if(!selected)return;supabase.from("user_notifications" as any).update({read_at:new Date().toISOString()}).is("read_at",null).in("notification_type",selected).then(()=>queryClient.invalidateQueries({queryKey:["user-notifications"]}));},[slug,queryClient]);
 
   const item = findNav(customerNav, slug)!;
+  if (slug === "notifications") return <PageScaffold item={item} live><section className="space-y-3"><div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">{unread.length} unread</p><button type="button" disabled={!unread.length} onClick={async()=>{await supabase.from("user_notifications" as any).update({read_at:new Date().toISOString()}).is("read_at",null);await queryClient.invalidateQueries({queryKey:["user-notifications"]});}} className="rounded-xl border px-3 py-2 text-sm font-medium disabled:opacity-40">Mark all as read</button></div>{notificationsQuery.isLoading&&<div className="rounded-xl border p-5 text-sm text-muted-foreground">Loading notifications…</div>}{notificationsQuery.error&&<div className="rounded-xl border border-destructive/30 p-4 text-sm text-destructive">Could not load notifications.</div>}{!notificationsQuery.isLoading&&!notifications.length&&<div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">No notifications yet.</div>}{notifications.map(n=><article key={n.id} className={"rounded-2xl border p-4 "+(!n.read_at?"border-primary/30 bg-primary/5":"bg-card")}><div className="flex items-start gap-3"><div className="min-w-0 flex-1"><p className="font-semibold">{n.title}</p><p className="mt-1 text-sm text-muted-foreground">{n.message}</p><p className="mt-2 text-xs text-muted-foreground">{new Date(n.created_at).toLocaleString("en-NG")}</p>{n.action_path&&<a href={n.action_path} className="mt-2 inline-block text-sm font-semibold text-primary underline">Open</a>}</div>{!n.read_at&&<button type="button" onClick={async()=>{await supabase.from("user_notifications" as any).update({read_at:new Date().toISOString()}).eq("id",n.id);await queryClient.invalidateQueries({queryKey:["user-notifications"]});}} className="shrink-0 rounded-lg border px-2.5 py-1.5 text-xs">Mark read</button>}</div></article>)}</section></PageScaffold>;
   if (slug === "account") {
       return <PageScaffold item={item} live><AccountPanel /></PageScaffold>;
       }
@@ -110,7 +111,7 @@ function SectionPage() {
                                               if (slug !== "dashboard") {
                                                 return <PageScaffold item={item} />;
                                               }
-  const quick = customerNav.filter((n) => ["buy-data", "squad-recharge", "buy-airtime", "airtime-to-cash", "wallet", "rewards", "referrals", "weekend-rush", "support", "mini-shop"].includes(n.slug));
+  const quick = customerNav.filter((n) => ["buy-data", "squad-recharge", "buy-airtime", "airtime-to-cash", "wallet", "rewards", "referrals", "weekend-rush", "support", "mini-shop", "datalock-vault"].includes(n.slug));
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 animate-rise">
@@ -132,6 +133,7 @@ function SectionPage() {
             support: { tile: "bg-teal-50 dark:bg-teal-950/40 border-teal-100 dark:border-teal-900", icon: "bg-teal-100 text-teal-700 dark:bg-teal-900 dark:text-teal-300" },
             "squad-recharge": { tile: "bg-fuchsia-50 dark:bg-fuchsia-950/40 border-fuchsia-100 dark:border-fuchsia-900", icon: "bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-900 dark:text-fuchsia-300" },
             "mini-shop": { tile: "bg-orange-50 dark:bg-orange-950/40 border-orange-200 dark:border-orange-900 ring-1 ring-orange-100 dark:ring-orange-900/60", icon: "bg-orange-500 text-white shadow-sm" },
+            "datalock-vault": { tile: "bg-violet-50 dark:bg-violet-950/40 border-violet-200 dark:border-violet-900", icon: "bg-violet-500 text-white shadow-sm" },
           };
           const style = styles[q.slug] ?? { tile: "bg-card border-border", icon: "bg-secondary text-secondary-foreground" };
           return (
@@ -143,7 +145,7 @@ function SectionPage() {
           );
         })}
       </div>
-      {notifications.length>0&&<section className="space-y-3"><div className="flex items-center justify-between"><h2 className="font-display text-lg font-semibold">Notifications</h2><span className="text-xs text-muted-foreground">{unread.length} unread</span></div><div className="space-y-2">{notifications.slice(0,6).map(n=><article key={n.id} className={"rounded-xl border p-3 "+(!n.read_at?"border-primary/30 bg-primary/5":"bg-card")}><div className="flex items-start gap-2"><div className="min-w-0 flex-1"><p className="text-sm font-semibold">{n.title}</p><p className="mt-1 text-xs text-muted-foreground">{n.message}</p><p className="mt-1 text-[10px] text-muted-foreground">{new Date(n.created_at).toLocaleString("en-NG")}</p></div>{!n.read_at&&<button type="button" onClick={async()=>{await supabase.from("user_notifications" as any).update({read_at:new Date().toISOString()}).eq("id",n.id);await queryClient.invalidateQueries({queryKey:["user-notifications"]});}} className="rounded-lg border px-2 py-1 text-[10px] font-medium">Mark read</button>}</div></article>)}</div></section>}
+      {notifications.length>0&&<section className="space-y-2"><div className="flex items-center justify-between"><h2 className="font-display text-lg font-semibold">Recent notifications</h2><Link to="/app/$section" params={{section:"notifications"}} className="text-xs font-semibold text-primary underline">See all</Link></div>{notifications.slice(0,2).map(n=><Link key={n.id} to="/app/$section" params={{section:"notifications"}} className={"block rounded-xl border p-3 "+(!n.read_at?"border-primary/30 bg-primary/5":"bg-card")}><p className="text-sm font-semibold">{n.title}</p><p className="mt-1 text-xs text-muted-foreground">{n.message}</p><p className="mt-1 text-[10px] text-muted-foreground">{new Date(n.created_at).toLocaleString("en-NG")}</p></Link>)}</section>}
       <h2 className="font-display text-lg font-semibold">Recent transactions</h2>
       <TransactionList limit={2} />
     </div>
