@@ -269,17 +269,21 @@ const kobo = Math.round(data.amountNaira * 100);
                                                             });
 export const getCustomerProducts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-    .handler(async ({ context }) => {
-        const { data, error } = await context.supabase
-              .from("vtu_products")
-                    .select("id, service, network_name, network_id, plan_name, validity, selling_price_kobo, min_amount_kobo, max_amount_kobo")
-                          .eq("active", true)
-                                .eq("archived", false)
-                                      .order("selling_price_kobo", { ascending: true });
-
-                                          if (error) throw new Error("Could not load products.");
-                                              return { products: data ?? [], purchasesAvailable: true };
-                                                });
+  .handler(async () => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: products, error } = await supabaseAdmin.from("vtu_products")
+      .select("id,provider_id,service,network_name,network_id,plan_name,validity,selling_price_kobo,min_amount_kobo,max_amount_kobo")
+      .eq("active", true).eq("archived", false).order("selling_price_kobo", { ascending: true });
+    if (error) throw new Error("Could not load products.");
+    const providerIds=[...new Set((products??[]).map(p=>p.provider_id))];
+    const {data:providers,error:providerError}=await supabaseAdmin.from("vtu_providers")
+      .select("id,enabled,data_enabled,airtime_enabled").in("id",providerIds);
+    if(providerError)throw new Error("Could not verify product provider availability.");
+    const providerMap=new Map((providers??[]).map(p=>[p.id,p]));
+    const visible=(products??[]).filter(p=>{const provider=providerMap.get(p.provider_id);return !!provider&&provider.enabled&&(p.service==="data"?provider.data_enabled:provider.airtime_enabled);})
+      .map(({provider_id,...p})=>p);
+    return {products:visible,purchasesAvailable:true};
+  });
 const BIGISUB_AIRTIME_NETWORK_IDS: Record<string, number> = { MTN: 1, GLO: 2, AIRTEL: 3, "9MOBILE": 4 };
 function normalizeAirtimeNetworkName(raw: string): string {
   const cleaned = raw.trim().toUpperCase().replace(/\s+/g, "");

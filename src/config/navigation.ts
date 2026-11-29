@@ -55,7 +55,7 @@ export const adminNav: NavItem[] = [
   { slug: "airtime-cash", label: "Airtime-to-Cash Requests", icon: ArrowLeftRight, description: "Configure conversion rates and verify customer requests." },
   { slug: "vendor-subscriptions", label: "Vendor Subscriptions", icon: Crown, description: "Manage Starter, Pro and Enterprise plan prices and features." },
   { slug: "datalock-vault", label: "DataLock Vault Settings", icon: LockKeyhole, description: "Configure premium access, fees and vault rules." },
-  { slug: "platform-settings", label: "Platform Settings", icon: Settings, description: "General platform configuration." },
+  { slug: "platform-settings", label: "Feature Availability", icon: Settings, description: "Manually enable/disable Mini Shop and DataLock with customer countdown notices." },
 ];
 
 export const findNav = (items: NavItem[], slug: string) => items.find((i) => i.slug === slug);

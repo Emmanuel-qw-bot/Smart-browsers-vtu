@@ -22,6 +22,7 @@ const slugify=(s:string)=>s.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").repl
 export function CustomerMiniShop(){
   const qc=useQueryClient();
   const q=useQuery({queryKey:["mini-shop"],queryFn:()=>getMyMiniShop()});
+  const availability=useQuery({queryKey:["feature-availability"],queryFn:()=>import("@/lib/feature-availability.functions").then(m=>m.getFeatureAvailability())});
   const saveStore=useServerFn(saveMiniShopStore);
   const saveProduct=useServerFn(saveMiniShopProduct);
   const removeProduct=useServerFn(deleteMiniShopProduct);
@@ -50,6 +51,9 @@ export function CustomerMiniShop(){
   const [paymentStatus,setPaymentStatus]=useState<"paid"|"unpaid">("paid");
   const [quantities,setQuantities]=useState<Record<string,number>>({});
   const [busy,setBusy]=useState(false);
+  if(availability.isLoading)return <div className="p-5">Loading Mini Shop availability…</div>;
+  if(availability.error)return <div className="rounded-xl border p-4 text-sm text-destructive">Mini Shop availability could not be verified. Please try again.</div>;
+  if(!availability.data?.mini_shop_enabled){const until=availability.data.mini_shop_countdown_until;return <section className="space-y-3 rounded-3xl border bg-card p-5 text-center"><div className="mx-auto grid size-16 place-items-center rounded-2xl bg-orange-500/10 text-orange-600"><Store className="size-8"/></div><h2 className="text-xl font-bold">{availability.data.mini_shop_disabled_message}</h2>{until&&<p className="text-sm text-muted-foreground">Countdown target: {new Date(until).toLocaleString("en-NG")} · It will not open automatically.</p>}<p className="text-sm text-muted-foreground">The Mini Shop is currently disabled by the administrator.</p></section>;}
   const data=q.data;
   const store=data?.store as StoreProfile|null;
   const products=(data?.products??[]) as Product[];
