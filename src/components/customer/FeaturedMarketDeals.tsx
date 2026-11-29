@@ -49,7 +49,7 @@ export function FeaturedMarketDeals() {
       key: "c" + c.campaign_id,
       id: c.product_id,
       title: c.product_title,
-      price: Number(c.campaign_price_kobo),
+      price: Number(c.campaign_price_kobo ?? (c.campaign_type === "percentage" ? Math.round(c.original_price_kobo * (1 - Number(c.discount_percent || 0) / 100)) : Number(c.promotional_price_kobo || c.original_price_kobo))),
       original: c.original_price_kobo,
       image: c.image_url,
       store: c.store_name,
