@@ -3,10 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Flame, ArrowRight, Store, Tag, Clock, ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { trackVendorMarketEvent } from "@/lib/vendor-market-analytics";
 
 type Featured = { id: string; title: string; category: string; state: string; price_kobo: number; image_url: string | null; featured_label: string; store_name: string; store_slug: string };
-type Campaign = { campaign_id: string; campaign_title: string; campaign_type: string; discount_percent: number | null; promotional_price_kobo: number | null; ends_at: string; product_id: string; product_title: string; category: string; state: string; original_price_kobo: number; image_url: string | null; store_name: string; store_slug: string };
-type Deal = { key: string; id: string; title: string; price: number; image: string | null; store: string; category: string; state: string; label: string; kind: "featured" | "campaign"; original?: number; ends?: string };
+type Campaign = { campaign_id: string; campaign_title: string; campaign_type: string; discount_percent: number | null; promotional_price_kobo: number | null; campaign_price_kobo: number; ends_at: string; product_id: string; product_title: string; category: string; state: string; original_price_kobo: number; image_url: string | null; store_name: string; store_slug: string };
+type Deal = { key: string; id: string; title: string; price: number; image: string | null; store: string; category: string; state: string; label: string; kind: "featured" | "campaign"; campaignId?: string; original?: number; ends?: string };
 const money = (k: number) => "₦" + (k / 100).toLocaleString("en-NG", { maximumFractionDigits: 2 });
 
 export function FeaturedMarketDeals() {
@@ -48,9 +49,7 @@ export function FeaturedMarketDeals() {
       key: "c" + c.campaign_id,
       id: c.product_id,
       title: c.product_title,
-      price: c.campaign_type === "percentage"
-        ? Math.round(c.original_price_kobo * (1 - Number(c.discount_percent || 0) / 100))
-        : Number(c.promotional_price_kobo || c.original_price_kobo),
+      price: Number(c.campaign_price_kobo),
       original: c.original_price_kobo,
       image: c.image_url,
       store: c.store_name,
@@ -58,6 +57,7 @@ export function FeaturedMarketDeals() {
       state: c.state,
       label: c.campaign_type === "percentage" ? Number(c.discount_percent) + "% OFF" : "Hot Deal",
       kind: "campaign",
+      campaignId: c.campaign_id,
       ends: c.ends_at,
     }));
 
@@ -74,6 +74,7 @@ export function FeaturedMarketDeals() {
 
   const activeIndex = index % items.length;
   const deal = items[activeIndex];
+  useEffect(() => { if (deal.kind === "campaign" && deal.campaignId) trackVendorMarketEvent("campaign_view", deal.id, deal.campaignId); }, [deal.key, deal.id, deal.kind, deal.campaignId]);
   const move = (direction: number) => setIndex((i) => ((i % items.length) + direction + items.length) % items.length);
 
   return (
@@ -91,7 +92,7 @@ export function FeaturedMarketDeals() {
         </Link>
       </div>
 
-      <a key={deal.key} href={"/?product=" + encodeURIComponent(deal.id)} className="group flex overflow-hidden rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 via-card to-amber-50 shadow-soft dark:border-orange-900 dark:from-orange-950/30 dark:to-amber-950/20">
+      <a key={deal.key} href={"/?product=" + encodeURIComponent(deal.id) + (deal.campaignId ? "&campaign=" + encodeURIComponent(deal.campaignId) : "")} onClick={() => { trackVendorMarketEvent("product_click", deal.id, deal.campaignId); if (deal.campaignId) trackVendorMarketEvent("campaign_click", deal.id, deal.campaignId); }} className="group flex overflow-hidden rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 via-card to-amber-50 shadow-soft dark:border-orange-900 dark:from-orange-950/30 dark:to-amber-950/20">
         <div className="relative aspect-square w-[42%] min-w-[130px] bg-muted">
           {deal.image ? <img src={deal.image} alt={deal.title} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" /> : <div className="grid h-full place-items-center"><Tag className="size-10 text-muted-foreground" /></div>}
           <span className="absolute left-2 top-2 rounded-full bg-orange-600 px-2 py-1 text-[10px] font-bold text-white shadow">{deal.label}</span>
