@@ -2,6 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+async function assertMiniShopEnabled(){
+ const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+ const {data,error}=await (supabaseAdmin as any).from("feature_availability_settings").select("mini_shop_enabled").eq("id",true).single();
+ if(error)throw new Error("Mini Shop availability cannot be verified.");
+ if(!data?.mini_shop_enabled)throw new Error("Mini Shop is temporarily disabled by the administrator.");
+}
 const storeSchema=z.object({
   store_name:z.string().trim().min(2).max(80),
   slug:z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9-]{2,39}$/),
@@ -43,6 +49,7 @@ export const getMyMiniShop=createServerFn({method:"GET"}).middleware([requireSup
 });
 
 export const saveMiniShopStore=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator((input)=>storeSchema.parse(input)).handler(async({data,context})=>{
+  await assertMiniShopEnabled();
   const db=context.supabase as any;
   if(data.logo_url){const {data:planKey}=await db.rpc("vendor_current_plan_key",{_owner:context.userId});const key=planKey??"starter";const {data:plan,error:planError}=await db.from("vendor_subscription_plans").select("features").eq("plan_key",key).single();if(planError||!plan?.features?.custom_branding)throw new Error("Custom shop logo is a Pro feature. Upgrade to add your logo.");}
   const {data:existing}=await db.from("vendor_stores").select("id").eq("owner_id",context.userId).maybeSingle();
@@ -56,8 +63,9 @@ export const saveMiniShopStore=createServerFn({method:"POST"}).middleware([requi
 });
 
 export const saveMiniShopProduct=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator((input)=>productSchema.parse(input)).handler(async({data,context})=>{
+  await assertMiniShopEnabled();
   const db=context.supabase as any;
-  const {data:store,error:storeError}=await db.from("vendor_stores").select("id").eq("owner_id",context.userId).single();
+  const {data:store,error:storeError)=await db.from("vendor_stores").select("id").eq("owner_id",context.userId).single();
   if(storeError||!store)throw new Error("Set up your shop profile before adding products.");
   const {data:activeSubscription}=await db.from("vendor_subscriptions").select("plan_key").eq("owner_id",context.userId).eq("status","active").gt("expires_at",new Date().toISOString()).order("expires_at",{ascending:false}).limit(1).maybeSingle();
   const planKey=activeSubscription?.plan_key??"starter";
@@ -78,6 +86,7 @@ export const saveMiniShopProduct=createServerFn({method:"POST"}).middleware([req
 });
 
 export const deleteMiniShopProduct=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({id:z.string().uuid()}).parse(input)).handler(async({data,context})=>{
+  await assertMiniShopEnabled();
   const db=context.supabase as any;
   const {error}=await db.from("vendor_products").delete().eq("id",data.id).eq("owner_id",context.userId);
   if(error)throw new Error("Could not delete this product.");
@@ -85,6 +94,7 @@ export const deleteMiniShopProduct=createServerFn({method:"POST"}).middleware([r
 });
 
 export const issueMiniShopReceipt=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator((input)=>receiptSchema.parse(input)).handler(async({data,context})=>{
+  await assertMiniShopEnabled();
   const db=context.supabase as any;
   const {data:store,error:storeError}=await db.from("vendor_stores").select("id,store_name").eq("owner_id",context.userId).single();
   if(storeError||!store)throw new Error("Set up your shop profile before issuing receipts.");
