@@ -267,9 +267,10 @@ interface CustomerOption {
                                                                                            async function save() {
                                                                                                setSaving(true);
                                                                                                    const kobo = nairaToKobo(amount);
+                                                                                                       if (kobo === null) { setSaving(false); toast.error("Enter a valid bonus amount."); return; }
                                                                                                        const { error } = await supabase
                                                                                                              .from("welcome_bonus_settings")
-                                                                                                                   .update({ is_active: enabled, bonus_amount_kobo: kobo, updated_at: new Date().toISOString() })
+                                                                                                                   .update({ enabled, amount_kobo: kobo, updated_at: new Date().toISOString() })
                                                                                                                          .eq("id", data.id);
                                                                                                                              setSaving(false);
                                                                                                                                  if (error) {

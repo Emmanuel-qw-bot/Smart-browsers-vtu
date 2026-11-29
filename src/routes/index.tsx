@@ -12,7 +12,7 @@ export const Route = createFileRoute("/")({
       { title: "Smart Browsers — Data, Airtime & More | SBR 2026" },
       { name: "description", content: "Buy data and airtime, convert airtime to cash and earn rewards with Smart Browsers." },
       { property: "og:title", content: "Smart Browsers — SBR 2026" },
-      { property: "og:description", content: "Create an account and get ₦100 free. Data, airtime and rewards in one place." },
+      { property: "og:description", content: "Create an account and enjoy Smart Browsers welcome rewards, data, airtime and more." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -25,6 +25,8 @@ function Welcome() {
   const [splashStage, setSplashStage] = useState(0);
   const [publicProductId, setPublicProductId] = useState<string | null>(null);
   const [publicCampaignId, setPublicCampaignId] = useState<string | null>(null);
+  const [welcomeBonus, setWelcomeBonus] = useState<{enabled:boolean;amount_kobo:number}|null>(null);
+  useEffect(() => { let active=true; supabase.from("welcome_bonus_settings").select("enabled,amount_kobo").maybeSingle().then(({data})=>{if(active&&data)setWelcomeBonus(data as {enabled:boolean;amount_kobo:number});}); return ()=>{active=false}; }, []);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const id = params.get("product");
@@ -74,7 +76,7 @@ function Welcome() {
           <div className="rounded-3xl bg-card p-6 text-card-foreground shadow-soft animate-rise" style={{ animationDelay: ".15s" }}>
             <span className="inline-block rounded-full bg-gold px-3 py-1 text-[11px] font-bold tracking-wider text-charcoal">WELCOME OFFER</span>
             <h1 className="mt-3 font-display text-3xl font-bold leading-tight">
-              CREATE AN ACCOUNT AND GET <span className="text-primary">₦100 FREE!</span>
+              {welcomeBonus?.enabled ? <>CREATE AN ACCOUNT AND GET <span className="text-primary">₦{(welcomeBonus.amount_kobo/100).toLocaleString("en-NG")} FREE!</span></> : <>CREATE AN ACCOUNT AND JOIN SMART BROWSERS!</>}
             </h1>
             <ul className="mt-5 grid grid-cols-3 gap-2 text-center text-[11px] font-medium text-muted-foreground">
               <li className="rounded-xl bg-muted p-3"><Wifi className="mx-auto mb-1 size-5 text-primary" />Cheap data</li>
@@ -86,7 +88,7 @@ function Welcome() {
             <Link to="/signup" className="rounded-2xl bg-card py-4 text-center font-semibold text-primary-deep shadow-soft transition active:scale-[.98]">Create Account</Link>
             <Link to="/login" className="rounded-2xl border border-primary-foreground/60 py-4 text-center font-semibold transition hover:bg-primary-foreground/10 active:scale-[.98]">Login</Link>
           </div>
-          <p className="text-center text-[11px] opacity-70">Bonus terms will be confirmed when wallets go live.</p>
+          <p className="text-center text-[11px] opacity-70">{welcomeBonus?.enabled ? "Welcome bonus is credited according to the account verification rules." : "Welcome bonus is currently unavailable."}</p>
           <Footer className="pb-0 text-primary-foreground/80" />
         </div>
       </div>

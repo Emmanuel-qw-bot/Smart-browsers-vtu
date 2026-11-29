@@ -1,6 +1,6 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { MailCheck } from "lucide-react";
+import { MailCheck, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthLayout, Field, FormMessage, SubmitButton } from "@/components/auth/AuthLayout";
 import { REGISTRATION_SOURCES, fieldErrors, normalizeNigerianPhone, signupSchema , type FormErrors } from "@/lib/auth-schemas";
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/signup")({
       { title: "Create Account — Smart Browsers" },
       { name: "description", content: "Create your Smart Browsers account for data, airtime and rewards." },
       { property: "og:title", content: "Create Account — Smart Browsers" },
-      { property: "og:description", content: "Join Smart Browsers and get ₦100 free." },
+      { property: "og:description", content: "Join Smart Browsers and enjoy our configurable welcome offer." },
     ],
   }),
   component: SignupPage,
@@ -29,6 +29,8 @@ function SignupPage() {
   const [referrerLabel, setReferrerLabel] = useState("");
   const [referralConfirmed, setReferralConfirmed] = useState(false);
   const [checkingInvite, setCheckingInvite] = useState(false);
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
 
   useEffect(() => {
     const raw = form.inviteCode.trim().toUpperCase();
@@ -165,8 +167,8 @@ function SignupPage() {
         <Field label="Username" autoComplete="username" placeholder="e.g. ada_okafor" value={form.username} onChange={set("username")} error={errors.username} />
         <Field label="Email address" type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={set("email")} error={errors.email} />
         <Field label="Phone number" type="tel" autoComplete="tel" inputMode="tel" placeholder="08012345678" value={form.phone} onChange={set("phone")} error={errors.phone} />
-        <Field label="Password" type="password" autoComplete="new-password" value={form.password} onChange={set("password")} error={errors.password} />
-        <Field label="Confirm password" type="password" autoComplete="new-password" value={form.confirmPassword} onChange={set("confirmPassword")} error={errors.confirmPassword} />
+        <label className="block text-sm font-medium">Password<div className="relative mt-1.5"><input type={passwordVisible ? "text" : "password"} autoComplete="new-password" value={form.password} onChange={set("password")} aria-invalid={!!errors.password} className="w-full rounded-xl border bg-muted px-4 py-3 pr-12 text-base outline-none focus:border-primary focus:ring-2 focus:ring-ring/30 aria-[invalid=true]:border-destructive"/><button type="button" onClick={()=>setPasswordVisible(v=>!v)} aria-label={passwordVisible?"Hide password":"Show password"} aria-pressed={passwordVisible} className="absolute inset-y-0 right-2 grid place-items-center rounded-lg px-2 text-muted-foreground hover:text-foreground">{passwordVisible?<EyeOff className="size-5"/>:<Eye className="size-5"/>}</button></div>{errors.password&&<span className="mt-1 block text-xs text-destructive">{errors.password}</span>}</label>
+        <label className="block text-sm font-medium">Confirm password<div className="relative mt-1.5"><input type={confirmPasswordVisible ? "text" : "password"} autoComplete="new-password" value={form.confirmPassword} onChange={set("confirmPassword")} aria-invalid={!!errors.confirmPassword} className="w-full rounded-xl border bg-muted px-4 py-3 pr-12 text-base outline-none focus:border-primary focus:ring-2 focus:ring-ring/30 aria-[invalid=true]:border-destructive"/><button type="button" onClick={()=>setConfirmPasswordVisible(v=>!v)} aria-label={confirmPasswordVisible?"Hide confirm password":"Show confirm password"} aria-pressed={confirmPasswordVisible} className="absolute inset-y-0 right-2 grid place-items-center rounded-lg px-2 text-muted-foreground hover:text-foreground">{confirmPasswordVisible?<EyeOff className="size-5"/>:<Eye className="size-5"/>}</button></div>{errors.confirmPassword&&<span className="mt-1 block text-xs text-destructive">{errors.confirmPassword}</span>}</label>
 
         <label className="block text-sm font-medium">
           How did you hear about Smart Browsers?

@@ -132,11 +132,16 @@
 @keyframes fill-in { to { fill-opacity: 1; } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes fade-out { to { opacity: 0; visibility: hidden; } }
+@keyframes wallet-heartbeat { 0%, 100% { transform: scale(1); } 8% { transform: scale(1.012); } 16% { transform: scale(1); } 26% { transform: scale(1.008); } 34% { transform: scale(1); } }
+@keyframes wallet-shimmer { 0% { transform: translateX(-160%) skewX(-22deg); opacity: 0; } 8% { opacity: .5; } 28% { opacity: .24; } 42%, 100% { transform: translateX(260%) skewX(-22deg); opacity: 0; } }
+.wallet-heartbeat { animation: wallet-heartbeat 2.8s ease-in-out infinite; transform-origin: center; }
+.wallet-shine::after { content: ""; position: absolute; inset: -30% auto -30% -40%; width: 42%; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255,255,255,.26), rgba(255,255,255,.5), transparent); animation: wallet-shimmer 2.7s ease-in-out infinite; }
+.wallet-shine > * { position: relative; z-index: 1; }
 @utility animate-rise { animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }
 @utility handwrite {
   stroke-dasharray: 1400; stroke-dashoffset: 1400; fill-opacity: 0;
   animation: draw 2s ease-in-out forwards, fill-in .6s ease 1.8s forwards;
 }
 @media (prefers-reduced-motion: reduce) {
-  .handwrite, .animate-rise { animation: none !important; stroke-dashoffset: 0; fill-opacity: 1; opacity: 1; }
+  .handwrite, .animate-rise, .wallet-heartbeat, .wallet-shine::after { animation: none !important; stroke-dashoffset: 0; fill-opacity: 1; opacity: 1; }
 }
