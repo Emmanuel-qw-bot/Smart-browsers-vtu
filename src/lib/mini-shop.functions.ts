@@ -65,7 +65,7 @@ export const saveMiniShopStore=createServerFn({method:"POST"}).middleware([requi
 export const saveMiniShopProduct=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator((input)=>productSchema.parse(input)).handler(async({data,context})=>{
   await assertMiniShopEnabled();
   const db=context.supabase as any;
-  const {data:store,error:storeError)=await db.from("vendor_stores").select("id").eq("owner_id",context.userId).single();
+  const {data:store,error:storeError}=await db.from("vendor_stores").select("id").eq("owner_id",context.userId).single();
   if(storeError||!store)throw new Error("Set up your shop profile before adding products.");
   const {data:activeSubscription}=await db.from("vendor_subscriptions").select("plan_key").eq("owner_id",context.userId).eq("status","active").gt("expires_at",new Date().toISOString()).order("expires_at",{ascending:false}).limit(1).maybeSingle();
   const planKey=activeSubscription?.plan_key??"starter";
