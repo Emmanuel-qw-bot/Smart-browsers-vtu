@@ -13,6 +13,35 @@ export function CustomerShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   useEffect(() => { let channel: any; let poll: number | undefined; let alive = true; (async () => { const {data:userData}=await supabase.auth.getUser(); const userId=userData.user?.id; if(!userId||!alive)return; const refresh=async()=>{const {count,error}=await supabase.from("user_notifications" as any).select("id",{count:"exact",head:true}).is("read_at",null);if(!error&&alive)setUnreadCount(count??0);}; await refresh(); poll=window.setInterval(refresh,30000); channel=supabase.channel("notification-count").on("postgres_changes",{event:"*",schema:"public",table:"user_notifications",filter:"user_id=eq."+userId},refresh).subscribe(); })(); return()=>{alive=false;window.clearInterval(poll);if(channel)supabase.removeChannel(channel);}; },[]);
+  useEffect(() => {
+    let timer: number | undefined;
+    let alive = true;
+    let userId: string | undefined;
+    const heartbeat = async () => {
+      if (!alive || document.visibilityState !== "visible") return;
+      if (!userId) {
+        const { data } = await supabase.auth.getUser();
+        userId = data.user?.id;
+      }
+      if (!userId || !alive) return;
+      const now = new Date().toISOString();
+      await (supabase.from("customer_activity" as any) as any).upsert(
+        { user_id: userId, last_seen: now, updated_at: now },
+        { onConflict: "user_id" },
+      );
+    };
+    void heartbeat();
+    timer = window.setInterval(heartbeat, 60_000);
+    const onVisible = () => { if (document.visibilityState === "visible") void heartbeat(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, []);
   const bottom = customerNav.filter((n) => customerBottomNav.includes(n.slug));
 
   const NavList = ({ onPick }: { onPick?: () => void }) => (
