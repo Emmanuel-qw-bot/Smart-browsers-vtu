@@ -2,7 +2,7 @@ import {
   LayoutDashboard, Wallet, Wifi, Smartphone, ArrowLeftRight, Receipt, Gift, Users,
   Zap, Megaphone, Bell, LifeBuoy, BarChart3, UserCog, Server, CreditCard, Tags,
   BadgePercent, Share2, Crown, PartyPopper, Sparkles, ShieldCheck, LineChart,
-  Headphones, Settings, UserCircle, Store, LockKeyhole, type LucideIcon,
+  Headphones, Settings, UserCircle, Store, LockKeyhole, Activity, type LucideIcon,
 } from "lucide-react";
 
 export interface NavItem {
@@ -38,6 +38,7 @@ export const customerBottomNav = ["dashboard", "buy-data", "buy-airtime", "walle
 export const adminNav: NavItem[] = [
   { slug: "overview", label: "Overview", icon: BarChart3, description: "Platform health, revenue and activity at a glance." },
   { slug: "customers", label: "Customers", icon: UserCog, description: "Search, view and manage customer accounts." },
+  { slug: "customer-activity", label: "Customer Activity", icon: Activity, description: "See who is online and when customers were last active." },
   { slug: "wallet-management", label: "Wallet Management", icon: Wallet, description: "Review balances, credits and debits." },
   { slug: "transactions", label: "Transactions", icon: Receipt, description: "All platform transactions and their statuses." },
   { slug: "vtu-providers", label: "VTU Provider Management", icon: Server, description: "Configure and monitor VTU service providers." },
