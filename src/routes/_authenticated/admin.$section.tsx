@@ -15,6 +15,7 @@ import { VendorSubscriptionSettings } from "@/components/admin/VendorSubscriptio
 import { WeekendRushClaimAdmin } from "@/components/admin/WeekendRushClaimAdmin";
 import { AdminDataLockSettings } from "@/components/admin/AdminDataLockSettings";
 import { AdminFeatureAvailability } from "@/components/admin/AdminFeatureAvailability";
+import { AdminCustomerActivity } from "@/components/admin/AdminCustomerActivity";
 
 export const Route = createFileRoute("/_authenticated/admin/$section")({
   loader: async ({ params, context }) => {
@@ -48,6 +49,7 @@ function AdminSection() {
   if (!item) throw notFound();
   if (slug === "vtu-providers" || slug === "products-pricing") return <PageScaffold item={item} live><ProviderControl /></PageScaffold>;
   if (slug === "customers") return <PageScaffold item={item} live><CustomersTable /></PageScaffold>;
+  if (slug === "customer-activity") return <PageScaffold item={item} live><AdminCustomerActivity /></PageScaffold>;
   if (slug === "wallet-management" || slug === "transactions") return <PageScaffold item={item} live><div className="space-y-5"><WalletsTable /><PendingVtuPurchaseMonitoring /><PendingBigisubTransactions /></div></PageScaffold>;
   if (slug === "welcome-bonus") return <PageScaffold item={item} live><WelcomeBonusSettings /></PageScaffold>;
   if (slug === "referral-settings") return <PageScaffold item={item} live><AdminReferralSettings /></PageScaffold>;
