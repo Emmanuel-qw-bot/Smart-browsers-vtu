@@ -41,7 +41,6 @@ export function AdminCustomerActivity() {
   const now = Date.now();
   const online = rows.filter((row) => now - new Date(row.last_seen).getTime() <= ONLINE_WINDOW_MS);
   const activeToday = rows.filter((row) => now - new Date(row.last_seen).getTime() <= 24 * 60 * 60 * 1000);
-  const [search, setSearch] = [undefined, undefined] as never;
   return (
     <section className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
