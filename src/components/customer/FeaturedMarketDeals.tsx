@@ -70,11 +70,11 @@ export function FeaturedMarketDeals() {
     return () => window.clearInterval(timer);
   }, [items.length]);
 
-  if (featured.isLoading || campaigns.isLoading || items.length === 0) return null;
-
-  const activeIndex = index % items.length;
+  const activeIndex = items.length ? index % items.length : 0;
   const deal = items[activeIndex];
-  useEffect(() => { if (deal.kind === "campaign" && deal.campaignId) trackVendorMarketEvent("campaign_view", deal.id, deal.campaignId); }, [deal.key, deal.id, deal.kind, deal.campaignId]);
+  useEffect(() => { if (deal?.kind === "campaign" && deal.campaignId) void trackVendorMarketEvent("campaign_view", deal.id, deal.campaignId); }, [deal?.key, deal?.id, deal?.kind, deal?.campaignId]);
+
+  if (featured.isLoading || campaigns.isLoading || !deal) return null;
   const move = (direction: number) => setIndex((i) => ((i % items.length) + direction + items.length) % items.length);
 
   return (
@@ -92,7 +92,7 @@ export function FeaturedMarketDeals() {
         </Link>
       </div>
 
-      <a key={deal.key} href={"/?product=" + encodeURIComponent(deal.id) + (deal.campaignId ? "&campaign=" + encodeURIComponent(deal.campaignId) : "")} onClick={async (event) => { event.preventDefault(); const href = event.currentTarget.href; await Promise.all([trackVendorMarketEvent("product_click", deal.id, deal.campaignId), ...(deal.campaignId ? [trackVendorMarketEvent("campaign_click", deal.id, deal.campaignId)] : [])]); window.location.assign(href); }} className="group flex overflow-hidden rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 via-card to-amber-50 shadow-soft dark:border-orange-900 dark:from-orange-950/30 dark:to-amber-950/20">
+      <a key={deal.key} href={"/?product=" + encodeURIComponent(deal.id) + (deal.campaignId ? "&campaign=" + encodeURIComponent(deal.campaignId) : "")} onClick={async (event) => { event.preventDefault(); const href = event.currentTarget.href; await Promise.allSettled([trackVendorMarketEvent("product_click", deal.id, deal.campaignId), ...(deal.campaignId ? [trackVendorMarketEvent("campaign_click", deal.id, deal.campaignId)] : [])]); window.location.assign(href); }} className="group flex overflow-hidden rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 via-card to-amber-50 shadow-soft dark:border-orange-900 dark:from-orange-950/30 dark:to-amber-950/20">
         <div className="relative aspect-square w-[42%] min-w-[130px] bg-muted">
           {deal.image ? <img src={deal.image} alt={deal.title} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" /> : <div className="grid h-full place-items-center"><Tag className="size-10 text-muted-foreground" /></div>}
           <span className="absolute left-2 top-2 rounded-full bg-orange-600 px-2 py-1 text-[10px] font-bold text-white shadow">{deal.label}</span>
