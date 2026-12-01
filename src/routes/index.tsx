@@ -4,7 +4,7 @@ import { ShieldCheck, Wifi, Zap, ArrowLeft, Share2, ShoppingBag, MapPin, Message
 import { supabase } from "@/integrations/supabase/client";
 import { trackVendorMarketEvent } from "@/lib/vendor-market-analytics";
 import { Logo } from "@/components/brand/Logo";
-import { Footer } from "@/components/shared/Footer";
+import { LandingPage } from "@/components/landing/LandingPage";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -21,79 +21,18 @@ export const Route = createFileRoute("/")({
 });
 
 function Welcome() {
-  const [splash, setSplash] = useState(true);
-  const [splashStage, setSplashStage] = useState(0);
   const [publicProductId, setPublicProductId] = useState<string | null>(null);
   const [publicCampaignId, setPublicCampaignId] = useState<string | null>(null);
-  const [welcomeBonus, setWelcomeBonus] = useState<{enabled:boolean;amount_kobo:number}|null>(null);
-  useEffect(() => { let active=true; supabase.from("welcome_bonus_settings").select("enabled,amount_kobo").maybeSingle().then(({data})=>{if(active&&data)setWelcomeBonus(data as {enabled:boolean;amount_kobo:number});}); return ()=>{active=false}; }, []);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const id = params.get("product");
-    const campaign = params.get("campaign");
     if (id) {
       setPublicProductId(id);
-      setPublicCampaignId(campaign);
-      setSplash(false);
+      setPublicCampaignId(params.get("campaign"));
     }
   }, []);
-  useEffect(() => {
-    if(publicProductId)return;
-    const sloganTimer = setTimeout(() => setSplashStage(1), 2100);
-    const signatureTimer = setTimeout(() => setSplashStage(2), 3400);
-    const exitTimer = setTimeout(() => setSplash(false), 4800);
-    return () => { clearTimeout(sloganTimer); clearTimeout(signatureTimer); clearTimeout(exitTimer); };
-  }, []);
-
-  if(publicProductId)return <PublicProductPage productId={publicProductId} campaignId={publicCampaignId}/>;
-
-  if (splash) {
-    return (
-      <div className="fixed inset-0 grid place-items-center bg-brand px-6 text-primary-foreground" onClick={() => setSplash(false)}>
-        <div className="w-full max-w-md text-center">
-          <Logo animated />
-          <div className="mt-5 min-h-[3.5rem] flex items-center justify-center">
-            {splashStage >= 1 && <p key="slogan" className="animate-rise text-xl sm:text-2xl font-extrabold tracking-wide text-cyan-300 drop-shadow-[0_0_16px_rgba(34,211,238,0.45)]">BROWSE MORE. SPEND LESS.</p>}
-          </div>
-          <div className="min-h-[2rem] flex items-center justify-center">
-            {splashStage >= 2 && <p key="signature" className="animate-rise text-sm font-bold tracking-[0.55em] text-primary-foreground/90">SBR 2026</p>}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden bg-brand font-sans text-primary-foreground">
-      <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-primary-glow/40 blur-3xl" />
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pb-10 pt-14">
-        <div className="animate-rise">
-          <Logo className="max-w-[260px]" />
-          <p className="text-xs font-bold tracking-[0.5em] opacity-80">SBR 2026</p>
-        </div>
-
-        <div className="mt-auto space-y-6">
-          <div className="rounded-3xl bg-card p-6 text-card-foreground shadow-soft animate-rise" style={{ animationDelay: ".15s" }}>
-            <span className="inline-block rounded-full bg-gold px-3 py-1 text-[11px] font-bold tracking-wider text-charcoal">WELCOME OFFER</span>
-            <h1 className="mt-3 font-display text-3xl font-bold leading-tight">
-              {welcomeBonus?.enabled ? <>CREATE AN ACCOUNT AND GET <span className="text-primary">₦{(welcomeBonus.amount_kobo/100).toLocaleString("en-NG")} FREE!</span></> : <>CREATE AN ACCOUNT AND JOIN SMART BROWSERS!</>}
-            </h1>
-            <ul className="mt-5 grid grid-cols-3 gap-2 text-center text-[11px] font-medium text-muted-foreground">
-              <li className="rounded-xl bg-muted p-3"><Wifi className="mx-auto mb-1 size-5 text-primary" />Cheap data</li>
-              <li className="rounded-xl bg-muted p-3"><Zap className="mx-auto mb-1 size-5 text-primary" />Fast top-ups</li>
-              <li className="rounded-xl bg-muted p-3"><ShieldCheck className="mx-auto mb-1 size-5 text-primary" />Secure</li>
-            </ul>
-          </div>
-          <div className="grid gap-3 animate-rise" style={{ animationDelay: ".3s" }}>
-            <Link to="/signup" className="rounded-2xl bg-card py-4 text-center font-semibold text-primary-deep shadow-soft transition active:scale-[.98]">Create Account</Link>
-            <Link to="/login" className="rounded-2xl border border-primary-foreground/60 py-4 text-center font-semibold transition hover:bg-primary-foreground/10 active:scale-[.98]">Login</Link>
-          </div>
-          <p className="text-center text-[11px] opacity-70">{welcomeBonus?.enabled ? "Welcome bonus is credited according to the account verification rules." : "Welcome bonus is currently unavailable."}</p>
-          <Footer className="pb-0 text-primary-foreground/80" />
-        </div>
-      </div>
-    </div>
-  );
+  if (publicProductId) return <PublicProductPage productId={publicProductId} campaignId={publicCampaignId} />;
+  return <LandingPage />;
 }
 
 type PublicProductData={product:{id:string;title:string;description:string;category:string;price_kobo:number;image_url:string|null;is_available:boolean;state:string;stock_quantity:number|null};store:{store_name:string;slug:string;tagline:string;whatsapp_phone:string;pickup_delivery_note:string}};
