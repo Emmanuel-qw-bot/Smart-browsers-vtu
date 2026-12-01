@@ -20,6 +20,13 @@ function mount(element: React.ReactNode) {
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{element}</QueryClientProvider>);
 }
 
+function requestIdFrom(input: unknown) {
+  if (typeof input !== "object" || input === null || !("data" in input)) return undefined;
+  const data = input.data;
+  if (typeof data !== "object" || data === null || !("requestId" in data)) return undefined;
+  return typeof data.requestId === "string" ? data.requestId : undefined;
+}
+
 describe("purchase button duplicate-click protection", () => {
   it("disables data purchase while awaiting a response, blocks repeated clicks, and re-enables after an error", async () => {
     let rejectRequest: (reason: Error) => void = () => { throw new Error("Request not started"); };
@@ -35,14 +42,14 @@ describe("purchase button duplicate-click protection", () => {
     fireEvent.click(confirm);
     fireEvent.click(confirm);
     expect(purchaseData).toHaveBeenCalledTimes(1);
-    const originalId = vi.mocked(purchaseData).mock.calls[0]?.[0]?.data.requestId;
+    const originalId = requestIdFrom(vi.mocked(purchaseData).mock.calls[0]?.[0]);
     expect(originalId).toEqual(expect.any(String));
     await act(async () => { rejectRequest(new Error("Test response: rejected")); });
     await waitFor(() => expect(confirm).toBeEnabled());
     vi.mocked(purchaseData).mockRejectedValue(new Error("Test response: rejected again"));
     fireEvent.click(confirm);
     await waitFor(() => expect(purchaseData).toHaveBeenCalledTimes(2));
-    expect(vi.mocked(purchaseData).mock.calls[1]?.[0]?.data.requestId).toBe(originalId);
+    expect(requestIdFrom(vi.mocked(purchaseData).mock.calls[1]?.[0])).toBe(originalId);
   });
 
   it("disables airtime purchase while awaiting a response, blocks repeated clicks, and re-enables after an error", async () => {
@@ -60,7 +67,7 @@ describe("purchase button duplicate-click protection", () => {
     fireEvent.click(confirm);
     fireEvent.click(confirm);
     expect(purchaseAirtime).toHaveBeenCalledTimes(1);
-    const originalId = vi.mocked(purchaseAirtime).mock.calls[0]?.[0]?.data.requestId;
+    const originalId = requestIdFrom(vi.mocked(purchaseAirtime).mock.calls[0]?.[0]);
     expect(originalId).toEqual(expect.any(String));
     await act(async () => { rejectRequest(new Error("Test response: rejected")); });
     await waitFor(() => expect(confirm).toBeEnabled());
@@ -68,6 +75,6 @@ describe("purchase button duplicate-click protection", () => {
     vi.mocked(purchaseAirtime).mockRejectedValue(new Error("Test response: rejected again"));
     fireEvent.click(confirm);
     await waitFor(() => expect(purchaseAirtime).toHaveBeenCalledTimes(2));
-    expect(vi.mocked(purchaseAirtime).mock.calls[1]?.[0]?.data.requestId).toBe(originalId);
+    expect(requestIdFrom(vi.mocked(purchaseAirtime).mock.calls[1]?.[0])).toBe(originalId);
   });
 });
