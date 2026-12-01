@@ -80,6 +80,7 @@ export function SupportSettings() {
           <label className="space-y-1 text-sm font-medium">Business name<Input value={values.business_name} onChange={(e) => set("business_name", e.target.value)} placeholder="Smart Browsers" /></label>
           <label className="space-y-1 text-sm font-medium sm:col-span-2">Business address<textarea value={values.business_address} onChange={(e) => set("business_address", e.target.value)} placeholder="Enter your official business address" maxLength={500} rows={3} className="w-full rounded-md border bg-background px-3 py-2 text-sm" /></label>
           <label className="flex cursor-pointer items-center gap-3 rounded-xl border p-3 sm:col-span-2"><span className="min-w-0 flex-1"><span className="block text-sm font-medium">Display business address on public homepage</span><span className="block text-xs text-muted-foreground">Turn this off to keep the address private.</span></span><input type="checkbox" className="size-5 accent-primary" checked={values.business_address_public} onChange={(e) => set("business_address_public", e.target.checked)} /></label>
+        </div>
       </section>
 
       <section className="rounded-2xl border bg-card p-4 sm:p-6">
