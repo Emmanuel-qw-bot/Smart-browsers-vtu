@@ -145,3 +145,15 @@
 @media (prefers-reduced-motion: reduce) {
   .handwrite, .animate-rise, .wallet-heartbeat, .wallet-shine::after { animation: none !important; stroke-dashoffset: 0; fill-opacity: 1; opacity: 1; }
 }
+
+
+/* Scroll-triggered reveal motion for the public landing page. */
+.scroll-reveal { opacity: 0; transform: translateY(26px); transition: opacity 650ms cubic-bezier(.2,.7,.2,1), transform 650ms cubic-bezier(.2,.7,.2,1); }
+.scroll-reveal.reveal-visible { opacity: 1; transform: translateY(0); }
+.reveal-delay-1 { transition-delay: 90ms; }
+.reveal-delay-2 { transition-delay: 170ms; }
+.reveal-delay-3 { transition-delay: 250ms; }
+.reveal-delay-4 { transition-delay: 330ms; }
+.float-soft { animation: landing-float 5s ease-in-out infinite; }
+@keyframes landing-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .scroll-reveal, .scroll-reveal.reveal-visible, .float-soft { opacity: 1; transform: none; transition: none; animation: none; } }
