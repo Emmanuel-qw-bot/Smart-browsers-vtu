@@ -1,3 +1,5 @@
+    Functions: {
+      get_public_business_profile: { Args: Record<PropertyKey, never>; Returns: Json }
 export type Json =
   | string
   | number
@@ -44,6 +46,9 @@ export type Database = {
           business_name?: string
           business_address?: string
           business_address_public?: boolean
+          business_name?: string
+          business_address?: string
+          business_address_public?: boolean
           phone?: string
           whatsapp_number?: string
           support_email?: string
@@ -59,6 +64,9 @@ export type Database = {
         }
         Update: {
           id?: boolean
+          business_name?: string
+          business_address?: string
+          business_address_public?: boolean
           business_name?: string
           business_address?: string
           business_address_public?: boolean
