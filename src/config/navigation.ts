@@ -52,7 +52,7 @@ export const adminNav: NavItem[] = [
   { slug: "promotions", label: "Special Promotions", icon: Sparkles, description: "Create and schedule promotional campaigns." },
   { slug: "security-logs", label: "Security and Activity Logs", icon: ShieldCheck, description: "Admin actions, sign-ins and security events." },
   { slug: "reports", label: "Reports and Profit Analysis", icon: LineChart, description: "Revenue, cost and profit reporting." },
-  { slug: "support-settings", label: "Support Settings", icon: Headphones, description: "Support channels, hours and contact details." },
+  { slug: "support-settings", label: "Homepage & Business Contacts", icon: Headphones, description: "Edit public homepage business identity, address, phone, WhatsApp and email." },
   { slug: "airtime-cash", label: "Airtime-to-Cash Requests", icon: ArrowLeftRight, description: "Configure conversion rates and verify customer requests." },
   { slug: "vendor-subscriptions", label: "Vendor Subscriptions", icon: Crown, description: "Manage Starter, Pro and Enterprise plan prices and features." },
   { slug: "datalock-vault", label: "DataLock Vault Settings", icon: LockKeyhole, description: "Configure premium access, fees and vault rules." },
