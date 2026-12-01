@@ -41,6 +41,9 @@ export type Database = {
         }
         Insert: {
           id?: boolean
+          business_name?: string
+          business_address?: string
+          business_address_public?: boolean
           phone?: string
           whatsapp_number?: string
           support_email?: string
@@ -56,6 +59,9 @@ export type Database = {
         }
         Update: {
           id?: boolean
+          business_name?: string
+          business_address?: string
+          business_address_public?: boolean
           phone?: string
           whatsapp_number?: string
           support_email?: string
