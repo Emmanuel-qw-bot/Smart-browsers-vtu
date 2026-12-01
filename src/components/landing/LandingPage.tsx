@@ -124,7 +124,7 @@ export function LandingPage() {
             <div className="float-soft rounded-[2rem] border bg-card p-5 shadow-2xl sm:p-7">
               <div className="flex items-center justify-between"><LogoMark/><span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">Welcome</span></div>
               <div className="mt-6 rounded-2xl bg-brand p-5 text-primary-foreground">
-                <p className="text-sm opacity-80">Smart Browsers</p><p className="mt-1 text-2xl font-extrabold">Everything you need.</p><p className="mt-2 text-sm opacity-80">Simple. Convenient. Rewarding.</p>
+                <p className="text-sm opacity-80"><span className="brand-write">Smart Browsers</span></p><p className="mt-1 text-2xl font-extrabold">Everything you need.</p><p className="mt-2 text-sm opacity-80">Simple. Convenient. Rewarding.</p>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3">
                 {[[Wifi,"Data"],[Smartphone,"Airtime"],[Gift,"Rewards"],[Store,"Mini Shop"]].map(([Icon,label]:any,i)=><div key={label} className={`rounded-2xl border p-3 transition hover:-translate-y-1 ${i===0?"bg-primary/5":""}`}><Icon className="size-5 text-primary"/><p className="mt-2 font-semibold">{label}</p><p className="text-xs text-muted-foreground">Explore service</p></div>)}
