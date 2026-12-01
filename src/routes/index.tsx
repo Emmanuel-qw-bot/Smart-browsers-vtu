@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ShieldCheck, Wifi, Zap, ArrowLeft, Share2, ShoppingBag, MapPin, MessageCircle, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,23 +22,31 @@ export const Route = createFileRoute("/")({
 
 
 function BrandIntro({ onFinish }: { onFinish: () => void }) {
+  const [stage, setStage] = useState(0);
   useEffect(() => {
-    const timer = window.setTimeout(onFinish, 4000);
-    return () => window.clearTimeout(timer);
+    const t1 = window.setTimeout(() => setStage(1), 2100);
+    const t2 = window.setTimeout(() => setStage(2), 3400);
+    const t3 = window.setTimeout(onFinish, 4800);
+    return () => { window.clearTimeout(t1); window.clearTimeout(t2); window.clearTimeout(t3); };
   }, [onFinish]);
-  return <main className="brand-intro fixed inset-0 z-[100] grid min-h-screen place-items-center overflow-hidden bg-background px-5 text-center" aria-label="Smart Browsers intro">
-    <div className="brand-intro-glow absolute inset-0 pointer-events-none" />
-    <div className="relative flex w-full max-w-xl flex-col items-center gap-5">
-      <div className="brand-logo-draw w-full max-w-[min(82vw,520px)]"><Logo animated className="text-primary" /></div>
-      <p className="brand-tagline">Browse More. Spend Less.</p>
-      <p className="brand-sbr">SBR <span>26</span></p>
-      <button onClick={onFinish} className="brand-intro-skip mt-5 rounded-full border border-border/70 px-4 py-2 text-xs text-muted-foreground transition hover:bg-muted">Skip intro</button>
+  return (
+    <div className="fixed inset-0 z-[100] grid place-items-center bg-brand px-6 text-primary-foreground" onClick={onFinish} aria-label="Smart Browsers intro">
+      <div className="w-full max-w-md text-center">
+        <Logo animated />
+        <div className="mt-5 min-h-[3.5rem] flex items-center justify-center">
+          {stage >= 1 && <p key="slogan" className="animate-rise text-xl sm:text-2xl font-extrabold tracking-wide text-cyan-300 drop-shadow-[0_0_16px_rgba(34,211,238,0.45)]">BROWSE MORE. SPEND LESS.</p>}
+        </div>
+        <div className="min-h-[2rem] flex items-center justify-center">
+          {stage >= 2 && <p key="signature" className="animate-rise text-sm font-bold tracking-[0.55em] text-primary-foreground/90">SBR 2026</p>}
+        </div>
+      </div>
     </div>
-  </main>;
+  );
 }
 
 function Welcome() {
   const [introFinished, setIntroFinished] = useState(false);
+  const finishIntro = useCallback(() => setIntroFinished(true), []);
   const [publicProductId, setPublicProductId] = useState<string | null>(null);
   const [publicCampaignId, setPublicCampaignId] = useState<string | null>(null);
   useEffect(() => {
@@ -56,7 +64,7 @@ function Welcome() {
     return () => window.clearTimeout(timer);
   }, [publicProductId]);
   if (publicProductId) return <PublicProductPage productId={publicProductId} campaignId={publicCampaignId} />;
-  if (!introFinished) return <BrandIntro onFinish={() => setIntroFinished(true)} />;
+  if (!introFinished) return <BrandIntro onFinish={finishIntro} />;
   return <LandingPage />;
 }
 
