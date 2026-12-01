@@ -14,76 +14,295 @@ export type Database = {
   }
   public: {
     Tables: {
-      site_announcements: {
-        Row: { id: string; title: string; message: string; published: boolean; starts_at: string | null; ends_at: string | null; created_by: string | null; created_at: string; updated_at: string }
-        Insert: { id?: string; title: string; message: string; published?: boolean; starts_at?: string | null; ends_at?: string | null; created_by?: string | null; created_at?: string; updated_at?: string }
-        Update: { id?: string; title?: string; message?: string; published?: boolean; starts_at?: string | null; ends_at?: string | null; created_by?: string | null; created_at?: string; updated_at?: string }
-        Relationships: []
-      }
-      support_settings: {
+      airtime_cash_requests: {
         Row: {
+          admin_note: string | null
+          amount_naira: number
+          bank_account_name: string | null
+          bank_account_number: string | null
+          bank_details_confirmed: boolean
+          bank_name: string | null
+          created_at: string
+          fee_percent: number
+          id: string
+          network: string
+          payout_method: string
+          payout_naira: number
+          sender_phone: string
+          status: string
+          updated_at: string
+          user_id: string
+          wallet_transaction_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admin_note?: string | null
+          amount_naira: number
+          bank_account_name?: string | null
+          bank_account_number?: string | null
+          bank_details_confirmed?: boolean
+          bank_name?: string | null
+          created_at?: string
+          fee_percent: number
+          id?: string
+          network: string
+          payout_method: string
+          payout_naira: number
+          sender_phone: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          wallet_transaction_id?: string | null
+        }
+        Update: {
+          admin_note?: string | null
+          amount_naira?: number
+          bank_account_name?: string | null
+          bank_account_number?: string | null
+          bank_details_confirmed?: boolean
+          bank_name?: string | null
+          created_at?: string
+          fee_percent?: number
+          id?: string
+          network?: string
+          payout_method?: string
+          payout_naira?: number
+          sender_phone?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          wallet_transaction_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "airtime_cash_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      airtime_cash_settings: {
+        Row: {
+          enabled: boolean
+          fee_percent: number
           id: boolean
-          business_name: string
-          business_address: string
-          business_address_public: boolean
-          phone: string
-          whatsapp_number: string
-          support_email: string
-          whatsapp_group_url: string
-          support_hours: string
-          phone_enabled: boolean
-          whatsapp_enabled: boolean
-          email_enabled: boolean
-          group_enabled: boolean
-          floating_button_enabled: boolean
+          maximum_amount_naira: number
+          minimum_amount_naira: number
+          receiving_network: string
+          receiving_number: string
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
+          enabled?: boolean
+          fee_percent?: number
           id?: boolean
-          business_name?: string
-          business_address?: string
-          business_address_public?: boolean
-          phone?: string
-          whatsapp_number?: string
-          support_email?: string
-          whatsapp_group_url?: string
-          support_hours?: string
-          phone_enabled?: boolean
-          whatsapp_enabled?: boolean
-          email_enabled?: boolean
-          group_enabled?: boolean
-          floating_button_enabled?: boolean
+          maximum_amount_naira?: number
+          minimum_amount_naira?: number
+          receiving_network?: string
+          receiving_number?: string
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
+          enabled?: boolean
+          fee_percent?: number
           id?: boolean
-          business_name?: string
-          business_address?: string
-          business_address_public?: boolean
+          maximum_amount_naira?: number
+          minimum_amount_naira?: number
+          receiving_network?: string
+          receiving_number?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "airtime_cash_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bigisub_airtime_pending: {
+        Row: {
+          amount_naira: number
+          created_at: string
+          last_checked_at: string | null
+          network_name: string
+          phone: string
+          provider_message: string | null
+          provider_reference: string | null
+          provider_transaction_id: string | null
+          reference: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_naira: number
+          created_at?: string
+          last_checked_at?: string | null
+          network_name: string
+          phone: string
+          provider_message?: string | null
+          provider_reference?: string | null
+          provider_transaction_id?: string | null
+          reference: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount_naira?: number
+          created_at?: string
+          last_checked_at?: string | null
+          network_name?: string
           phone?: string
-          whatsapp_number?: string
-          support_email?: string
-          whatsapp_group_url?: string
-          support_hours?: string
-          phone_enabled?: boolean
-          whatsapp_enabled?: boolean
-          email_enabled?: boolean
-          group_enabled?: boolean
-          floating_button_enabled?: boolean
+          provider_message?: string | null
+          provider_reference?: string | null
+          provider_transaction_id?: string | null
+          reference?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      customer_activity: {
+        Row: {
+          last_seen: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_seen?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          last_seen?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_activity_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      datalock_vault_settings: {
+        Row: {
+          admin_notes: string
+          daily_drip_enabled: boolean
+          enabled: boolean
+          id: boolean
+          maximum_release_mb: number
+          minimum_release_mb: number
+          pocket_safe_enabled: boolean
+          premium_upgrade_price_kobo: number
+          schedules: NonNullable<Json>
+          service_fee_kobo: number
+          service_fee_mode: string
+          service_fee_percent: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admin_notes?: string
+          daily_drip_enabled?: boolean
+          enabled?: boolean
+          id?: boolean
+          maximum_release_mb?: number
+          minimum_release_mb?: number
+          pocket_safe_enabled?: boolean
+          premium_upgrade_price_kobo?: number
+          schedules?: NonNullable<Json>
+          service_fee_kobo?: number
+          service_fee_mode?: string
+          service_fee_percent?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          admin_notes?: string
+          daily_drip_enabled?: boolean
+          enabled?: boolean
+          id?: boolean
+          maximum_release_mb?: number
+          minimum_release_mb?: number
+          pocket_safe_enabled?: boolean
+          premium_upgrade_price_kobo?: number
+          schedules?: NonNullable<Json>
+          service_fee_kobo?: number
+          service_fee_mode?: string
+          service_fee_percent?: number
           updated_at?: string
           updated_by?: string | null
         }
         Relationships: []
       }
+      feature_availability_settings: {
+        Row: {
+          datalock_countdown_until: string | null
+          datalock_disabled_message: string
+          datalock_enabled: boolean
+          id: boolean
+          mini_shop_countdown_until: string | null
+          mini_shop_disabled_message: string
+          mini_shop_enabled: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          datalock_countdown_until?: string | null
+          datalock_disabled_message?: string
+          datalock_enabled?: boolean
+          id?: boolean
+          mini_shop_countdown_until?: string | null
+          mini_shop_disabled_message?: string
+          mini_shop_enabled?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          datalock_countdown_until?: string | null
+          datalock_disabled_message?: string
+          datalock_enabled?: boolean
+          id?: boolean
+          mini_shop_countdown_until?: string | null
+          mini_shop_disabled_message?: string
+          mini_shop_enabled?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feature_availability_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
+          account_tier: string
           created_at: string
+          datalock_premium_activated_at: string | null
           email: string
           email_verified: boolean
           full_name: string
-          username: string
           id: string
           invite_code: string
           phone: string
@@ -92,13 +311,16 @@ export type Database = {
           registration_source: Database["public"]["Enums"]["registration_source"]
           registration_source_other: string | null
           updated_at: string
+          username: string
         }
+        ComputedFields: never
         Insert: {
+          account_tier?: string
           created_at?: string
+          datalock_premium_activated_at?: string | null
           email: string
           email_verified?: boolean
           full_name: string
-          username: string
           id: string
           invite_code: string
           phone: string
@@ -107,13 +329,15 @@ export type Database = {
           registration_source?: Database["public"]["Enums"]["registration_source"]
           registration_source_other?: string | null
           updated_at?: string
+          username: string
         }
         Update: {
+          account_tier?: string
           created_at?: string
+          datalock_premium_activated_at?: string | null
           email?: string
           email_verified?: boolean
           full_name?: string
-          username?: string
           id?: string
           invite_code?: string
           phone?: string
@@ -122,11 +346,394 @@ export type Database = {
           registration_source?: Database["public"]["Enums"]["registration_source"]
           registration_source_other?: string | null
           updated_at?: string
+          username?: string
         }
         Relationships: [
           {
             foreignKeyName: "profiles_referred_by_fkey"
             columns: ["referred_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referral_audit: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          event: string
+          id: string
+          subject_user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          event: string
+          id?: string
+          subject_user_id?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          event?: string
+          id?: string
+          subject_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_audit_subject_user_id_fkey"
+            columns: ["subject_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referral_qualifications: {
+        Row: {
+          id: string
+          note: string | null
+          qualifying_amount_kobo: number
+          qualifying_wallet_transaction_id: string
+          referred_user_id: string
+          referrer_user_id: string
+          verified_at: string
+          verified_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          note?: string | null
+          qualifying_amount_kobo: number
+          qualifying_wallet_transaction_id: string
+          referred_user_id: string
+          referrer_user_id: string
+          verified_at?: string
+          verified_by?: string | null
+        }
+        Update: {
+          id?: string
+          note?: string | null
+          qualifying_amount_kobo?: number
+          qualifying_wallet_transaction_id?: string
+          referred_user_id?: string
+          referrer_user_id?: string
+          verified_at?: string
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_qualifications_qualifying_wallet_transaction_id_fkey"
+            columns: ["qualifying_wallet_transaction_id"]
+            isOneToOne: true
+            referencedRelation: "wallet_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referral_qualifications_referred_user_id_fkey"
+            columns: ["referred_user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referral_qualifications_referrer_user_id_fkey"
+            columns: ["referrer_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referral_reward_claim_qualifications: {
+        Row: {
+          claim_id: string
+          qualification_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claim_id: string
+          qualification_id: string
+        }
+        Update: {
+          claim_id?: string
+          qualification_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_reward_claim_qualifications_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "referral_reward_claims"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referral_reward_claim_qualifications_qualification_id_fkey"
+            columns: ["qualification_id"]
+            isOneToOne: true
+            referencedRelation: "referral_qualifications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referral_reward_claims: {
+        Row: {
+          created_at: string
+          data_mb: number
+          data_plan_id: string | null
+          delivered_at: string | null
+          failure_reason: string | null
+          id: string
+          network: string
+          network_id: string | null
+          product_id: string | null
+          provider_reference: string | null
+          recipient_phone: string
+          referrer_user_id: string
+          reward_cycle: number
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          data_mb: number
+          data_plan_id?: string | null
+          delivered_at?: string | null
+          failure_reason?: string | null
+          id?: string
+          network: string
+          network_id?: string | null
+          product_id?: string | null
+          provider_reference?: string | null
+          recipient_phone: string
+          referrer_user_id: string
+          reward_cycle: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          data_mb?: number
+          data_plan_id?: string | null
+          delivered_at?: string | null
+          failure_reason?: string | null
+          id?: string
+          network?: string
+          network_id?: string | null
+          product_id?: string | null
+          provider_reference?: string | null
+          recipient_phone?: string
+          referrer_user_id?: string
+          reward_cycle?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_reward_claims_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "vtu_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referral_reward_claims_referrer_user_id_fkey"
+            columns: ["referrer_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referral_reward_settings: {
+        Row: {
+          airtel_data_plan_id: string | null
+          airtel_network_id: string | null
+          enabled: boolean
+          glo_data_plan_id: string | null
+          glo_network_id: string | null
+          id: boolean
+          minimum_funding_kobo: number
+          mtn_data_plan_id: string | null
+          mtn_network_id: string | null
+          required_referrals: number
+          reward_data_mb: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          airtel_data_plan_id?: string | null
+          airtel_network_id?: string | null
+          enabled?: boolean
+          glo_data_plan_id?: string | null
+          glo_network_id?: string | null
+          id?: boolean
+          minimum_funding_kobo?: number
+          mtn_data_plan_id?: string | null
+          mtn_network_id?: string | null
+          required_referrals?: number
+          reward_data_mb?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          airtel_data_plan_id?: string | null
+          airtel_network_id?: string | null
+          enabled?: boolean
+          glo_data_plan_id?: string | null
+          glo_network_id?: string | null
+          id?: boolean
+          minimum_funding_kobo?: number
+          mtn_data_plan_id?: string | null
+          mtn_network_id?: string | null
+          required_referrals?: number
+          reward_data_mb?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      site_announcements: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          ends_at: string | null
+          id: string
+          message: string
+          published: boolean
+          starts_at: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          message: string
+          published?: boolean
+          starts_at?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          message?: string
+          published?: boolean
+          starts_at?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      support_settings: {
+        Row: {
+          business_address: string
+          business_address_public: boolean
+          business_name: string
+          email_enabled: boolean
+          floating_button_enabled: boolean
+          group_enabled: boolean
+          id: boolean
+          phone: string
+          phone_enabled: boolean
+          support_email: string
+          support_hours: string
+          updated_at: string
+          updated_by: string | null
+          whatsapp_enabled: boolean
+          whatsapp_group_url: string
+          whatsapp_number: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_address?: string
+          business_address_public?: boolean
+          business_name?: string
+          email_enabled?: boolean
+          floating_button_enabled?: boolean
+          group_enabled?: boolean
+          id?: boolean
+          phone?: string
+          phone_enabled?: boolean
+          support_email?: string
+          support_hours?: string
+          updated_at?: string
+          updated_by?: string | null
+          whatsapp_enabled?: boolean
+          whatsapp_group_url?: string
+          whatsapp_number?: string
+        }
+        Update: {
+          business_address?: string
+          business_address_public?: boolean
+          business_name?: string
+          email_enabled?: boolean
+          floating_button_enabled?: boolean
+          group_enabled?: boolean
+          id?: boolean
+          phone?: string
+          phone_enabled?: boolean
+          support_email?: string
+          support_hours?: string
+          updated_at?: string
+          updated_by?: string | null
+          whatsapp_enabled?: boolean
+          whatsapp_group_url?: string
+          whatsapp_number?: string
+        }
+        Relationships: []
+      }
+      user_notifications: {
+        Row: {
+          action_path: string | null
+          created_at: string
+          id: string
+          message: string
+          notification_type: string
+          read_at: string | null
+          source_key: string | null
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_path?: string | null
+          created_at?: string
+          id?: string
+          message: string
+          notification_type: string
+          read_at?: string | null
+          source_key?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          action_path?: string | null
+          created_at?: string
+          id?: string
+          message?: string
+          notification_type?: string
+          read_at?: string | null
+          source_key?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_notifications_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -140,6 +747,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -154,6 +762,611 @@ export type Database = {
         }
         Relationships: []
       }
+      vendor_market_daily_events: {
+        Row: {
+          campaign_id: string | null
+          campaign_key: string | null
+          event_count: number
+          event_date: string
+          event_type: string
+          id: number
+          product_id: string
+          store_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id?: string | null
+          campaign_key?: never
+          event_count?: number
+          event_date?: string
+          event_type: string
+          id?: never
+          product_id: string
+          store_id: string
+        }
+        Update: {
+          campaign_id?: string | null
+          campaign_key?: never
+          event_count?: number
+          event_date?: string
+          event_type?: string
+          id?: never
+          product_id?: string
+          store_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_market_daily_events_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_market_daily_events_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_order_items: {
+        Row: {
+          id: string
+          line_total_kobo: number
+          order_id: string
+          product_id: string | null
+          product_image_url: string | null
+          product_title: string
+          quantity: number
+          unit_price_kobo: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          line_total_kobo: number
+          order_id: string
+          product_id?: string | null
+          product_image_url?: string | null
+          product_title: string
+          quantity: number
+          unit_price_kobo: number
+        }
+        Update: {
+          id?: string
+          line_total_kobo?: number
+          order_id?: string
+          product_id?: string | null
+          product_image_url?: string | null
+          product_title?: string
+          quantity?: number
+          unit_price_kobo?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_orders: {
+        Row: {
+          buyer_name: string
+          buyer_note: string
+          buyer_phone: string
+          campaign_id: string | null
+          campaign_title_snapshot: string | null
+          created_at: string
+          delivery_location: string
+          id: string
+          order_number: string
+          owner_id: string
+          payment_status: string
+          status: string
+          store_id: string
+          total_kobo: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_name: string
+          buyer_note?: string
+          buyer_phone: string
+          campaign_id?: string | null
+          campaign_title_snapshot?: string | null
+          created_at?: string
+          delivery_location: string
+          id?: string
+          order_number?: string
+          owner_id: string
+          payment_status?: string
+          status?: string
+          store_id: string
+          total_kobo: number
+          updated_at?: string
+        }
+        Update: {
+          buyer_name?: string
+          buyer_note?: string
+          buyer_phone?: string
+          campaign_id?: string | null
+          campaign_title_snapshot?: string | null
+          created_at?: string
+          delivery_location?: string
+          id?: string
+          order_number?: string
+          owner_id?: string
+          payment_status?: string
+          status?: string
+          store_id?: string
+          total_kobo?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_orders_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_product_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_orders_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_orders_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_product_campaigns: {
+        Row: {
+          campaign_type: string
+          created_at: string
+          discount_percent: number | null
+          ends_at: string
+          id: string
+          is_active: boolean
+          product_id: string
+          promotional_price_kobo: number | null
+          starts_at: string
+          store_id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_type: string
+          created_at?: string
+          discount_percent?: number | null
+          ends_at: string
+          id?: string
+          is_active?: boolean
+          product_id: string
+          promotional_price_kobo?: number | null
+          starts_at?: string
+          store_id: string
+          title: string
+        }
+        Update: {
+          campaign_type?: string
+          created_at?: string
+          discount_percent?: number | null
+          ends_at?: string
+          id?: string
+          is_active?: boolean
+          product_id?: string
+          promotional_price_kobo?: number | null
+          starts_at?: string
+          store_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_product_campaigns_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_product_campaigns_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_product_daily_views: {
+        Row: {
+          product_id: string
+          store_id: string
+          view_count: number
+          view_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          product_id: string
+          store_id: string
+          view_count?: number
+          view_date?: string
+        }
+        Update: {
+          product_id?: string
+          store_id?: string
+          view_count?: number
+          view_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_product_daily_views_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_product_daily_views_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_products: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          featured_label: string
+          featured_until: string | null
+          id: string
+          image_url: string | null
+          is_available: boolean
+          is_featured: boolean
+          owner_id: string
+          price_kobo: number
+          state: string
+          stock_quantity: number | null
+          store_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          created_at?: string
+          description?: string
+          featured_label?: string
+          featured_until?: string | null
+          id?: string
+          image_url?: string | null
+          is_available?: boolean
+          is_featured?: boolean
+          owner_id: string
+          price_kobo: number
+          state?: string
+          stock_quantity?: number | null
+          store_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          featured_label?: string
+          featured_until?: string | null
+          id?: string
+          image_url?: string | null
+          is_available?: boolean
+          is_featured?: boolean
+          owner_id?: string
+          price_kobo?: number
+          state?: string
+          stock_quantity?: number | null
+          store_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_products_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_products_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_receipts: {
+        Row: {
+          created_at: string
+          customer_name: string
+          customer_phone: string
+          id: string
+          items: NonNullable<Json>
+          note: string
+          owner_id: string
+          payment_confirmation: string
+          payment_status: string
+          receipt_number: string
+          store_id: string
+          subtotal_kobo: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          customer_name?: string
+          customer_phone?: string
+          id?: string
+          items: NonNullable<Json>
+          note?: string
+          owner_id: string
+          payment_confirmation?: string
+          payment_status?: string
+          receipt_number?: string
+          store_id: string
+          subtotal_kobo: number
+        }
+        Update: {
+          created_at?: string
+          customer_name?: string
+          customer_phone?: string
+          id?: string
+          items?: NonNullable<Json>
+          note?: string
+          owner_id?: string
+          payment_confirmation?: string
+          payment_status?: string
+          receipt_number?: string
+          store_id?: string
+          subtotal_kobo?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_receipts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_receipts_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_stores: {
+        Row: {
+          created_at: string
+          id: string
+          logo_url: string | null
+          owner_id: string
+          pickup_delivery_note: string
+          slug: string
+          store_name: string
+          tagline: string
+          updated_at: string
+          whatsapp_phone: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          logo_url?: string | null
+          owner_id: string
+          pickup_delivery_note?: string
+          slug: string
+          store_name: string
+          tagline?: string
+          updated_at?: string
+          whatsapp_phone?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          logo_url?: string | null
+          owner_id?: string
+          pickup_delivery_note?: string
+          slug?: string
+          store_name?: string
+          tagline?: string
+          updated_at?: string
+          whatsapp_phone?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_stores_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_subscription_admin_log: {
+        Row: {
+          action: string
+          admin_id: string
+          created_at: string
+          duration_days: number | null
+          id: string
+          plan_key: string | null
+          reason: string
+          subscription_id: string | null
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          admin_id: string
+          created_at?: string
+          duration_days?: number | null
+          id?: string
+          plan_key?: string | null
+          reason?: string
+          subscription_id?: string | null
+          vendor_id: string
+        }
+        Update: {
+          action?: string
+          admin_id?: string
+          created_at?: string
+          duration_days?: number | null
+          id?: string
+          plan_key?: string | null
+          reason?: string
+          subscription_id?: string | null
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_subscription_admin_log_admin_id_fkey"
+            columns: ["admin_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_subscription_admin_log_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_subscription_plans: {
+        Row: {
+          benefits: NonNullable<Json>
+          description: string
+          enabled: boolean
+          features: NonNullable<Json>
+          grace_days: number
+          max_active_products: number | null
+          monthly_price_kobo: number
+          name: string
+          plan_key: string
+          popular: boolean
+          updated_at: string
+          updated_by: string | null
+          weekly_price_kobo: number
+        }
+        ComputedFields: never
+        Insert: {
+          benefits?: NonNullable<Json>
+          description?: string
+          enabled?: boolean
+          features?: NonNullable<Json>
+          grace_days?: number
+          max_active_products?: number | null
+          monthly_price_kobo?: number
+          name: string
+          plan_key: string
+          popular?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          weekly_price_kobo?: number
+        }
+        Update: {
+          benefits?: NonNullable<Json>
+          description?: string
+          enabled?: boolean
+          features?: NonNullable<Json>
+          grace_days?: number
+          max_active_products?: number | null
+          monthly_price_kobo?: number
+          name?: string
+          plan_key?: string
+          popular?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          weekly_price_kobo?: number
+        }
+        Relationships: []
+      }
+      vendor_subscriptions: {
+        Row: {
+          billing_period: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          owner_id: string
+          plan_key: string
+          started_at: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          billing_period: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          owner_id: string
+          plan_key: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          billing_period?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          owner_id?: string
+          plan_key?: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_subscriptions_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_subscriptions_plan_key_fkey"
+            columns: ["plan_key"]
+            isOneToOne: false
+            referencedRelation: "vendor_subscription_plans"
+            referencedColumns: ["plan_key"]
+          },
+        ]
+      }
       vtu_configuration_audit: {
         Row: {
           action: string
@@ -163,6 +1376,7 @@ export type Database = {
           entity_type: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -201,6 +1415,7 @@ export type Database = {
           service: string
           validity: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           archived?: boolean
@@ -249,40 +1464,11 @@ export type Database = {
           },
         ]
       }
-      weekend_giveaway_slots: {
-        Row: { id: string; campaign_key: string; slot_number: number; user_id: string | null; status: "available" | "claimed"; claimed_at: string | null }
-        Insert: { id?: string; campaign_key: string; slot_number: number; user_id?: string | null; status?: "available" | "claimed"; claimed_at?: string | null }
-        Update: { id?: string; campaign_key?: string; slot_number?: number; user_id?: string | null; status?: "available" | "claimed"; claimed_at?: string | null }
-        Relationships: []
-      }
-      weekend_giveaway_eligibility: {
-        Row: { campaign_key: string; user_id: string; successful_data_purchases: number; verified_at: string }
-        Insert: { campaign_key: string; user_id: string; successful_data_purchases?: number; verified_at?: string }
-        Update: { campaign_key?: string; user_id?: string; successful_data_purchases?: number; verified_at?: string }
-        Relationships: []
-      }
-      weekend_giveaway_claim_details: {
-        Row: { id: string; campaign_key: string; user_id: string; slot_id: string; network: string | null; recipient_phone: string | null; network_id:string|null; data_plan_id:string|null; provider_reference:string|null; admin_resolution_note:string|null; admin_resolved_by:string|null; status: string; created_at: string; updated_at: string }
-        Insert: { id?: string; campaign_key: string; user_id: string; slot_id: string; network?: string | null; recipient_phone?: string | null; network_id?:string|null; data_plan_id?:string|null; provider_reference?:string|null; admin_resolution_note?:string|null; admin_resolved_by?:string|null; status?: string; created_at?: string; updated_at?: string }
-        Update: { id?: string; campaign_key?: string; user_id?: string; slot_id?: string; network?: string | null; recipient_phone?: string | null; network_id?:string|null; data_plan_id?:string|null; provider_reference?:string|null; admin_resolution_note?:string|null; admin_resolved_by?:string|null; status?: string; created_at?: string; updated_at?: string }
-        Relationships: []
-      }
-      weekend_giveaway_settings: {
-        Row: { id: boolean; enabled: boolean; announcement: string; reward_data_mb: number; minimum_data_purchases: number; maximum_winners: number; opens_at: string | null; closes_at: string | null; mtn_network_id:string|null;mtn_data_plan_id:string|null;airtel_network_id:string|null;airtel_data_plan_id:string|null;glo_network_id:string|null;glo_data_plan_id:string|null; updated_at: string; updated_by: string | null }
-        Insert: { id?: boolean; enabled?: boolean; announcement?: string; reward_data_mb?: number; minimum_data_purchases?: number; maximum_winners?: number; opens_at?: string | null; closes_at?: string | null;mtn_network_id?:string|null;mtn_data_plan_id?:string|null;airtel_network_id?:string|null;airtel_data_plan_id?:string|null;glo_network_id?:string|null;glo_data_plan_id?:string|null; updated_at?: string; updated_by?: string | null }
-        Update: { id?: boolean; enabled?: boolean; announcement?: string; reward_data_mb?: number; minimum_data_purchases?: number; maximum_winners?: number; opens_at?: string | null; closes_at?: string | null; updated_at?: string; updated_by?: string | null }
-        Relationships: []
-      }
-      weekend_giveaway_applications: {
-        Row: { id: string; campaign_key: string; user_id: string; status: "submitted" | "selected" | "not_selected" | "cancelled"; applied_at: string }
-        Insert: { id?: string; campaign_key: string; user_id: string; status?: "submitted" | "selected" | "not_selected" | "cancelled"; applied_at?: string }
-        Update: { id?: string; campaign_key?: string; user_id?: string; status?: "submitted" | "selected" | "not_selected" | "cancelled"; applied_at?: string }
-        Relationships: []
-      }
       vtu_providers: {
         Row: {
           adapter: string
           airtime_enabled: boolean
+          api_token_encrypted: string | null
           connection_status: string
           created_at: string
           data_enabled: boolean
@@ -292,10 +1478,13 @@ export type Database = {
           last_checked_at: string | null
           last_error: string | null
           name: string
+          transaction_pin_encrypted: string | null
         }
+        ComputedFields: never
         Insert: {
           adapter: string
           airtime_enabled?: boolean
+          api_token_encrypted?: string | null
           connection_status?: string
           created_at?: string
           data_enabled?: boolean
@@ -305,10 +1494,12 @@ export type Database = {
           last_checked_at?: string | null
           last_error?: string | null
           name: string
+          transaction_pin_encrypted?: string | null
         }
         Update: {
           adapter?: string
           airtime_enabled?: boolean
+          api_token_encrypted?: string | null
           connection_status?: string
           created_at?: string
           data_enabled?: boolean
@@ -318,8 +1509,76 @@ export type Database = {
           last_checked_at?: string | null
           last_error?: string | null
           name?: string
+          transaction_pin_encrypted?: string | null
         }
         Relationships: []
+      }
+      vtu_purchase_attempts: {
+        Row: {
+          amount_kobo: number
+          created_at: string
+          network_name: string
+          phone: string
+          product_id: string | null
+          provider: string
+          provider_message: string | null
+          provider_reference: string | null
+          reference: string
+          request_id: string | null
+          service: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_kobo: number
+          created_at?: string
+          network_name: string
+          phone: string
+          product_id?: string | null
+          provider: string
+          provider_message?: string | null
+          provider_reference?: string | null
+          reference: string
+          request_id?: string | null
+          service: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_kobo?: number
+          created_at?: string
+          network_name?: string
+          phone?: string
+          product_id?: string | null
+          provider?: string
+          provider_message?: string | null
+          provider_reference?: string | null
+          reference?: string
+          request_id?: string | null
+          service?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vtu_purchase_attempts_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "vtu_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vtu_purchase_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       wallet_transactions: {
         Row: {
@@ -332,6 +1591,7 @@ export type Database = {
           reference: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_kobo: number
           balance_after_kobo: number
@@ -369,6 +1629,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           balance_kobo?: number
           created_at?: string
@@ -391,58 +1652,228 @@ export type Database = {
           },
         ]
       }
-      vtu_purchase_attempts: {
+      weekend_giveaway_applications: {
         Row: {
-          reference: string
-          request_id: string | null
+          applied_at: string
+          campaign_key: string
+          id: string
+          status: string
           user_id: string
-          service: "data" | "airtime"
-          provider: "arewabundle" | "bigisub"
-          product_id: string | null
-          network_name: string
-          phone: string
-          amount_kobo: number
-          status: "initiated" | "debit_failed" | "debited" | "pending" | "uncertain" | "successful" | "refunded" | "refund_failed"
-          provider_reference: string | null
-          provider_message: string | null
-          created_at: string
-          updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          reference: string
-          request_id?: string | null
+          applied_at?: string
+          campaign_key: string
+          id?: string
+          status?: string
           user_id: string
-          service: "data" | "airtime"
-          provider: "arewabundle" | "bigisub"
-          product_id?: string | null
-          network_name: string
-          phone: string
-          amount_kobo: number
-          status?: "initiated" | "debit_failed" | "debited" | "pending" | "uncertain" | "successful" | "refunded" | "refund_failed"
-          provider_reference?: string | null
-          provider_message?: string | null
-          created_at?: string
-          updated_at?: string
         }
         Update: {
-          reference?: string
-          request_id?: string | null
+          applied_at?: string
+          campaign_key?: string
+          id?: string
+          status?: string
           user_id?: string
-          service?: "data" | "airtime"
-          provider?: "arewabundle" | "bigisub"
-          product_id?: string | null
-          network_name?: string
-          phone?: string
-          amount_kobo?: number
-          status?: "initiated" | "debit_failed" | "debited" | "pending" | "uncertain" | "successful" | "refunded" | "refund_failed"
-          provider_reference?: string | null
-          provider_message?: string | null
-          created_at?: string
-          updated_at?: string
         }
         Relationships: [
-          { foreignKeyName: "vtu_purchase_attempts_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
-          { foreignKeyName: "vtu_purchase_attempts_product_id_fkey"; columns: ["product_id"]; isOneToOne: false; referencedRelation: "vtu_products"; referencedColumns: ["id"] }
+          {
+            foreignKeyName: "weekend_giveaway_applications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      weekend_giveaway_claim_details: {
+        Row: {
+          admin_resolution_note: string | null
+          admin_resolved_by: string | null
+          campaign_key: string
+          created_at: string
+          data_plan_id: string | null
+          id: string
+          network: string | null
+          network_id: string | null
+          provider_reference: string | null
+          recipient_phone: string | null
+          slot_id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_resolution_note?: string | null
+          admin_resolved_by?: string | null
+          campaign_key: string
+          created_at?: string
+          data_plan_id?: string | null
+          id?: string
+          network?: string | null
+          network_id?: string | null
+          provider_reference?: string | null
+          recipient_phone?: string | null
+          slot_id: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_resolution_note?: string | null
+          admin_resolved_by?: string | null
+          campaign_key?: string
+          created_at?: string
+          data_plan_id?: string | null
+          id?: string
+          network?: string | null
+          network_id?: string | null
+          provider_reference?: string | null
+          recipient_phone?: string | null
+          slot_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weekend_giveaway_claim_details_slot_id_fkey"
+            columns: ["slot_id"]
+            isOneToOne: true
+            referencedRelation: "weekend_giveaway_slots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "weekend_giveaway_claim_details_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      weekend_giveaway_eligibility: {
+        Row: {
+          campaign_key: string
+          successful_data_purchases: number
+          user_id: string
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_key: string
+          successful_data_purchases?: number
+          user_id: string
+          verified_at?: string
+        }
+        Update: {
+          campaign_key?: string
+          successful_data_purchases?: number
+          user_id?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weekend_giveaway_eligibility_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      weekend_giveaway_settings: {
+        Row: {
+          airtel_data_plan_id: string | null
+          airtel_network_id: string | null
+          announcement: string
+          closes_at: string | null
+          enabled: boolean
+          glo_data_plan_id: string | null
+          glo_network_id: string | null
+          id: boolean
+          maximum_winners: number
+          minimum_data_purchases: number
+          mtn_data_plan_id: string | null
+          mtn_network_id: string | null
+          opens_at: string | null
+          reward_data_mb: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          airtel_data_plan_id?: string | null
+          airtel_network_id?: string | null
+          announcement?: string
+          closes_at?: string | null
+          enabled?: boolean
+          glo_data_plan_id?: string | null
+          glo_network_id?: string | null
+          id?: boolean
+          maximum_winners?: number
+          minimum_data_purchases?: number
+          mtn_data_plan_id?: string | null
+          mtn_network_id?: string | null
+          opens_at?: string | null
+          reward_data_mb?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          airtel_data_plan_id?: string | null
+          airtel_network_id?: string | null
+          announcement?: string
+          closes_at?: string | null
+          enabled?: boolean
+          glo_data_plan_id?: string | null
+          glo_network_id?: string | null
+          id?: boolean
+          maximum_winners?: number
+          minimum_data_purchases?: number
+          mtn_data_plan_id?: string | null
+          mtn_network_id?: string | null
+          opens_at?: string | null
+          reward_data_mb?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      weekend_giveaway_slots: {
+        Row: {
+          campaign_key: string
+          claimed_at: string | null
+          id: string
+          slot_number: number
+          status: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_key: string
+          claimed_at?: string | null
+          id?: string
+          slot_number: number
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          campaign_key?: string
+          claimed_at?: string | null
+          id?: string
+          slot_number?: number
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weekend_giveaway_slots_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       welcome_bonus_settings: {
@@ -453,6 +1884,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_kobo?: number
           enabled?: boolean
@@ -474,10 +1906,76 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      get_public_business_profile: { Args: Record<PropertyKey, never>; Returns: Json }
-      weekend_rush_claim_slot: { Args: Record<PropertyKey, never>; Returns: Json }
-      weekend_rush_save_recipient: { Args: { _network: string; _phone: string }; Returns: Json }
-      generate_invite_code: { Args: never; Returns: string }
+      admin_grant_vendor_subscription: {
+        Args: {
+          _duration_days: number
+          _plan_key: string
+          _reason?: string
+          _vendor_id: string
+        }
+        Returns: Json
+      }
+      admin_resolve_referral_reward_claim: {
+        Args: { _claim_id: string; _note?: string; _status: string }
+        Returns: boolean
+      }
+      admin_revoke_vendor_subscription: {
+        Args: { _reason?: string; _subscription_id: string }
+        Returns: boolean
+      }
+      admin_verify_referral_deposit: {
+        Args: { _note?: string; _transaction_id: string }
+        Returns: Json
+      }
+      create_vendor_order: {
+        Args: {
+          _buyer_name: string
+          _buyer_note?: string
+          _buyer_phone: string
+          _campaign_id?: string
+          _delivery_location: string
+          _product_id: string
+          _quantity: number
+        }
+        Returns: Json
+      }
+      generate_invite_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      get_active_market_campaigns: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_featured_market_deals: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_my_referral_dashboard: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_public_business_profile: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_vendor_campaign_analytics: {
+        Args: { _days?: number; _store_id: string }
+        Returns: Json
+      }
+      get_vendor_market_products: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_vendor_product: { Args: { _product_id: string }; Returns: Json }
+      get_vendor_storefront: { Args: { _slug: string }; Returns: Json }
+      get_weekend_rush_slot_statuses: {
+        Args: { _campaign_key: string }
+        Returns: {
+          slot_number: number
+          status: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -486,9 +1984,51 @@ export type Database = {
         Returns: boolean
       }
       invite_code_is_valid: { Args: { _code: string }; Returns: boolean }
-      registration_conflicts: {
-        Args: { _email: string; _phone: string; _username: string }
+      invite_code_referrer_label: { Args: { _code: string }; Returns: string }
+      purchase_vendor_subscription: {
+        Args: { _billing_period: string; _plan_key: string }
         Returns: Json
+      }
+      record_vendor_market_event: {
+        Args: {
+          _campaign_id?: string
+          _event_type: string
+          _product_id: string
+        }
+        Returns: boolean
+      }
+      record_vendor_product_view: {
+        Args: { _product_id: string }
+        Returns: boolean
+      }
+      registration_conflicts:
+        | { Args: { _email: string; _phone: string }; Returns: Json }
+        | {
+            Args: { _email: string; _phone: string; _username: string }
+            Returns: Json
+          }
+      reserve_referral_reward_claim: {
+        Args: { _network: string; _phone: string; _product_id?: string }
+        Returns: string
+      }
+      retry_referral_reward_claim: {
+        Args: { _claim_id: string }
+        Returns: string
+      }
+      vendor_active_product_limit: { Args: { _owner: string }; Returns: number }
+      vendor_current_plan_key: { Args: { _owner: string }; Returns: string }
+      vendor_feature_enabled: {
+        Args: { _feature: string; _owner: string }
+        Returns: boolean
+      }
+      vendor_product_public_allowed: {
+        Args: {
+          _created_at: string
+          _owner: string
+          _product: string
+          _store: string
+        }
+        Returns: boolean
       }
       wallet_post: {
         Args: {
@@ -499,6 +2039,22 @@ export type Database = {
           _user_id: string
         }
         Returns: string
+      }
+      weekend_rush_campaign_key: {
+        Args: { p_opens_at: string }
+        Returns: string
+      }
+      weekend_rush_claim_slot: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      weekend_rush_refresh_eligibility: {
+        Args: { p_campaign: string }
+        Returns: undefined
+      }
+      weekend_rush_save_recipient: {
+        Args: { _network: string; _phone: string }
+        Returns: Json
       }
     }
     Enums: {
