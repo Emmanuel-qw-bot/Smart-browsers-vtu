@@ -13,6 +13,9 @@ export const supportSettingsQuery = queryOptions({
 });
 
 type SupportValues = {
+  business_name: string;
+  business_address: string;
+  business_address_public: boolean;
   phone: string;
   whatsapp_number: string;
   support_email: string;
@@ -30,6 +33,9 @@ export function SupportSettings() {
   const qc = useQueryClient();
   const save = useServerFn(saveSupportSettings);
   const [values, setValues] = useState<SupportValues>({
+    business_name: data.business_name ?? "Smart Browsers",
+    business_address: data.business_address ?? "",
+    business_address_public: data.business_address_public ?? false,
     phone: data.phone,
     whatsapp_number: data.whatsapp_number,
     support_email: data.support_email,
@@ -69,7 +75,15 @@ export function SupportSettings() {
   return (
     <form onSubmit={submit} className="space-y-6">
       <section className="rounded-2xl border bg-card p-4 sm:p-6">
-        <div className="mb-4"><h2 className="font-display text-lg font-semibold">Support contact details</h2><p className="text-sm text-muted-foreground">These details are used by the customer support area.</p></div>
+        <div className="mb-4"><h2 className="font-display text-lg font-semibold">Public business profile</h2><p className="text-sm text-muted-foreground">These details appear on the public homepage. Change them here whenever needed.</p></div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="space-y-1 text-sm font-medium">Business name<Input value={values.business_name} onChange={(e) => set("business_name", e.target.value)} placeholder="Smart Browsers" /></label>
+          <label className="space-y-1 text-sm font-medium sm:col-span-2">Business address<textarea value={values.business_address} onChange={(e) => set("business_address", e.target.value)} placeholder="Enter your official business address" maxLength={500} rows={3} className="w-full rounded-md border bg-background px-3 py-2 text-sm" /></label>
+          <label className="flex cursor-pointer items-center gap-3 rounded-xl border p-3 sm:col-span-2"><span className="min-w-0 flex-1"><span className="block text-sm font-medium">Display business address on public homepage</span><span className="block text-xs text-muted-foreground">Turn this off to keep the address private.</span></span><input type="checkbox" className="size-5 accent-primary" checked={values.business_address_public} onChange={(e) => set("business_address_public", e.target.checked)} /></label>
+      </section>
+
+      <section className="rounded-2xl border bg-card p-4 sm:p-6">
+        <div className="mb-4"><h2 className="font-display text-lg font-semibold">Support contact details</h2><p className="text-sm text-muted-foreground">These details are used by the customer support area and, when enabled, the public homepage.</p></div>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="space-y-1 text-sm font-medium">Business phone number<Input value={values.phone} onChange={(e) => set("phone", e.target.value)} placeholder="e.g. 080..." /></label>
           <label className="space-y-1 text-sm font-medium">WhatsApp admin number<Input value={values.whatsapp_number} onChange={(e) => set("whatsapp_number", e.target.value)} placeholder="e.g. 23480..." /></label>
