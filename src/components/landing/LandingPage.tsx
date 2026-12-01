@@ -189,10 +189,11 @@ export function LandingPage() {
 
       <footer className="bg-charcoal py-8 text-charcoal-foreground">
         <div className="mx-auto flex max-w-6xl flex-col gap-5 px-5 sm:px-8 md:flex-row md:items-start md:justify-between">
-          <div><LogoMark className="text-charcoal-foreground"/><p className="mt-3 max-w-sm text-sm text-charcoal-foreground/70">Browse more. Spend less. Your everyday digital services in one place.</p><p className="mt-3 text-xs text-charcoal-foreground/60">© 2026 {displayName}. All rights reserved.</p></div>
+          <div><LogoMark className="text-charcoal-foreground"/><p className="mt-3 max-w-sm text-sm text-charcoal-foreground/70">Browse more. Spend less. Your everyday digital services in one place.</p></div>
           <div className="flex flex-wrap gap-4 text-sm"><a href="#services" className="hover:underline">Services</a><a href="#faq" className="hover:underline">FAQs</a><a href="#contact" className="hover:underline">Contact</a><Link to="/signup" className="hover:underline">Create account</Link><Link to="/login" className="hover:underline">Login</Link></div>
         <div className="text-sm text-charcoal-foreground/70">{address&&business?.business_address_public&&<p className="mb-2 flex gap-2"><MapPin className="size-4 shrink-0"/>{address}</p>}{phone&&business?.phone_enabled&&<p className="mb-2">{phone}</p>}{email&&business?.email_enabled&&<p>{email}</p>}</div>
       </div>
+      <p className="mx-auto mt-6 max-w-6xl border-t border-charcoal-foreground/10 px-5 pt-4 text-center text-xs text-charcoal-foreground/60 sm:px-8">© 2026 {displayName}. All rights reserved.</p>
     </footer>
     </main>
   );
