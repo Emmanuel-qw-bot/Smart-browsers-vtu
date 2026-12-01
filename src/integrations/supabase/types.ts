@@ -23,6 +23,9 @@ export type Database = {
       support_settings: {
         Row: {
           id: boolean
+          business_name: string
+          business_address: string
+          business_address_public: boolean
           phone: string
           whatsapp_number: string
           support_email: string
