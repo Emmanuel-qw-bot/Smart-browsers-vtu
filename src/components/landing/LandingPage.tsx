@@ -189,7 +189,7 @@ export function LandingPage() {
 
 async function supabasePublicSettings(): Promise<PublicBusiness | null> {
   const { supabase } = await import("@/integrations/supabase/client");
-  const { data, error } = await supabase.from("support_settings").select("business_name,business_address,business_address_public,phone,phone_enabled,support_email,email_enabled,whatsapp_number,whatsapp_enabled,support_hours").eq("id", true).maybeSingle();
+  const { data, error } = await supabase.rpc("get_public_business_profile");
   if (error || !data) return null;
   return data as unknown as PublicBusiness;
 }
