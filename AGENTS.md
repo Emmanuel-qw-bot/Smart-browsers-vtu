@@ -17,6 +17,7 @@
 - Features without a backend must show the not-live notice; never simulate payments, wallet funding, VTU or OTP success.
 - Accounts activate on email verification (no SMS). Welcome bonus fires once from the DB trigger when profiles.email_verified flips true (idempotent ledger reference). Phone and lower(email) are unique at DB level; signup pre-checks via registration_conflicts() for friendly messages. Why: race-safe, no paid SMS.
 - VTU configuration uses admin-only server functions and RLS with metadata-only audit entries; credentials flow through the linked connector and account responses never enter logs or browser data. Why: provider account responses contain access tokens.
+- Arewabundle account authentication is shared through a server-only helper; admin reads project only live status, balance and check time, and connection tests never change purchase enablement. Why: authentication is separate from safe purchase settlement.
 - Customer VTU purchases remain database-gated until the adapter response contract and approved controlled tests are verified; plan mappings are independent of this gate. Why: authentication success alone cannot establish safe settlement.
 - DataLock customer reads use an authenticated, explicitly projected database function; full settings stay admin-only. Why: customers must never receive administrative notes.
 - Airtime conversion fees and payouts are calculated by an insert trigger and immutable afterwards; completion revalidates the calculation. Why: direct Data API submissions must not inflate wallet credits.

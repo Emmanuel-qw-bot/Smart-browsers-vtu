@@ -1,5 +1,10 @@
 # Arewabundle integration
 
+## Current request
+- [x] Repair shared Arewabundle authentication and refresh the admin-only live balance.
+- [x] Verify the real admin connection check without spending provider funds.
+- [ ] Complete the customer's unfinished purchase requirement (waiting for the message ending).
+
 ## Targeted security fixes
 - [x] Restrict DataLock settings to administrators and provide safe customer reads.
 - [x] Enforce airtime conversion payouts in the database and verify regression tests.

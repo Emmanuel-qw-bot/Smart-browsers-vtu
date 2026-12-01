@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { hasAccessToken, productSchema, providerSchema } from "./vtu-schemas";
+import { productSchema, providerSchema } from "./vtu-schemas";
 
 const credentialsKey = () => {
   const raw = process.env["VTU_CREDENTIALS_ENCRYPTION_KEY"];
@@ -40,7 +40,21 @@ export const getProviderControl = createServerFn({ method: "GET" })
                                                   context.supabase.from("vtu_configuration_audit").select("*").order("created_at", { ascending: false }).limit(30),
                                                       ]);
                                                           if (providers.error || products.error || audit.error) throw new Error("Could not load provider settings.");
-                                                              return { providers: providers.data, products: products.data, audit: audit.data };
+    const { authenticateArewabundle } = await import("./arewabundle-account.server");
+    const liveProviders = await Promise.all(providers.data.map(async (provider) => {
+      const projected = { ...provider, balance_naira: null as number | null, balance_checked_at: null as string | null };
+      if (provider.adapter !== "arewabundle") return projected;
+      try {
+        const account = await authenticateArewabundle();
+        const checkedAt = new Date().toISOString();
+        return { ...projected, connection_status: "authenticated", last_error: null,
+          balance_naira: account.balanceNaira, balance_checked_at: checkedAt,
+          last_checked_at: checkedAt, last_authenticated_at: checkedAt };
+      } catch {
+        return { ...projected, connection_status: "error", last_error: "Live Arewabundle check failed. Test connection for details." };
+      }
+    }));
+    return { providers: liveProviders, products: products.data, audit: audit.data };
                                                                 });
                                                                 export const addProvider = createServerFn({ method: "POST" })
                                                                   .middleware([requireSupabaseAuth])
@@ -157,35 +171,17 @@ export const testProviderConnection = createServerFn({ method: "POST" })
     let message = "Provider credentials are not configured.";
 
     if (provider?.adapter === "arewabundle") {
-      const gatewayKey = process.env["LOVABLE_API_KEY"];
-      const connectionKey = process.env["UDC_AREWABUNDLE_ACCOUNT_API_KEY"];
-      if (gatewayKey && connectionKey) {
-        status = "error";
-        try {
-          const response = await fetch("https://connector-gateway.lovable.dev/udc_arewabundle_account/api/user", {
-            method: "POST",
-            redirect: "error",
-            signal: AbortSignal.timeout(20000),
-            headers: {
-              Authorization: `Bearer ${gatewayKey}`,
-              "X-Connection-Api-Key": connectionKey,
-              Accept: "application/json",
-            },
-          });
-          const body = (await response.json().catch(() => null)) as { AccessToken?: string; balance?: string | number; username?: string } | null;
-          ok = response.ok && hasAccessToken(body);
-          if (ok) {
-            status = "authenticated";
-            const balance = body?.balance == null ? NaN : Number(body.balance);
-            message = Number.isFinite(balance)
-              ? `Arewabundle account verified (${body?.username ?? "account"}). Provider wallet balance: ₦${balance.toLocaleString("en-NG", { minimumFractionDigits: 2 })}.`
-              : "Arewabundle account verified and access token received.";
-          } else {
-            message = `Authentication failed (HTTP ${response.status}).`;
-          }
-        } catch {
-          message = "Arewabundle authentication could not be completed.";
-        }
+      status = "error";
+      try {
+        const { authenticateArewabundle } = await import("./arewabundle-account.server");
+        const account = await authenticateArewabundle();
+        ok = true;
+        status = "authenticated";
+        message = account.balanceNaira !== null
+          ? `Arewabundle connected. Provider wallet balance: ₦${account.balanceNaira.toLocaleString("en-NG", { minimumFractionDigits: 2 })}.`
+          : "Arewabundle connected. Provider balance was not supplied.";
+      } catch {
+        message = "Arewabundle authentication could not be completed. Check the linked account credentials and try again.";
       }
     } else if (provider?.adapter === "bigisub") {
       const token = decryptProviderSecret((provider as unknown as { api_token_encrypted?: string | null } | null)?.api_token_encrypted ?? null);
@@ -225,12 +221,13 @@ export const testProviderConnection = createServerFn({ method: "POST" })
     }
 
     const now = new Date().toISOString();
-    await context.supabase.from("vtu_providers").update({
+    const savedCheck = await context.supabase.from("vtu_providers").update({
       connection_status: status,
       last_checked_at: now,
       last_error: ok ? null : message,
-      ...(ok ? { last_authenticated_at: now, enabled: true, airtime_enabled: provider?.adapter === "bigisub", data_enabled: provider?.adapter === "arewabundle" } : {}),
+      ...(ok ? { last_authenticated_at: now } : {}),
     }).eq("id", data.id);
+    if (savedCheck.error) throw new Error("Connection checked, but its status could not be saved. Refresh and try again.");
 
     return { ok, message };
   });
@@ -503,28 +500,15 @@ function normalizePhone(raw: string): string {
     }
     let airtimeProviderPurchaseRequestSent = false;
     try {
-      const authRes = await fetch("https://connector-gateway.lovable.dev/udc_arewabundle_account/api/user", {
-        method: "POST",
-        redirect: "error",
-        signal: AbortSignal.timeout(15000),
-        headers: {
-          Authorization: `Bearer ${gatewayKey}`,
-          "X-Connection-Api-Key": connectionKey,
-          Accept: "application/json",
-        },
-      });
-      const authData = await authRes.json().catch(() => null) as { AccessToken?: string } | null;
-      if (!authRes.ok || !authData?.AccessToken) {
-        await refund("Arewabundle authentication failed before airtime request");
-        throw new Error("REFUNDED: Could not authenticate with Arewabundle. Wallet debit was reversed.");
-      }
+      const { authenticateArewabundle } = await import("./arewabundle-account.server");
+      const account = await authenticateArewabundle();
       airtimeProviderPurchaseRequestSent = true;
       const response = await fetch("https://api.arewabundle.com.ng/api/topup", {
         method: "POST",
-        redirect: "error",
+        redirect: "manual",
         signal: AbortSignal.timeout(30000),
         headers: {
-          Authorization: `Token ${authData.AccessToken}`,
+          Authorization: `Token ${account.accessToken}`,
           "Content-Type": "application/json",
           Accept: "application/json",
         },
@@ -775,33 +759,15 @@ export const purchaseData = createServerFn({ method: "POST" })
 
     let dataProviderPurchaseRequestSent = false;
     try {
-      const authResponse = await fetch(
-        "https://connector-gateway.lovable.dev/udc_arewabundle_account/api/user",
-        {
-          method: "POST",
-          redirect: "error",
-          signal: AbortSignal.timeout(15000),
-          headers: {
-            Authorization: `Bearer ${gatewayKey}`,
-            "X-Connection-Api-Key": connectionKey,
-            Accept: "application/json",
-          },
-        },
-      );
-      const authBody = await authResponse.json().catch(() => null);
-      if (!authResponse.ok || !hasAccessToken(authBody)) {
-        await refundData("Provider authentication failed before data request");
-        throw new Error("Provider authentication failed. The wallet debit was reversed.");
-      }
-
-      const token = (authBody as { AccessToken: string }).AccessToken;
+      const { authenticateArewabundle } = await import("./arewabundle-account.server");
+      const account = await authenticateArewabundle();
       dataProviderPurchaseRequestSent = true;
       const response = await fetch("https://api.arewabundle.com.ng/api/data", {
         method: "POST",
-        redirect: "error",
+        redirect: "manual",
         signal: AbortSignal.timeout(25000),
         headers: {
-          Authorization: `Token ${token}`,
+          Authorization: `Token ${account.accessToken}`,
           "Content-Type": "application/json",
           Accept: "application/json",
         },
