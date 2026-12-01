@@ -3,7 +3,7 @@
 ## Current request
 - [x] Repair shared Arewabundle authentication and refresh the admin-only live balance.
 - [x] Verify the real admin connection check without spending provider funds.
-- [ ] Complete the customer's unfinished purchase requirement (waiting for the message ending).
+- [x] Verify data and airtime buttons disable during purchases, then re-enable after a response; regression tests also confirm one submission per repeated click and request ID reuse after errors.
 
 ## Targeted security fixes
 - [x] Restrict DataLock settings to administrators and provide safe customer reads.
