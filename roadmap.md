@@ -1,5 +1,9 @@
 # Arewabundle integration
 
+## Targeted security fixes
+- [x] Restrict DataLock settings to administrators and provide safe customer reads.
+- [x] Enforce airtime conversion payouts in the database and verify regression tests.
+
 - [ ] Verify official API response, authentication, callback and sandbox documentation.
 - [x] Configure secure Arewabundle Basic-auth account connector and verify live AccessToken acquisition without logging tokens.
 - [x] Add admin-only provider settings, data/airtime mappings, archival and configuration audit.

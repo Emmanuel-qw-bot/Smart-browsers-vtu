@@ -12,6 +12,8 @@ export const Route = createFileRoute("/signup")({
       { name: "description", content: "Create your Smart Browsers account for data, airtime and rewards." },
       { property: "og:title", content: "Create Account — Smart Browsers" },
       { property: "og:description", content: "Join Smart Browsers and enjoy our configurable welcome offer." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SignupPage,

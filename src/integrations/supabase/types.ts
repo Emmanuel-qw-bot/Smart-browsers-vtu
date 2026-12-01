@@ -1947,6 +1947,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_customer_datalock_settings: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_featured_market_deals: {
         Args: Record<PropertyKey, never>
         Returns: Json

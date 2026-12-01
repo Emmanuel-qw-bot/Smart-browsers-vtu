@@ -11,6 +11,8 @@ export const Route = createFileRoute("/login")({
       { name: "description", content: "Log in to your Smart Browsers account." },
       { property: "og:title", content: "Login — Smart Browsers" },
       { property: "og:description", content: "Access your Smart Browsers wallet, data and airtime." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: LoginPage,
