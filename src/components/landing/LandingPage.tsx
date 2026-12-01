@@ -17,15 +17,26 @@ type PublicBusiness = {
 };
 
 const serviceCards = [
-  { icon: Wifi, title: "Data Bundles", text: "Explore affordable bundles across major Nigerian networks.", href: "/signup", action: "Buy Data" },
-  { icon: Smartphone, title: "Airtime", text: "Top up your line whenever you need to.", href: "/signup", action: "Buy Airtime" },
-  { icon: Users, title: "Squad Recharge", text: "Recharge multiple people conveniently in one go.", href: "/signup", action: "Get Started" },
-  { icon: Gift, title: "Rewards & Referrals", text: "Your loyalty matters. Invite friends and unlock rewards.", href: "/signup", action: "Join & Earn" },
-  { icon: Store, title: "Mini Shop", text: "Create a simple storefront and manage your products.", href: "/signup", action: "Explore Mini Shop" },
-  { icon: Wallet, title: "Airtime to Cash", text: "Submit eligible airtime conversion requests.", href: "/signup", action: "Get Started" },
-  { icon: Zap, title: "Weekend Rush", text: "Watch out for special weekend deals and giveaways.", href: "/signup", action: "Join Smart Browsers" },
-  { icon: ShieldCheck, title: "DataLock Vault", text: "Explore controlled data delivery features.", href: "/signup", action: "Explore" },
+  { icon: Wifi, color: "blue", title: "Data Bundles", text: "Explore affordable bundles across major Nigerian networks.", href: "/signup", action: "Buy Data" },
+  { icon: Smartphone, color: "emerald", title: "Airtime", text: "Top up your line whenever you need to.", href: "/signup", action: "Buy Airtime" },
+  { icon: Users, color: "violet", title: "Squad Recharge", text: "Recharge multiple people conveniently in one go.", href: "/signup", action: "Get Started" },
+  { icon: Gift, color: "amber", title: "Rewards & Referrals", text: "Your loyalty matters. Invite friends and unlock rewards.", href: "/signup", action: "Join & Earn" },
+  { icon: Store, color: "rose", title: "Mini Shop", text: "Create a simple storefront and manage your products.", href: "/signup", action: "Explore Mini Shop" },
+  { icon: Wallet, color: "teal", title: "Airtime to Cash", text: "Submit eligible airtime conversion requests.", href: "/signup", action: "Get Started" },
+  { icon: Zap, color: "orange", title: "Weekend Rush", text: "Watch out for special weekend deals and giveaways.", href: "/signup", action: "Join Smart Browsers" },
+  { icon: ShieldCheck, color: "slate", title: "DataLock Vault", text: "Explore controlled data delivery features.", href: "/signup", action: "Explore" },
 ];
+
+const serviceColors: Record<string, { card: string; icon: string; link: string; accent: string }> = {
+  blue: { card: "border-blue-200/70 bg-blue-50/60 hover:border-blue-300 dark:border-blue-900/60 dark:bg-blue-950/20", icon: "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300", link: "text-blue-700 dark:text-blue-300", accent: "bg-blue-500" },
+  emerald: { card: "border-emerald-200/70 bg-emerald-50/60 hover:border-emerald-300 dark:border-emerald-900/60 dark:bg-emerald-950/20", icon: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300", link: "text-emerald-700 dark:text-emerald-300", accent: "bg-emerald-500" },
+  violet: { card: "border-violet-200/70 bg-violet-50/60 hover:border-violet-300 dark:border-violet-900/60 dark:bg-violet-950/20", icon: "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300", link: "text-violet-700 dark:text-violet-300", accent: "bg-violet-500" },
+  amber: { card: "border-amber-200/70 bg-amber-50/60 hover:border-amber-300 dark:border-amber-900/60 dark:bg-amber-950/20", icon: "bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300", link: "text-amber-700 dark:text-amber-300", accent: "bg-amber-500" },
+  rose: { card: "border-rose-200/70 bg-rose-50/60 hover:border-rose-300 dark:border-rose-900/60 dark:bg-rose-950/20", icon: "bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300", link: "text-rose-700 dark:text-rose-300", accent: "bg-rose-500" },
+  teal: { card: "border-teal-200/70 bg-teal-50/60 hover:border-teal-300 dark:border-teal-900/60 dark:bg-teal-950/20", icon: "bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300", link: "text-teal-700 dark:text-teal-300", accent: "bg-teal-500" },
+  orange: { card: "border-orange-200/70 bg-orange-50/60 hover:border-orange-300 dark:border-orange-900/60 dark:bg-orange-950/20", icon: "bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300", link: "text-orange-700 dark:text-orange-300", accent: "bg-orange-500" },
+  slate: { card: "border-slate-200/70 bg-slate-50/60 hover:border-slate-300 dark:border-slate-800/60 dark:bg-slate-900/20", icon: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300", link: "text-slate-700 dark:text-slate-300", accent: "bg-slate-500" },
+};
 
 const steps = [
   { number: "01", title: "Create your account", text: "Sign up securely and verify your email." },
@@ -129,7 +140,7 @@ export function LandingPage() {
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div data-reveal className="scroll-reveal text-center"><p className="font-bold uppercase tracking-widest text-primary">Getting started</p><h2 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Three steps. That's it.</h2><p className="mt-3 text-muted-foreground">Open an account and start exploring.</p></div>
           <div className="mt-9 grid gap-4 md:grid-cols-3">
-            {steps.map((step,i)=><article data-reveal key={step.number} className={`scroll-reveal rounded-3xl border bg-card p-6 text-center shadow-soft reveal-delay-${i+1}`}><span className="mx-auto grid size-12 place-items-center rounded-2xl bg-primary/10 font-black text-primary">{step.number}</span><h3 className="mt-4 text-lg font-bold">{step.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.text}</p></article>)}
+            {steps.map((step,i)=><article data-reveal key={step.number} className={`scroll-reveal rounded-3xl border bg-card p-6 text-center shadow-soft transition hover:-translate-y-1 reveal-delay-${i+1}`}><span className={`mx-auto grid size-12 place-items-center rounded-2xl font-black ${["bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300","bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300","bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"][i]}`}>{step.number}</span><h3 className="mt-4 text-lg font-bold">{step.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.text}</p></article>)}
           </div>
         </div>
       </section>
@@ -138,7 +149,7 @@ export function LandingPage() {
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div data-reveal className="scroll-reveal text-center"><p className="font-bold uppercase tracking-widest text-primary">What you can do</p><h2 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Services in one place</h2><p className="mx-auto mt-3 max-w-2xl text-muted-foreground">Pick what you need. Sign in or create an account to access the services.</p></div>
           <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {serviceCards.map(({icon:Icon,title,text,href,action},i)=><article data-reveal key={title} className={`scroll-reveal rounded-3xl border bg-card p-5 shadow-soft transition duration-300 hover:-translate-y-1 hover:border-primary/40 reveal-delay-${i%4+1}`}><span className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary"><Icon className="size-6"/></span><h3 className="mt-4 font-bold">{title}</h3><p className="mt-2 min-h-12 text-sm leading-relaxed text-muted-foreground">{text}</p><Link to={href} className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-primary">{action}<ArrowRight className="size-4"/></Link></article>)}
+            {serviceCards.map(({icon:Icon,title,text,href,action,color},i)=>{const palette=serviceColors[color];return <article data-reveal key={title} className={`scroll-reveal relative overflow-hidden rounded-3xl border p-5 shadow-soft transition duration-300 hover:-translate-y-1 ${palette.card} reveal-delay-${i%4+1}`}><span className={`absolute inset-x-0 top-0 h-1 ${palette.accent}`}/><span className={`grid size-12 place-items-center rounded-2xl ${palette.icon}`}><Icon className="size-6"/></span><h3 className="mt-4 font-bold">{title}</h3><p className="mt-2 min-h-12 text-sm leading-relaxed text-muted-foreground">{text}</p><Link to={href} className={`mt-4 inline-flex items-center gap-2 text-sm font-bold ${palette.link}`}>{action}<ArrowRight className="size-4"/></Link></article>})}
           </div>
         </div>
       </section>
@@ -147,7 +158,7 @@ export function LandingPage() {
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div data-reveal className="scroll-reveal text-center"><p className="font-bold uppercase tracking-widest text-primary-foreground/70">Why Smart Browsers?</p><h2 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">More than just top-ups.</h2><p className="mx-auto mt-3 max-w-xl text-primary-foreground/75">Convenience, useful features and reasons to keep coming back.</p></div>
           <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {["Convenient access to everyday services","Rewards and referral opportunities","Simple account and transaction history","Useful tools for small vendors"].map((text,i)=><div data-reveal key={text} className={`scroll-reveal rounded-2xl border border-white/15 bg-white/5 p-5 reveal-delay-${i+1}`}><CheckCircle2 className="size-6 text-emerald-300"/><p className="mt-3 font-semibold">{text}</p></div>)}
+            {["Convenient access to everyday services","Rewards and referral opportunities","Simple account and transaction history","Useful tools for small vendors"].map((text,i)=><div data-reveal key={text} className={`scroll-reveal rounded-2xl border border-white/15 bg-white/5 p-5 reveal-delay-${i+1}`}><CheckCircle2 className={`size-6 ${["text-sky-300","text-amber-300","text-violet-300","text-emerald-300"][i]}`}/><p className="mt-3 font-semibold">{text}</p></div>)}
           </div>
         </div>
       </section>
