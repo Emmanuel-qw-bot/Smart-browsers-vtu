@@ -90,6 +90,7 @@ export function CustomerSquadRecharge() {
     if (rows.length < 1 || rows.length > 10) return "Choose between 1 and 10 recipients.";
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
+      if (!r) return "Recipient unavailable. Please try again.";
       if (!phoneIsValid(r.phone)) return `Recipient ${i + 1}: enter a valid 11-digit Nigerian phone number.`;
       if (r.service === "data" && !dataProducts.some((p) => p.id === r.productId && p.network_name.toLowerCase() === r.network.toLowerCase())) return `Recipient ${i + 1}: select an available data plan.`;
       if (r.service === "airtime" && (!Number.isInteger(Number(r.amount)) || Number(r.amount) < 50 || Number(r.amount) > 10000)) return `Recipient ${i + 1}: airtime amount must be ₦50–₦10,000.`;

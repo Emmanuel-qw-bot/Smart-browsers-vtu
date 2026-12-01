@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type VendorMarketEvent = "campaign_view" | "campaign_click" | "product_click" | "whatsapp_click";
 
-export function trackVendorMarketEvent(event: VendorMarketEvent, productId: string, campaignId?: string | null): Promise<void> {
+export async function trackVendorMarketEvent(event: VendorMarketEvent, productId: string, campaignId?: string | null): Promise<void> {
   let viewKey: string | null = null;
   if (event === "campaign_view") {
     try {

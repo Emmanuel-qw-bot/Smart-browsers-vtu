@@ -25,9 +25,9 @@ const serviceCards = [
   { icon: Wallet, color: "teal", title: "Airtime to Cash", text: "Submit eligible airtime conversion requests.", href: "/signup", action: "Get Started" },
   { icon: Zap, color: "orange", title: "Weekend Rush", text: "Watch out for special weekend deals and giveaways.", href: "/signup", action: "Join Smart Browsers" },
   { icon: ShieldCheck, color: "slate", title: "DataLock Vault", text: "Explore controlled data delivery features.", href: "/signup", action: "Explore" },
-];
+ ] as const;
 
-const serviceColors: Record<string, { card: string; icon: string; link: string; accent: string }> = {
+const serviceColors: Record<(typeof serviceCards)[number]["color"], { card: string; icon: string; link: string; accent: string }> = {
   blue: { card: "border-blue-200/70 bg-blue-50/60 hover:border-blue-300 dark:border-blue-900/60 dark:bg-blue-950/20", icon: "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300", link: "text-blue-700 dark:text-blue-300", accent: "bg-blue-500" },
   emerald: { card: "border-emerald-200/70 bg-emerald-50/60 hover:border-emerald-300 dark:border-emerald-900/60 dark:bg-emerald-950/20", icon: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300", link: "text-emerald-700 dark:text-emerald-300", accent: "bg-emerald-500" },
   violet: { card: "border-violet-200/70 bg-violet-50/60 hover:border-violet-300 dark:border-violet-900/60 dark:bg-violet-950/20", icon: "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300", link: "text-violet-700 dark:text-violet-300", accent: "bg-violet-500" },

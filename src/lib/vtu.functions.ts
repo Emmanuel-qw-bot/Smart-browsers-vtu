@@ -115,8 +115,8 @@ const result = await context.supabase.from("vtu_products").update({ archived: tr
     if (!admin) throw new Error("Administrator permission required.");
     if (!data.apiToken && !data.transactionPin) throw new Error("Enter at least one credential to save.");
     const update: Record<string, string> = {};
-    if (data.apiToken) update.api_token_encrypted = encryptProviderSecret(data.apiToken);
-    if (data.transactionPin) update.transaction_pin_encrypted = encryptProviderSecret(data.transactionPin);
+    if (data.apiToken) update["api_token_encrypted"] = encryptProviderSecret(data.apiToken);
+    if (data.transactionPin) update["transaction_pin_encrypted"] = encryptProviderSecret(data.transactionPin);
     const result = await (context.supabase.from("vtu_providers") as any).update(update).eq("id", data.id).select("id").single();
     if (result.error) throw new Error("Could not save encrypted provider credentials.");
     return { saved: true };
@@ -599,7 +599,7 @@ export const registerPendingFromWalletReference = createServerFn({ method: "POST
     if (!ledger.description.startsWith("Airtime:")) throw new Error("This reference is not an airtime purchase.");
     const phoneMatch = ledger.description.match(/to (0\d{10})/);
     const networkMatch = ledger.description.match(/\(([^)]+)\)$/);
-    if (!phoneMatch || !networkMatch) throw new Error("Could not read recipient/network from ledger description.");
+    if (!phoneMatch?.[1] || !networkMatch?.[1]) throw new Error("Could not read recipient/network from ledger description.");
     const { error: insertError } = await supabaseAdmin.from("bigisub_airtime_pending").upsert({
       reference: ledger.reference, user_id: ledger.user_id, network_name: networkMatch[1], phone: phoneMatch[1],
       amount_naira: Math.abs(Number(ledger.amount_kobo)) / 100, status: "uncertain",

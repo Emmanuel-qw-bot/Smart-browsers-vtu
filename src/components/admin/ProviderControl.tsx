@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatNaira, nairaToKobo } from "@/lib/wallet";
 import { addProvider, archiveProduct, deleteProvider, getProviderControl, saveProduct, saveProviderCredentials, testProviderConnection } from "@/lib/vtu.functions";
+import type { z } from "zod";
+import { productSchema } from "@/lib/vtu-schemas";
 import type { Tables } from "@/integrations/supabase/types";
 
 export const providerControlQuery = queryOptions({ queryKey: ["admin", "vtu-control"], queryFn: () => getProviderControl() });
@@ -81,7 +83,7 @@ export function ProviderControl() {
   </div>;
 }
 
-type SaveInput = Parameters<typeof saveProduct>[0]["data"];
+type SaveInput = z.input<typeof productSchema>;
 function MappingForm({ provider, service, product, busy, onCancel, onSave }: { provider: string; service: "data" | "airtime"; product?: Tables<"vtu_products">; busy: boolean; onCancel: () => void; onSave: (value: SaveInput) => void }) {
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

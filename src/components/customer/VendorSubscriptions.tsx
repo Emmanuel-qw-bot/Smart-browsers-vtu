@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Sparkles, Rocket, Crown, Check, Wallet, ShieldCheck, Loader2, Clock, Star } from "lucide-react";
+import { Sparkles, Rocket, Crown, Check, Wallet, ShieldCheck, Loader2, Clock, Star, Store } from "lucide-react";
 type Plan={plan_key:"starter"|"pro"|"enterprise";name:string;description:string;weekly_price_kobo:number;monthly_price_kobo:number;max_active_products:number|null;features:Record<string,any>;benefits:string[];enabled:boolean;popular:boolean;grace_days:number};
 type Sub={id:string;plan_key:string;status:string;billing_period:string;started_at:string;expires_at:string|null};
 const icons={starter:Sparkles,pro:Rocket,enterprise:Crown};const colors={starter:"border-slate-200 bg-gradient-to-br from-slate-50 to-white",pro:"border-emerald-300 bg-gradient-to-br from-emerald-50 via-white to-teal-50",enterprise:"border-violet-300 bg-gradient-to-br from-violet-50 via-white to-orange-50"};

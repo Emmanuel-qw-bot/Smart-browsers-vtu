@@ -25,7 +25,7 @@ interface CustomerOption {
                             const [submitting, setSubmitting] = useState<boolean>(false);
 
                               useEffect(() => {
-    if (!userId && customers.length > 0) {
+    if (!userId && customers[0]) {
               setUserId(customers[0].id);
                   }
                     }, [customers, userId]);
@@ -257,8 +257,8 @@ interface CustomerOption {
 
                                                                                                         useEffect(() => {
                                                                                                             if (data) {
-                                                                                                                  setEnabled(data.is_active);
-                                                                                                                        setAmount((data.bonus_amount_kobo / 100).toString());
+                                                                                                                  setEnabled(data.enabled);
+                                                                                                                        setAmount((data.amount_kobo / 100).toString());
                                                                                                                             }
                                                                                                                               }, [data]);
                                                                                        if (isLoading) return <div className="h-40 animate-pulse rounded-2xl bg-card" />;
@@ -271,7 +271,7 @@ interface CustomerOption {
                                                                                                        const { error } = await supabase
                                                                                                              .from("welcome_bonus_settings")
                                                                                                                    .update({ enabled, amount_kobo: kobo, updated_at: new Date().toISOString() })
-                                                                                                                         .eq("id", data.id);
+                                                                                                                         .eq("id", true);
                                                                                                                              setSaving(false);
                                                                                                                                  if (error) {
                                                                                                                                        toast.error(error.message);

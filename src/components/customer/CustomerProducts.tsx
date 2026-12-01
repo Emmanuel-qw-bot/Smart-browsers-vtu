@@ -31,7 +31,7 @@ type Product = {
                                                   if (active) {
                                                             setPurchasesAvailable(result.purchasesAvailable === true);
                                                             setProducts(
-                                                                        result.products.filter((product) => product.service === service)
+                                                                        result.products.filter((product) => product.service === service).map((product) => ({ ...product, service }))
                                                                                   );
                                                                                           }
                                                                                                 })

@@ -21,7 +21,7 @@ export function CustomersTable() {
   });
 
   if (isLoading) return <div className="h-40 animate-pulse rounded-2xl bg-card" />;
-  if (error) return <FormMessage>Couldn't load customers.</FormMessage>;
+  if (error || !data) return <FormMessage>Couldn't load customers.</FormMessage>;
   const customers=data?.data??[];
 
   return (
