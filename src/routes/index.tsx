@@ -23,7 +23,7 @@ export const Route = createFileRoute("/")({
 
 function BrandIntro({ onFinish }: { onFinish: () => void }) {
   useEffect(() => {
-    const timer = window.setTimeout(onFinish, 2800);
+    const timer = window.setTimeout(onFinish, 4000);
     return () => window.clearTimeout(timer);
   }, [onFinish]);
   return <main className="brand-intro fixed inset-0 z-[100] grid min-h-screen place-items-center overflow-hidden bg-background px-5 text-center" aria-label="Smart Browsers intro">
@@ -52,7 +52,7 @@ function Welcome() {
   useEffect(() => {
     // Skip the intro for shared Mini Shop product links; show it for the homepage URL.
     if (publicProductId) { setIntroFinished(true); return; }
-    const timer = window.setTimeout(() => setIntroFinished(true), 2800);
+    const timer = window.setTimeout(() => setIntroFinished(true), 4000);
     return () => window.clearTimeout(timer);
   }, [publicProductId]);
   if (publicProductId) return <PublicProductPage productId={publicProductId} campaignId={publicCampaignId} />;
