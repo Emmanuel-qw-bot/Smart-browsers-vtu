@@ -3,6 +3,9 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const supportSettingsSchema = z.object({
+  business_name: z.string().trim().min(1).max(120),
+  business_address: z.string().trim().max(500),
+  business_address_public: z.boolean(),
   phone: z.string().trim().max(30),
   whatsapp_number: z.string().trim().max(30),
   support_email: z.string().trim().email().max(254),
