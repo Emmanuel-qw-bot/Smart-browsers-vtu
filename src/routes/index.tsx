@@ -20,7 +20,25 @@ export const Route = createFileRoute("/")({
   component: Welcome,
 });
 
+
+function BrandIntro({ onFinish }: { onFinish: () => void }) {
+  useEffect(() => {
+    const timer = window.setTimeout(onFinish, 4300);
+    return () => window.clearTimeout(timer);
+  }, [onFinish]);
+  return <main className="brand-intro fixed inset-0 z-[100] grid min-h-screen place-items-center overflow-hidden bg-background px-5 text-center" aria-label="Smart Browsers intro">
+    <div className="brand-intro-glow absolute inset-0 pointer-events-none" />
+    <div className="relative flex w-full max-w-xl flex-col items-center gap-5">
+      <div className="brand-logo-draw w-full max-w-[min(82vw,520px)]"><Logo animated className="text-primary" /></div>
+      <p className="brand-tagline">Browse More. Spend Less.</p>
+      <p className="brand-sbr">SBR <span>26</span></p>
+      <button onClick={onFinish} className="brand-intro-skip mt-5 rounded-full border border-border/70 px-4 py-2 text-xs text-muted-foreground transition hover:bg-muted">Skip intro</button>
+    </div>
+  </main>;
+}
+
 function Welcome() {
+  const [introFinished, setIntroFinished] = useState(false);
   const [publicProductId, setPublicProductId] = useState<string | null>(null);
   const [publicCampaignId, setPublicCampaignId] = useState<string | null>(null);
   useEffect(() => {
@@ -31,7 +49,14 @@ function Welcome() {
       setPublicCampaignId(params.get("campaign"));
     }
   }, []);
+  useEffect(() => {
+    // Skip the intro for shared Mini Shop product links; show it for the homepage URL.
+    if (publicProductId) { setIntroFinished(true); return; }
+    const timer = window.setTimeout(() => setIntroFinished(true), 4300);
+    return () => window.clearTimeout(timer);
+  }, [publicProductId]);
   if (publicProductId) return <PublicProductPage productId={publicProductId} campaignId={publicCampaignId} />;
+  if (!introFinished) return <BrandIntro onFinish={() => setIntroFinished(true)} />;
   return <LandingPage />;
 }
 
