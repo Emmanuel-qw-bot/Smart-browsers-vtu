@@ -163,3 +163,19 @@
 @keyframes brand-write { from { width:0; } to { width:15ch; } }
 @keyframes brand-caret { 50% { border-color:transparent; } }
 @media (prefers-reduced-motion: reduce) { .brand-write { width:15ch; animation:none; border-right:0; } }
+
+/* Full-screen startup brand animation, shown before the homepage. */
+.brand-intro { animation: intro-background 4.3s ease forwards; }
+.brand-intro-glow { background: radial-gradient(ellipse at center, hsl(var(--primary) / .12), transparent 62%); animation: intro-glow 2.8s ease-in-out infinite alternate; }
+.brand-logo-draw { opacity:0; animation: intro-logo-arrive .45s ease-out .12s forwards; }
+.brand-logo-draw .handwrite { stroke-dasharray: 1400; stroke-dashoffset: 1400; fill-opacity: 0; animation: draw 2.15s ease-in-out .35s forwards, fill-in .6s ease 2.05s forwards; }
+.brand-tagline { font-size:clamp(1rem,3.7vw,1.45rem); font-weight:800; letter-spacing:.06em; color:hsl(var(--foreground)); overflow:hidden; white-space:nowrap; width:0; animation: intro-type 1.45s steps(23,end) 1.9s forwards; }
+.brand-sbr { opacity:0; font-size:.82rem; letter-spacing:.45em; font-weight:800; color:hsl(var(--muted-foreground)); animation: intro-rise .45s ease 3.35s forwards; }
+.brand-sbr span { color:hsl(var(--primary)); }
+.brand-intro-skip { opacity:0; animation:intro-rise .4s ease 3.65s forwards; }
+@keyframes intro-background { 0%,80% {opacity:1} 100% {opacity:0;visibility:hidden;pointer-events:none} }
+@keyframes intro-glow { from { transform:scale(.94); opacity:.65 } to { transform:scale(1.08); opacity:1 } }
+@keyframes intro-logo-arrive { to {opacity:1; transform:translateY(0)} from {opacity:0;transform:translateY(12px)} }
+@keyframes intro-type { from {width:0} to {width:23ch} }
+@keyframes intro-rise { to {opacity:1;transform:translateY(0)} from {opacity:0;transform:translateY(8px)} }
+@media (prefers-reduced-motion: reduce) { .brand-intro,.brand-intro-glow,.brand-logo-draw,.brand-logo-draw .handwrite,.brand-tagline,.brand-sbr,.brand-intro-skip { animation:none !important; opacity:1; visibility:visible; width:auto; stroke-dashoffset:0; fill-opacity:1; transform:none; } }
