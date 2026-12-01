@@ -1,5 +1,3 @@
-    Functions: {
-      get_public_business_profile: { Args: Record<PropertyKey, never>; Returns: Json }
 export type Json =
   | string
   | number
@@ -61,9 +59,6 @@ export type Database = {
         }
         Update: {
           id?: boolean
-          business_name?: string
-          business_address?: string
-          business_address_public?: boolean
           business_name?: string
           business_address?: string
           business_address_public?: boolean
@@ -479,6 +474,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_public_business_profile: { Args: Record<PropertyKey, never>; Returns: Json }
       weekend_rush_claim_slot: { Args: Record<PropertyKey, never>; Returns: Json }
       weekend_rush_save_recipient: { Args: { _network: string; _phone: string }; Returns: Json }
       generate_invite_code: { Args: never; Returns: string }
