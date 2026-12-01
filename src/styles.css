@@ -157,3 +157,9 @@
 .float-soft { animation: landing-float 5s ease-in-out infinite; }
 @keyframes landing-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .scroll-reveal, .scroll-reveal.reveal-visible, .float-soft { opacity: 1; transform: none; transition: none; animation: none; } }
+
+/* Restore the homepage hero brand-writing animation. */
+.brand-write { display:inline-block; overflow:hidden; white-space:nowrap; width:0; border-right:2px solid currentColor; padding-right:2px; animation: brand-write 1.8s steps(15,end) .25s forwards, brand-caret .7s step-end 3; }
+@keyframes brand-write { from { width:0; } to { width:15ch; } }
+@keyframes brand-caret { 50% { border-color:transparent; } }
+@media (prefers-reduced-motion: reduce) { .brand-write { width:15ch; animation:none; border-right:0; } }
