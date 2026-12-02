@@ -16,6 +16,7 @@ import { WeekendRushClaimAdmin } from "@/components/admin/WeekendRushClaimAdmin"
 import { AdminDataLockSettings } from "@/components/admin/AdminDataLockSettings";
 import { AdminFeatureAvailability } from "@/components/admin/AdminFeatureAvailability";
 import { AdminCustomerActivity } from "@/components/admin/AdminCustomerActivity";
+import { AdminPaymentPoint } from "@/components/admin/AdminPaymentPoint";
 
 export const Route = createFileRoute("/_authenticated/admin/$section")({
   loader: async ({ params, context }) => {
@@ -59,6 +60,7 @@ function AdminSection() {
   if (slug === "airtime-cash") return <PageScaffold item={item} live><AdminAirtimeCash /></PageScaffold>;
   if (slug === "vendor-subscriptions") return <PageScaffold item={item} live><VendorSubscriptionSettings /></PageScaffold>;
   if (slug === "datalock-vault") return <PageScaffold item={item} live><AdminDataLockSettings /></PageScaffold>;
+  if (slug === "payment-gateways") return <PageScaffold item={item} live><AdminPaymentPoint /></PageScaffold>;
   if (slug === "platform-settings") return <PageScaffold item={item} live><AdminFeatureAvailability /></PageScaffold>;
   if (slug !== "overview") return <PageScaffold item={item} />;
   return (

@@ -21,6 +21,7 @@ import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminSectionRouteImport } from './routes/_authenticated/admin.$section'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppSectionRouteImport } from './routes/_authenticated/app.$section'
+import { Route as ApiPublicPaymentpointWebhookRouteImport } from './routes/api/public/paymentpoint-webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -82,6 +83,12 @@ const AuthenticatedAppSectionRoute = AuthenticatedAppSectionRouteImport.update({
   path: '/$section',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const ApiPublicPaymentpointWebhookRoute =
+  ApiPublicPaymentpointWebhookRouteImport.update({
+    id: '/api/public/paymentpoint-webhook',
+    path: '/api/public/paymentpoint-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -93,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/admin/$section': typeof AuthenticatedAdminSectionRoute
   '/app/$section': typeof AuthenticatedAppSectionRoute
+  '/api/public/paymentpoint-webhook': typeof ApiPublicPaymentpointWebhookRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/app/': typeof AuthenticatedAppIndexRoute
 }
@@ -104,6 +112,7 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/admin/$section': typeof AuthenticatedAdminSectionRoute
   '/app/$section': typeof AuthenticatedAppSectionRoute
+  '/api/public/paymentpoint-webhook': typeof ApiPublicPaymentpointWebhookRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/app': typeof AuthenticatedAppIndexRoute
 }
@@ -119,6 +128,7 @@ export interface FileRoutesById {
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/admin/$section': typeof AuthenticatedAdminSectionRoute
   '/_authenticated/app/$section': typeof AuthenticatedAppSectionRoute
+  '/api/public/paymentpoint-webhook': typeof ApiPublicPaymentpointWebhookRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
 }
@@ -134,6 +144,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/admin/$section'
     | '/app/$section'
+    | '/api/public/paymentpoint-webhook'
     | '/admin/'
     | '/app/'
   fileRoutesByTo: FileRoutesByTo
@@ -145,6 +156,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/admin/$section'
     | '/app/$section'
+    | '/api/public/paymentpoint-webhook'
     | '/admin'
     | '/app'
   id:
@@ -159,6 +171,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app'
     | '/_authenticated/admin/$section'
     | '/_authenticated/app/$section'
+    | '/api/public/paymentpoint-webhook'
     | '/_authenticated/admin/'
     | '/_authenticated/app/'
   fileRoutesById: FileRoutesById
@@ -170,6 +183,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
+  ApiPublicPaymentpointWebhookRoute: typeof ApiPublicPaymentpointWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -258,6 +272,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppSectionRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/api/public/paymentpoint-webhook': {
+      id: '/api/public/paymentpoint-webhook'
+      path: '/api/public/paymentpoint-webhook'
+      fullPath: '/api/public/paymentpoint-webhook'
+      preLoaderRoute: typeof ApiPublicPaymentpointWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -307,6 +328,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
+  ApiPublicPaymentpointWebhookRoute: ApiPublicPaymentpointWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

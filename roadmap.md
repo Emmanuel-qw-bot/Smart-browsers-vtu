@@ -1,3 +1,8 @@
+# PaymentPoint wallet funding
+- [x] Admin credential form, customer funding account, verified webhook (code).
+- [ ] User runs migration 20261202070000_paymentpoint_wallet_funding.sql themselves.
+- [ ] Enter PaymentPoint keys, set webhook URL, then a small real test transfer before enabling.
+
 # Arewabundle integration
 
 ## Current request

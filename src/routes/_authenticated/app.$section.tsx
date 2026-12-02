@@ -18,6 +18,7 @@ import { CustomerAirtimeCash } from "@/components/customer/CustomerAirtimeCash";
 import { CustomerReferrals } from "@/components/customer/CustomerReferrals";
 import { CustomerSquadRecharge } from "@/components/customer/CustomerSquadRecharge";
 import { CustomerMiniShop } from "@/components/customer/CustomerMiniShop";
+import { FundingAccountCard } from "@/components/customer/FundingAccountCard";
 import { FeaturedMarketDeals } from "@/components/customer/FeaturedMarketDeals";
 import { VendorSubscriptions } from "@/components/customer/VendorSubscriptions";
 import { CustomerDataLockVault } from "@/components/customer/CustomerDataLockVault";
@@ -66,7 +67,7 @@ function SectionPage() {
       }
 
       if (slug === "wallet") {
-        return <PageScaffold item={item} live><WalletPanel /></PageScaffold>;
+        return <PageScaffold item={item} live><div className="space-y-5"><FundingAccountCard /><WalletPanel /></div></PageScaffold>;
         }
 
         if (slug === "referrals") return <PageScaffold item={item} live><CustomerReferrals /></PageScaffold>;
