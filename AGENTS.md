@@ -22,3 +22,5 @@
 - DataLock customer reads use an authenticated, explicitly projected database function; full settings stay admin-only. Why: customers must never receive administrative notes.
 - Airtime conversion fees and payouts are calculated by an insert trigger and immutable afterwards; completion revalidates the calculation. Why: direct Data API submissions must not inflate wallet credits.
 - PaymentPoint credentials are AES-encrypted in payment_gateway_settings (service-role only); wallet credit happens only via the signature-verified webhook calling credit_paymentpoint_deposit (idempotent per transaction id). Why: no client can forge deposits.
+
+- Homepage rotating pictures live in `homepage_slides` + private `homepage-slides` bucket (anon read policy, signed URLs); bundled Data Vault image is the fallback. Why: workspace blocks public buckets.

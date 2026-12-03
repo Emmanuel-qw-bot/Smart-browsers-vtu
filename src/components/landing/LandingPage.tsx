@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowRight, CheckCircle2, Gift, ShieldCheck, Wifi, Smartphone, Store, Users, Zap, Wallet, MessageCircle, Mail, MapPin, Phone, Sparkles } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
+import { HomepageSlideshow } from "./HomepageSlideshow";
 
 type PublicBusiness = {
   business_name: string;
@@ -119,6 +120,7 @@ export function LandingPage() {
               <Link to="/login" className="rounded-2xl border bg-card px-5 py-3.5 font-bold transition hover:-translate-y-0.5">Login</Link>
             </div>
             <div className="mt-7 flex items-center gap-2 text-sm text-muted-foreground"><CheckCircle2 className="size-4 text-primary" /> Services and account tools in one dashboard</div>
+            <HomepageSlideshow />
           </div>
           <div data-reveal className="scroll-reveal reveal-delay-2 relative mx-auto w-full max-w-lg">
             <div className="float-soft rounded-[2rem] border bg-card p-5 shadow-2xl sm:p-7">

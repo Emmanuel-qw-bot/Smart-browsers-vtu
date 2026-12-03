@@ -5,6 +5,7 @@ import { CustomersTable } from "@/components/admin/CustomersTable";
 import { WalletsTable, WelcomeBonusSettings } from "@/components/admin/WalletAdmin";
 import { ProviderControl, providerControlQuery } from "@/components/admin/ProviderControl";
 import { SupportSettings, supportSettingsQuery } from "@/components/admin/SupportSettings";
+import { HomepageSlidesSettings } from "@/components/admin/HomepageSlidesSettings";
 import { WeekendGiveawaySettings, weekendGiveawayQuery } from "@/components/admin/WeekendGiveawaySettings";
 import { AnnouncementSettings } from "@/components/admin/AnnouncementSettings";
 import { PendingBigisubTransactions } from "@/components/admin/PendingBigisubTransactions";
@@ -54,7 +55,7 @@ function AdminSection() {
   if (slug === "wallet-management" || slug === "transactions") return <PageScaffold item={item} live><div className="space-y-5"><WalletsTable /><PendingVtuPurchaseMonitoring /><PendingBigisubTransactions /></div></PageScaffold>;
   if (slug === "welcome-bonus") return <PageScaffold item={item} live><WelcomeBonusSettings /></PageScaffold>;
   if (slug === "referral-settings") return <PageScaffold item={item} live><AdminReferralSettings /></PageScaffold>;
-  if (slug === "support-settings") return <PageScaffold item={item} live><SupportSettings /></PageScaffold>;
+  if (slug === "support-settings") return <PageScaffold item={item} live><SupportSettings /><HomepageSlidesSettings /></PageScaffold>;
   if (slug === "weekend-giveaways") return <PageScaffold item={item} live><div className="space-y-5"><WeekendGiveawaySettings /><WeekendRushClaimAdmin /></div></PageScaffold>;
   if (slug === "announcements") return <PageScaffold item={item} live><AnnouncementSettings /></PageScaffold>;
   if (slug === "airtime-cash") return <PageScaffold item={item} live><AdminAirtimeCash /></PageScaffold>;

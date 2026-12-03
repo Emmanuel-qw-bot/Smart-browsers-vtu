@@ -17,8 +17,8 @@ export function ActiveMarketCampaigns(){
       for(const entry of entries){
         if(!entry.isIntersecting||entry.intersectionRatio<0.25)continue;
         const node=entry.target as HTMLAnchorElement;
-        const productId=node.dataset.productId;
-        const campaignId=node.dataset.campaignId;
+        const productId=node.dataset["productId"];
+        const campaignId=node.dataset["campaignId"];
         if(productId&&campaignId)void trackVendorMarketEvent("campaign_view",productId,campaignId);
         observer.unobserve(node);
       }
