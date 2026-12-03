@@ -198,6 +198,48 @@ export type Database = {
           },
         ]
       }
+      customer_virtual_accounts: {
+        Row: {
+          account_name: string
+          account_number: string
+          bank_code: string | null
+          bank_name: string
+          created_at: string
+          provider: string
+          provider_customer_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_name: string
+          account_number: string
+          bank_code?: string | null
+          bank_name: string
+          created_at?: string
+          provider?: string
+          provider_customer_id?: string | null
+          user_id: string
+        }
+        Update: {
+          account_name?: string
+          account_number?: string
+          bank_code?: string | null
+          bank_name?: string
+          created_at?: string
+          provider?: string
+          provider_customer_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_virtual_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       datalock_vault_settings: {
         Row: {
           admin_notes: string
@@ -294,6 +336,97 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      payment_gateway_deposits: {
+        Row: {
+          account_number: string
+          amount_paid_kobo: number
+          created_at: string
+          credited_kobo: number
+          id: string
+          provider: string
+          provider_transaction_id: string
+          status: string
+          user_id: string | null
+          wallet_transaction_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_number: string
+          amount_paid_kobo: number
+          created_at?: string
+          credited_kobo: number
+          id?: string
+          provider?: string
+          provider_transaction_id: string
+          status: string
+          user_id?: string | null
+          wallet_transaction_id?: string | null
+        }
+        Update: {
+          account_number?: string
+          amount_paid_kobo?: number
+          created_at?: string
+          credited_kobo?: number
+          id?: string
+          provider?: string
+          provider_transaction_id?: string
+          status?: string
+          user_id?: string | null
+          wallet_transaction_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_gateway_deposits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_gateway_settings: {
+        Row: {
+          api_key_encrypted: string | null
+          api_secret_encrypted: string | null
+          bank_codes: string[]
+          business_id: string | null
+          connection_status: string
+          enabled: boolean
+          id: boolean
+          last_checked_at: string | null
+          last_error: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          api_key_encrypted?: string | null
+          api_secret_encrypted?: string | null
+          bank_codes?: string[]
+          business_id?: string | null
+          connection_status?: string
+          enabled?: boolean
+          id?: boolean
+          last_checked_at?: string | null
+          last_error?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          api_key_encrypted?: string | null
+          api_secret_encrypted?: string | null
+          bank_codes?: string[]
+          business_id?: string | null
+          connection_status?: string
+          enabled?: boolean
+          id?: boolean
+          last_checked_at?: string | null
+          last_error?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -1936,6 +2069,15 @@ export type Database = {
           _delivery_location: string
           _product_id: string
           _quantity: number
+        }
+        Returns: Json
+      }
+      credit_paymentpoint_deposit: {
+        Args: {
+          _account_number: string
+          _amount_paid_kobo: number
+          _credited_kobo: number
+          _transaction_id: string
         }
         Returns: Json
       }
