@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { claimAndDeliverDataDrop } from "@/lib/data-drop.functions";
 import { Clock3, Gift, ShieldCheck, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 type Reservation = { reservation_id: string; reservation_token: string; expires_at: string; claim_mb: number; network: string; campaign_expires_at: string };
-type ClaimResult = { success: boolean; claim_mb: number; network: string; status: string; message: string };
+type ClaimResult = { success: boolean; claim_mb: number; network: string; status: string; message: string; reference?: string };
 type DropInfo = { title:string; network:string; per_claim_mb:number; max_claims:number; claimed_count:number; reserved_count:number; available_slots:number; expires_at:string };
 
 export const Route = createFileRoute("/drop/$code")({ component: DataDropClaimPage });
@@ -17,7 +19,7 @@ function DataDropClaimPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [claim, setClaim] = useState<ClaimResult | null>(null);
-  const [signedIn, setSignedIn] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);\n  const claimAction = useServerFn(claimAndDeliverDataDrop);
   const drop = useQuery({ queryKey: ["public-data-drop", code], queryFn: async () => { const { data, error } = await supabase.rpc("data_drop_public_details", { _code: code }); if (error) throw error; return data as DropInfo; }, refetchInterval: 5000, retry: false });
 
   useEffect(() => {
@@ -45,20 +47,22 @@ function DataDropClaimPage() {
     if (!signedIn || !reservation || claim || seconds <= 0) return;
     let cancelled = false;
     setBusy(true);
-    supabase.rpc("data_drop_confirm_reservation", {
-      _reservation_id: reservation.reservation_id,
-      _token: reservation.reservation_token,
-    } as any).then(({ data, error: rpcError }) => {
-      if (cancelled) return;
-      if (rpcError) setError(rpcError.message);
-      else {
-        setClaim(data as ClaimResult);
-        sessionStorage.removeItem("sbr-data-drop-reservation");
-      }
-      setBusy(false);
-    });
+    claimAction({ data: { reservationId: reservation.reservation_id, reservationToken: reservation.reservation_token } })
+      .then((result) => {
+        if (cancelled) return;
+        setClaim(result as ClaimResult);
+        if (result.status === "delivered" || result.status === "failed" || result.status === "refunded") {
+          sessionStorage.removeItem("sbr-data-drop-reservation");
+        }
+        setBusy(false);
+      })
+      .catch((claimError) => {
+        if (cancelled) return;
+        setError(claimError instanceof Error ? claimError.message : "Could not process your Data Drop claim.");
+        setBusy(false);
+      });
     return () => { cancelled = true; };
-  }, [signedIn, reservation, claim, seconds]);
+  }, [signedIn, reservation, claim, seconds, claimAction]);
 
   async function reserveSlot() {
     setBusy(true); setError("");
@@ -87,11 +91,14 @@ function DataDropClaimPage() {
         <div className="space-y-5 p-5 sm:p-6">
           {claim ? (
             <div className="py-3 text-center">
-              <div className="mx-auto grid size-16 place-items-center rounded-full bg-emerald-100 text-emerald-700"><CheckCircle2 className="size-9"/></div>
-              <h2 className="mt-4 text-xl font-extrabold">Your slot is secured!</h2>
+              <div className={`mx-auto grid size-16 place-items-center rounded-full ${claim.status === "delivered" ? "bg-emerald-100 text-emerald-700" : claim.status === "failed" || claim.status === "refunded" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700"}`}>
+                {claim.status === "delivered" ? <CheckCircle2 className="size-9"/> : claim.status === "failed" || claim.status === "refunded" ? <AlertCircle className="size-9"/> : <Loader2 className="size-9 animate-spin"/>}
+              </div>
+              <h2 className="mt-4 text-xl font-extrabold">{claim.status === "delivered" ? "Data delivered!" : claim.status === "failed" || claim.status === "refunded" ? "Delivery could not be completed" : "Delivery is being checked"}</h2>
               <p className="mt-2 text-sm text-muted-foreground">{claim.message}</p>
               <p className="mt-3 rounded-xl bg-muted p-3 text-sm font-semibold">{claim.claim_mb}MB · {claim.network}</p>
-              <p className="mt-3 text-xs text-muted-foreground">Data delivery confirmation will appear once the provider fulfilment connection is enabled.</p>
+              {claim.reference && <p className="mt-2 break-all text-xs text-muted-foreground">Reference: {claim.reference}</p>}
+              {claim.status !== "delivered" && <p className="mt-3 text-xs text-muted-foreground">Please don't submit another claim while this reference is being resolved.</p>}
               <Link to="/app/$section" params={{section:"social-data-wallet"}} className="mt-5 inline-flex w-full justify-center rounded-xl bg-primary px-4 py-3 font-bold text-primary-foreground">Go to Social Data Wallet</Link>
             </div>
           ) : (
