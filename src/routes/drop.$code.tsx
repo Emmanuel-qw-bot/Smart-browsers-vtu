@@ -80,7 +80,6 @@ function DataDropClaimPage() {
         setBusy(false);
       })
       .catch((claimError) => {
-        claimStartedRef.current = null;
         setError(claimError instanceof Error ? claimError.message : "Could not process your Data Drop claim.");
         setBusy(false);
       });
