@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -19,7 +19,7 @@ function DataDropClaimPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [claim, setClaim] = useState<ClaimResult | null>(null);
-  const [signedIn, setSignedIn] = useState(false);\n  const claimAction = useServerFn(claimAndDeliverDataDrop);\n  const deliveryStatusAction = useServerFn(getDataDropDeliveryStatus);
+  const [signedIn, setSignedIn] = useState(false);\n  const claimAction = useServerFn(claimAndDeliverDataDrop);\n  const claimStartedRef = useRef<string | null>(null);\n  const deliveryStatusAction = useServerFn(getDataDropDeliveryStatus);
   const drop = useQuery({ queryKey: ["public-data-drop", code], queryFn: async () => { const { data, error } = await supabase.rpc("data_drop_public_details", { _code: code }); if (error) throw error; return data as DropInfo; }, refetchInterval: 5000, retry: false });
   const deliveryStatus = useQuery({
     queryKey: ["data-drop-delivery-status", reservation?.reservation_id],
@@ -64,12 +64,12 @@ function DataDropClaimPage() {
   }, [reservation, claim]);
 
   useEffect(() => {
-    if (!signedIn || !reservation || claim || seconds <= 0 || busy) return;
-    let cancelled = false;
+    if (!signedIn || !reservation || claim || seconds <= 0 ||
+        claimStartedRef.current === reservation.reservation_id) return;
+    claimStartedRef.current = reservation.reservation_id;
     setBusy(true);
     claimAction({ data: { reservationId: reservation.reservation_id, reservationToken: reservation.reservation_token } })
       .then((result) => {
-        if (cancelled) return;
         setClaim(result as ClaimResult);
         if (result.status === "delivered" || result.status === "failed" || result.status === "refunded") {
           sessionStorage.removeItem("sbr-data-drop-reservation");
@@ -77,12 +77,11 @@ function DataDropClaimPage() {
         setBusy(false);
       })
       .catch((claimError) => {
-        if (cancelled) return;
+        claimStartedRef.current = null;
         setError(claimError instanceof Error ? claimError.message : "Could not process your Data Drop claim.");
         setBusy(false);
       });
-    return () => { cancelled = true; };
-  }, [signedIn, reservation, claim, seconds, busy, claimAction]);
+  }, [signedIn, reservation, claim, seconds, claimAction]);
 
   async function reserveSlot() {
     setBusy(true); setError("");
