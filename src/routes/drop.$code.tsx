@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { claimAndDeliverDataDrop } from "@/lib/data-drop.functions";
+import { claimAndDeliverDataDrop, getDataDropDeliveryStatus } from "@/lib/data-drop.functions";
 import { Clock3, Gift, ShieldCheck, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -19,8 +19,28 @@ function DataDropClaimPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [claim, setClaim] = useState<ClaimResult | null>(null);
-  const [signedIn, setSignedIn] = useState(false);\n  const claimAction = useServerFn(claimAndDeliverDataDrop);
+  const [signedIn, setSignedIn] = useState(false);\n  const claimAction = useServerFn(claimAndDeliverDataDrop);\n  const deliveryStatusAction = useServerFn(getDataDropDeliveryStatus);
   const drop = useQuery({ queryKey: ["public-data-drop", code], queryFn: async () => { const { data, error } = await supabase.rpc("data_drop_public_details", { _code: code }); if (error) throw error; return data as DropInfo; }, refetchInterval: 5000, retry: false });
+  const deliveryStatus = useQuery({
+    queryKey: ["data-drop-delivery-status", reservation?.reservation_id],
+    queryFn: () => deliveryStatusAction({ data: { reservationId: reservation!.reservation_id } }),
+    enabled: Boolean(claim?.status === "pending" && reservation),
+    refetchInterval: claim?.status === "pending" ? 5000 : false,
+    retry: 1,
+  });
+
+  useEffect(() => {
+    const latest = deliveryStatus.data;
+    if (!latest || !["delivered", "failed", "refunded"].includes(latest.status)) return;
+    setClaim((current) => current?.status === "pending" ? {
+      ...current,
+      success: latest.success,
+      status: latest.status,
+      message: latest.message,
+      reference: latest.reference ?? current.reference,
+    } : current);
+    if (latest.status !== "pending") sessionStorage.removeItem("sbr-data-drop-reservation");
+  }, [deliveryStatus.data]);
 
   useEffect(() => {
     let alive = true;
