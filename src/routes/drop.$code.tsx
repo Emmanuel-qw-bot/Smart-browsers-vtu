@@ -118,7 +118,7 @@ function DataDropClaimPage() {
               {error && <div className="flex gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><AlertCircle className="size-4 shrink-0"/>{error}</div>}
               {!reservation || seconds === 0 ? (
                 <button onClick={reserveSlot} disabled={busy || !drop.data || drop.data.available_slots<=0} className="w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 px-4 py-3.5 font-extrabold text-white shadow-lg disabled:opacity-60">
-                  {busy ? <span className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin"/> Securing slot…</span> : "Secure My Slot"}
+                  {busy ? <span className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin"/> Securing slot…</span> : !drop.data || drop.data.available_slots<=0 ? "No slots available" : "Secure My Slot"}
                 </button>
               ) : (
                 <div className="grid grid-cols-2 gap-3">
