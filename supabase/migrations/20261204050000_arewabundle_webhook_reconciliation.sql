@@ -60,7 +60,7 @@ BEGIN
   END IF;
 
   IF lower(trim(_status))='success' THEN
-    IF v_attempt.status IN ('refunded','refund_failed','debit_failed') THEN
+    IF v_attempt.status IN ('refunded','refund_failed','debit_failed','delivery_failed') THEN
       RETURN jsonb_build_object('received',true,'matched',true,'applied',false,'reason','Transaction is already refunded or was not debited.');
     END IF;
     UPDATE public.vtu_purchase_attempts
@@ -78,6 +78,9 @@ BEGIN
   END IF;
   IF v_attempt.status='refunded' THEN
     RETURN jsonb_build_object('received',true,'matched',true,'applied',false,'status','refunded');
+  END IF;
+  IF v_attempt.status='delivery_failed' THEN
+    RETURN jsonb_build_object('received',true,'matched',true,'applied',false,'status','delivery_failed');
   END IF;
   IF v_attempt.status='debit_failed' THEN
     RETURN jsonb_build_object('received',true,'matched',true,'applied',false,'reason','Wallet debit did not complete.');
