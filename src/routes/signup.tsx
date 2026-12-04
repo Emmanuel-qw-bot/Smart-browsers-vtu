@@ -121,7 +121,16 @@ function SignupPage() {
         email: d.email,
         password: d.password,
         options: {
-          emailRedirectTo: `${window.location.origin}/app/dashboard`,
+          emailRedirectTo: (() => {
+            const pending = sessionStorage.getItem("sbr-data-drop-reservation");
+            if (pending) {
+              try {
+                const parsed = JSON.parse(pending) as { code?: string };
+                if (parsed.code) return `${window.location.origin}/drop/${encodeURIComponent(parsed.code)}`;
+              } catch { sessionStorage.removeItem("sbr-data-drop-reservation"); }
+            }
+            return `${window.location.origin}/app/dashboard`;
+          })(),
           data: {
             full_name: d.fullName,
             username: d.username,
