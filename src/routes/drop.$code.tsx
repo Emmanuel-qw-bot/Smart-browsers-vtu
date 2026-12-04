@@ -19,7 +19,8 @@ function DataDropClaimPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [claim, setClaim] = useState<ClaimResult | null>(null);
-  const [signedIn, setSignedIn] = useState(false);\n  const claimAction = useServerFn(claimAndDeliverDataDrop);\n  const claimStartedRef = useRef<string | null>(null);\n  const deliveryStatusAction = useServerFn(getDataDropDeliveryStatus);
+  const [signedIn, setSignedIn] = useState(false);
+  const claimAction = useServerFn(claimAndDeliverDataDrop);\n  const claimStartedRef = useRef<string | null>(null);\n  const deliveryStatusAction = useServerFn(getDataDropDeliveryStatus);
   const drop = useQuery({ queryKey: ["public-data-drop", code], queryFn: async () => { const { data, error } = await supabase.rpc("data_drop_public_details", { _code: code }); if (error) throw error; return data as DropInfo; }, refetchInterval: 5000, retry: false });
   const deliveryStatus = useQuery({
     queryKey: ["data-drop-delivery-status", reservation?.reservation_id],
