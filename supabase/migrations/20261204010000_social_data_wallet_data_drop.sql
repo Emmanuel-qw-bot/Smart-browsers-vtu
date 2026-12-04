@@ -72,7 +72,7 @@ BEGIN
   IF v_active >= v_campaign.max_claims THEN RAISE EXCEPTION 'All Data Drop slots are currently reserved or claimed.'; END IF;
   v_token := gen_random_uuid();
   INSERT INTO public.data_drop_reservations(campaign_id,reservation_token,expires_at)
-    VALUES(v_campaign.id,encode(digest(v_token,'sha256'),'hex'),now()+interval '10 minutes')
+    VALUES(v_campaign.id,v_token,now()+interval '10 minutes')
     RETURNING id INTO v_reservation;
   RETURN jsonb_build_object('reservation_id',v_reservation,'reservation_token',v_token,
     'expires_at',now()+interval '10 minutes','claim_mb',v_campaign.per_claim_mb,
@@ -117,3 +117,39 @@ REVOKE ALL ON FUNCTION public.data_drop_reserve(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.data_drop_reserve(text) TO anon,authenticated;
 REVOKE ALL ON FUNCTION public.data_drop_confirm_reservation(uuid,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.data_drop_confirm_reservation(uuid,text) TO authenticated;
+
+
+-- Customer-side creator workflow. Campaigns are drafts until funding/provider
+-- fulfilment is connected and a separate trusted activation flow is available.
+CREATE OR REPLACE FUNCTION public.data_drop_create_draft(
+  _network text, _total_mb integer, _max_claims integer, _title text DEFAULT 'A Smart Browsers Data Drop'
+)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+DECLARE
+  v_user uuid := auth.uid();
+  v_phone text;
+  v_code text;
+  v_id uuid;
+  v_per_claim integer;
+  v_title text;
+BEGIN
+  IF v_user IS NULL THEN RAISE EXCEPTION 'Please sign in to create a Data Drop.'; END IF;
+  SELECT phone INTO v_phone FROM public.profiles WHERE id=v_user;
+  IF v_phone IS NULL OR trim(v_phone)='' THEN RAISE EXCEPTION 'Add a phone number to your account before creating a Data Drop.'; END IF;
+  IF _network NOT IN ('MTN','Airtel','Glo','9mobile') THEN RAISE EXCEPTION 'Choose a supported network.'; END IF;
+  IF _total_mb IS NULL OR _total_mb<100 OR _total_mb>1000000 THEN RAISE EXCEPTION 'Total data must be between 100MB and 1,000,000MB.'; END IF;
+  IF _max_claims IS NULL OR _max_claims<1 OR _max_claims>500 THEN RAISE EXCEPTION 'Choose between 1 and 500 recipients.'; END IF;
+  IF _total_mb % _max_claims <> 0 THEN RAISE EXCEPTION 'Total data must divide evenly among recipients.'; END IF;
+  v_per_claim := _total_mb / _max_claims;
+  IF v_per_claim<50 OR v_per_claim>100000 THEN RAISE EXCEPTION 'Each recipient portion must be between 50MB and 100,000MB.'; END IF;
+  v_title := left(coalesce(nullif(trim(_title),''),'A Smart Browsers Data Drop'),80);
+  v_code := upper(substr(encode(gen_random_bytes(8),'hex'),1,12));
+  INSERT INTO public.data_drop_campaigns(code,creator_id,title,network,total_mb,per_claim_mb,max_claims,status,expires_at)
+    VALUES(v_code,v_user,v_title,_network,_total_mb,v_per_claim,_max_claims,'draft',now()+interval '24 hours')
+    RETURNING id INTO v_id;
+  RETURN jsonb_build_object('id',v_id,'code',v_code,'status','draft','total_mb',_total_mb,
+    'per_claim_mb',v_per_claim,'max_claims',_max_claims,'network',_network,
+    'expires_at',now()+interval '24 hours','message','Draft created. Funding and provider activation are not enabled yet.');
+END $$;
+REVOKE ALL ON FUNCTION public.data_drop_create_draft(text,integer,integer,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.data_drop_create_draft(text,integer,integer,text) TO authenticated;
