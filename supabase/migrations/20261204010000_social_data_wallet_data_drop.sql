@@ -47,7 +47,7 @@ GRANT SELECT ON public.data_drop_reservations TO authenticated;
 CREATE POLICY "Creators view own Data Drops" ON public.data_drop_campaigns
   FOR SELECT TO authenticated USING (creator_id=auth.uid() OR public.has_role(auth.uid(),'admin'));
 CREATE POLICY "Users view own Data Drop reservations" ON public.data_drop_reservations
-  FOR SELECT TO authenticated USING (user_id=auth.uid() OR public.has_role(auth.uid(),'admin'));
+  FOR SELECT TO authenticated USING (user_id=auth.uid() OR public.has_role(auth.uid(),'admin') OR EXISTS (SELECT 1 FROM public.data_drop_campaigns c WHERE c.id=campaign_id AND c.creator_id=auth.uid()));
 -- No direct writes: lifecycle changes happen through SECURITY DEFINER functions only.
 
 CREATE OR REPLACE FUNCTION public.data_drop_reserve(_code text)
