@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Clock3, Gift, ShieldCheck, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -10,7 +10,6 @@ export const Route = createFileRoute("/drop/$code")({ component: DataDropClaimPa
 
 function DataDropClaimPage() {
   const { code } = Route.useParams();
-  const navigate = useNavigate();
   const [reservation, setReservation] = useState<Reservation | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [busy, setBusy] = useState(false);
