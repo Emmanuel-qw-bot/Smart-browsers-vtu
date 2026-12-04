@@ -34,6 +34,10 @@ DECLARE
   v_attempt public.vtu_purchase_attempts%ROWTYPE;
   v_existing_refund public.wallet_transactions%ROWTYPE;
   v_purchase public.wallet_transactions%ROWTYPE;
+  v_campaign public.data_drop_campaigns%ROWTYPE;
+  v_refund_user uuid;
+  v_refund_amount bigint;
+  v_refund_reference text;
   v_campaign_id uuid;
   v_now timestamptz := now();
 BEGIN
@@ -52,7 +56,6 @@ BEGIN
   FOR UPDATE;
 
   IF NOT FOUND THEN
-    -- Acknowledge unknown/old references without changing any wallet.
     RETURN jsonb_build_object('received',true,'matched',false,'applied',false);
   END IF;
 
@@ -70,8 +73,6 @@ BEGIN
     RETURN jsonb_build_object('received',true,'matched',true,'applied',true,'status','successful');
   END IF;
 
-  -- A later failure callback must never reverse a transaction already
-  -- confirmed successful by either the synchronous response or a callback.
   IF v_attempt.status='successful' THEN
     RETURN jsonb_build_object('received',true,'matched',true,'applied',false,'reason','Success is already final.');
   END IF;
@@ -82,46 +83,77 @@ BEGIN
     RETURN jsonb_build_object('received',true,'matched',true,'applied',false,'reason','Wallet debit did not complete.');
   END IF;
 
-  -- Verify that the original purchase debit exists before issuing a refund.
-  SELECT * INTO v_purchase
-  FROM public.wallet_transactions
-  WHERE reference=v_attempt.reference
-    AND user_id=v_attempt.user_id
-    AND category='purchase'
-    AND amount_kobo=-v_attempt.amount_kobo;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Purchase debit could not be verified for Arewabundle reference %.',v_attempt.reference;
+  v_refund_user := v_attempt.user_id;
+  v_refund_amount := v_attempt.amount_kobo;
+  v_refund_reference := 'refund:'||v_attempt.reference;
+
+  IF v_attempt.data_drop_campaign_id IS NOT NULL THEN
+    -- Data Drop was funded once upfront. Verify that campaign-level debit,
+    -- then refund only this failed recipient's reserved unit cost.
+    SELECT * INTO v_campaign
+    FROM public.data_drop_campaigns
+    WHERE id=v_attempt.data_drop_campaign_id
+    FOR UPDATE;
+    IF NOT FOUND
+       OR v_campaign.creator_id<>v_attempt.user_id
+       OR v_campaign.unit_price_kobo IS NULL
+       OR v_campaign.unit_price_kobo<>v_attempt.amount_kobo
+       OR v_attempt.data_drop_reservation_id IS NULL THEN
+      RAISE EXCEPTION 'Data Drop funding or recipient association is invalid for %.',v_attempt.reference;
+    END IF;
+    SELECT * INTO v_purchase
+    FROM public.wallet_transactions
+    WHERE reference=v_campaign.funding_reference
+      AND user_id=v_campaign.creator_id
+      AND category='purchase'
+      AND amount_kobo=-v_campaign.total_charge_kobo;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Original Data Drop funding debit could not be verified for campaign %.',v_campaign.id;
+    END IF;
+    v_refund_user := v_campaign.creator_id;
+    v_refund_amount := v_campaign.unit_price_kobo;
+  ELSE
+    -- Ordinary customer purchase: verify its original wallet debit.
+    SELECT * INTO v_purchase
+    FROM public.wallet_transactions
+    WHERE reference=v_attempt.reference
+      AND user_id=v_attempt.user_id
+      AND category='purchase'
+      AND amount_kobo=-v_attempt.amount_kobo;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Purchase debit could not be verified for Arewabundle reference %.',v_attempt.reference;
+    END IF;
   END IF;
 
   -- Synchronous fail handling may already have posted this exact refund.
   -- Reuse it only when every ledger attribute matches.
   SELECT * INTO v_existing_refund
   FROM public.wallet_transactions
-  WHERE reference='refund:'||v_attempt.reference;
+  WHERE reference=v_refund_reference;
 
   IF FOUND THEN
-    IF v_existing_refund.user_id<>v_attempt.user_id
+    IF v_existing_refund.user_id<>v_refund_user
        OR v_existing_refund.category<>'refund'
-       OR v_existing_refund.amount_kobo<>v_attempt.amount_kobo THEN
+       OR v_existing_refund.amount_kobo<>v_refund_amount THEN
       RAISE EXCEPTION 'Existing refund ledger entry does not match Arewabundle reference %.',v_attempt.reference;
     END IF;
   ELSE
     PERFORM public.wallet_post(
-      v_attempt.user_id,
+      v_refund_user,
       'refund'::public.wallet_txn_category,
-      v_attempt.amount_kobo,
-      'refund:'||v_attempt.reference,
-      'Arewabundle confirmed failed data purchase '||v_attempt.reference
+      v_refund_amount,
+      v_refund_reference,
+      'Arewabundle confirmed failed data delivery '||v_attempt.reference
     );
   END IF;
 
   SELECT * INTO v_existing_refund
   FROM public.wallet_transactions
-  WHERE reference='refund:'||v_attempt.reference;
+  WHERE reference=v_refund_reference;
   IF NOT FOUND
-     OR v_existing_refund.user_id<>v_attempt.user_id
+     OR v_existing_refund.user_id<>v_refund_user
      OR v_existing_refund.category<>'refund'
-     OR v_existing_refund.amount_kobo<>v_attempt.amount_kobo THEN
+     OR v_existing_refund.amount_kobo<>v_refund_amount THEN
     RAISE EXCEPTION 'Arewabundle failure refund could not be verified for %.',v_attempt.reference;
   END IF;
 
@@ -132,12 +164,11 @@ BEGIN
         updated_at=v_now
     WHERE reference=v_attempt.reference;
 
-  -- If this attempt belongs to a Data Drop, release its failed recipient slot
-  -- once and return the campaign capacity. Ordinary VTU purchases have NULLs.
   IF v_attempt.data_drop_reservation_id IS NOT NULL THEN
     UPDATE public.data_drop_reservations
       SET status='failed'
       WHERE id=v_attempt.data_drop_reservation_id
+        AND campaign_id=v_attempt.data_drop_campaign_id
         AND status='claimed'
       RETURNING campaign_id INTO v_campaign_id;
     IF FOUND THEN
@@ -151,6 +182,5 @@ BEGIN
   RETURN jsonb_build_object('received',true,'matched',true,'applied',true,'status','refunded');
 END;
 $$;
-
 REVOKE ALL ON FUNCTION public.arewabundle_apply_webhook(text,text,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.arewabundle_apply_webhook(text,text,text) TO service_role;
