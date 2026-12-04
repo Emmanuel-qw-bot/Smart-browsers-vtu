@@ -90,7 +90,7 @@ function MappingForm({ provider, service, product, busy, onCancel, onSave }: { p
     const f = new FormData(e.currentTarget);
     const text = (key: string) => String(f.get(key) ?? "").trim();
     const money = (key: string) => { const value = text(key); if (!value) return null; const kobo = nairaToKobo(value); if (kobo === null) throw new Error("Enter valid amounts between ₦0.01 and ₦100,000."); return kobo; };
-    try { onSave({ id: product?.id, provider_id: provider, service, network_name: text("network_name"), network_id: Number(text("network_id")), plan_name: text("plan_name"), data_plan_id: service === "data" ? Number(text("data_plan_id")) : null, plan_type: text("plan_type") || null, validity: text("validity") || null, cost_kobo: money("cost"), selling_price_kobo: service === "data" ? money("price") : null, min_amount_kobo: money("min"), max_amount_kobo: money("max"), markup_percent: Number(text("markup")), active: f.get("active") === "on" }); }
+    try { onSave({ id: product?.id, provider_id: provider, service, network_name: text("network_name"), network_id: Number(text("network_id")), plan_name: text("plan_name"), data_plan_id: service === "data" ? Number(text("data_plan_id")) : null, data_size_mb: service === "data" ? Number(text("data_size_mb")) : null, plan_type: text("plan_type") || null, validity: text("validity") || null, cost_kobo: money("cost"), selling_price_kobo: service === "data" ? money("price") : null, min_amount_kobo: money("min"), max_amount_kobo: money("max"), markup_percent: Number(text("markup")), active: f.get("active") === "on" }); }
     catch (error) { toast.error(error instanceof Error ? error.message : "Invalid mapping."); }
   }
   const airtimeNetworkOptions = [
@@ -110,6 +110,7 @@ function MappingForm({ provider, service, product, busy, onCancel, onSave }: { p
     { key: "plan_name", label: service === "data" ? "Customer plan name" : "Network display name", value: service === "airtime" ? (selectedAirtimeNetwork?.name ?? product?.plan_name) : product?.plan_name, required: true },
     ...(service === "data" ? [
       { key: "data_plan_id", label: "Provider data_plan ID", value: product?.data_plan_id, required: true, numeric: true },
+      { key: "data_size_mb", label: "Exact data size per recipient (MB)", value: (product as any)?.data_size_mb, required: true, numeric: true },
       { key: "plan_type", label: "Plan type", value: product?.plan_type },
       { key: "validity", label: "Validity period", value: product?.validity },
       { key: "price", label: "Customer selling price (₦)", value: product?.selling_price_kobo ? product.selling_price_kobo / 100 : "", required: true },
