@@ -40,6 +40,16 @@ function LoginPage() {
         : "Incorrect email or password.");
       return;
     }
+    const pending = sessionStorage.getItem("sbr-data-drop-reservation");
+    if (pending) {
+      try {
+        const parsed = JSON.parse(pending) as { code?: string };
+        if (parsed.code) {
+          navigate({ to: "/drop/$code", params: { code: parsed.code }, replace: true });
+          return;
+        }
+      } catch { sessionStorage.removeItem("sbr-data-drop-reservation"); }
+    }
     navigate({ to: "/app/$section", params: { section: "dashboard" }, replace: true });
   }
 
