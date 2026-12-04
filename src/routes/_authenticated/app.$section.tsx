@@ -22,6 +22,7 @@ import { FundingAccountCard } from "@/components/customer/FundingAccountCard";
 import { FeaturedMarketDeals } from "@/components/customer/FeaturedMarketDeals";
 import { VendorSubscriptions } from "@/components/customer/VendorSubscriptions";
 import { CustomerDataLockVault } from "@/components/customer/CustomerDataLockVault";
+import { SocialDataWallet } from "@/components/customer/SocialDataWallet";
 
 export const Route = createFileRoute("/_authenticated/app/$section")({
   loader: async ({ params, context }) => {
@@ -92,6 +93,7 @@ function SectionPage() {
 
   if (slug === "mini-shop") return <PageScaffold item={item} live><CustomerMiniShop /></PageScaffold>;
   if (slug === "subscriptions") return <PageScaffold item={item} live><VendorSubscriptions /></PageScaffold>;
+  if (slug === "social-data-wallet") return <PageScaffold item={item} live><SocialDataWallet /></PageScaffold>;
   if (slug === "datalock-vault") return <PageScaffold item={item} live><CustomerDataLockVault /></PageScaffold>;
 
   if (slug === "buy-data") {
