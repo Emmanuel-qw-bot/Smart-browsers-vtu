@@ -72,3 +72,10 @@ $$;
 
 REVOKE ALL ON FUNCTION public.data_drop_activate_campaign(uuid,uuid,bigint) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.data_drop_activate_campaign(uuid,uuid,bigint) TO service_role;
+
+-- Track definitive provider failure separately from an actual wallet refund.
+ALTER TABLE public.vtu_purchase_attempts
+  DROP CONSTRAINT IF EXISTS vtu_purchase_attempts_status_check;
+ALTER TABLE public.vtu_purchase_attempts
+  ADD CONSTRAINT vtu_purchase_attempts_status_check
+  CHECK (status IN ('initiated','debit_failed','debited','pending','uncertain','successful','refunded','refund_failed','delivery_failed'));
