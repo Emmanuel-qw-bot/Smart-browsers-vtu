@@ -1,5 +1,7 @@
 -- Data Drop: secure 10-minute holds and 24-hour campaign expiry.
 -- Campaigns remain drafts until a trusted funding flow activates them.
+-- Enforce one account per phone at database level, including concurrent signups.
+CREATE UNIQUE INDEX IF NOT EXISTS profiles_phone_unique ON public.profiles(phone);
 CREATE TABLE IF NOT EXISTS public.data_drop_campaigns (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   code text NOT NULL UNIQUE,
