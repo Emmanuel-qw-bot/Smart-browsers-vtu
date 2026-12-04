@@ -25,6 +25,7 @@ export const customerNav: NavItem[] = [
   { slug: "mini-shop", label: "My Mini Shop", icon: Store, description: "Create a small online catalogue and issue receipts for customers." },
   { slug: "subscriptions", label: "Seller Plans", icon: Crown, description: "Unlock more products and seller tools." },
   { slug: "social-data-wallet", label: "Social Data Wallet", icon: Wallet, description: "Save, split, schedule and gift data from one place." },
+  { slug: "data-drop", label: "Create Data Drop", icon: Share2, description: "Create and manage data giveaway links for friends." },
   { slug: "datalock-vault", label: "My Data Vault", icon: LockKeyhole, description: "Save a data allowance and redeem it in smaller portions." },
   { slug: "weekend-rush", label: "Weekend Rush", icon: Zap, description: "Weekend-only deals and giveaways." },
   { slug: "promotions", label: "Promotions", icon: Megaphone, description: "Current offers and discounts." },
