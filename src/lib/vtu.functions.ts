@@ -98,8 +98,8 @@ const { id, ...values } = data;
       if (duplicate.data) throw new Error(`An airtime mapping for ${canonicalNetwork} already exists. Edit the existing mapping instead.`);
     }
     const result = id
-      ? await context.supabase.from("vtu_products").update(normalizedValues).eq("id", id).select("id").single()
-      : await context.supabase.from("vtu_products").insert(normalizedValues).select("id").single();
+      ? await context.supabase.from("vtu_products").update(normalizedValues as any).eq("id", id).select("id").single()
+      : await context.supabase.from("vtu_products").insert(normalizedValues as any).select("id").single();
     if (result.error) throw new Error(result.error.message || "Could not save this mapping.");
     return result.data;
                           });
