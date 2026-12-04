@@ -288,3 +288,39 @@ export const claimAndDeliverDataDrop = createServerFn({ method: "POST" })
       return { success: false, status: "pending", claim_mb: campaign.per_claim_mb, network: campaign.network, message: "The provider response was interrupted. Delivery is under review; please do not retry.", reference };
     }
   });
+
+
+/** Read only the signed-in recipient's delivery result so async webhooks appear on the claim page. */
+export const getDataDropDeliveryStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ reservationId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: reservation, error: reservationError } = await (supabaseAdmin as any)
+      .from("data_drop_reservations")
+      .select("id,user_id,campaign_id")
+      .eq("id", data.reservationId)
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (reservationError || !reservation) throw new Error("Delivery status is not available for this account.");
+
+    const { data: attempt, error: attemptError } = await (supabaseAdmin as any)
+      .from("vtu_purchase_attempts")
+      .select("reference,status,provider_message")
+      .eq("data_drop_reservation_id", reservation.id)
+      .maybeSingle();
+    if (attemptError) throw new Error("Could not check the latest delivery status.");
+    const status = attempt?.status === "successful" ? "delivered"
+      : attempt?.status === "delivery_failed" ? "failed"
+      : attempt?.status === "refunded" ? "refunded"
+      : "pending";
+    return {
+      success: status === "delivered",
+      status,
+      reference: attempt?.reference ?? undefined,
+      message: status === "delivered" ? "Arewabundle confirmed your data delivery."
+        : status === "failed" ? "The provider confirmed failure. The prepaid slot has returned to the giveaway."
+        : status === "refunded" ? "The transaction was refunded. Contact support if you need help."
+        : "Arewabundle has not provided a final result yet. This page will check again automatically.",
+    };
+  });
