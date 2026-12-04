@@ -19,7 +19,8 @@ const tools = [
     icon: Share2,
     tone: "from-sky-500 to-cyan-500",
     tag: "Giveaways",
-    live: false,
+    href: "/app/data-drop",
+    live: true,
   },
   {
     title: "Group Vault",
@@ -117,7 +118,7 @@ export function SocialDataWallet() {
               </div>
             </article>
           );
-          return tool.live ? <Link key={tool.title} to={tool.href as "/app/datalock-vault"} className="block">{content}</Link> : <div key={tool.title}>{content}</div>;
+          return tool.live ? <Link key={tool.title} to={tool.href as "/app/datalock-vault" | "/app/data-drop"} className="block">{content}</Link> : <div key={tool.title}>{content}</div>;
         })}
       </div>
 
