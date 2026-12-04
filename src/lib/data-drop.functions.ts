@@ -92,13 +92,25 @@ export const claimAndDeliverDataDrop = createServerFn({ method: "POST" })
     reservationToken: z.string().uuid(),
   }).parse(input))
   .handler(async ({ data, context }) => {
-    const { data: confirmation, error: confirmError } = await (context.supabase as any).rpc(
-      "data_drop_confirm_reservation",
-      { _reservation_id: data.reservationId, _token: data.reservationToken },
-    );
-    if (confirmError) throw new Error(confirmError.message || "Could not confirm your reserved slot.");
-
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: beforeConfirm, error: beforeError } = await (supabaseAdmin as any)
+      .from("data_drop_reservations")
+      .select("id,campaign_id,user_id,phone,status,reservation_token")
+      .eq("id", data.reservationId)
+      .maybeSingle();
+    if (beforeError || !beforeConfirm || beforeConfirm.reservation_token !== data.reservationToken) {
+      throw new Error("This reservation could not be verified.");
+    }
+    if (beforeConfirm.status === "reserved") {
+      const { error: confirmError } = await (context.supabase as any).rpc(
+        "data_drop_confirm_reservation",
+        { _reservation_id: data.reservationId, _token: data.reservationToken },
+      );
+      if (confirmError) throw new Error(confirmError.message || "Could not confirm your reserved slot.");
+    } else if (beforeConfirm.status !== "claimed" || beforeConfirm.user_id !== context.userId) {
+      throw new Error("This reservation is no longer available to your account.");
+    }
+
     const { data: reservation, error: reservationError } = await (supabaseAdmin as any)
       .from("data_drop_reservations")
       .select("id,campaign_id,user_id,phone,status")
