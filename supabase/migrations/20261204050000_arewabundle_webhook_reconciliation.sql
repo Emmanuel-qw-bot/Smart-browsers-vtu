@@ -83,13 +83,10 @@ BEGIN
     RETURN jsonb_build_object('received',true,'matched',true,'applied',false,'reason','Wallet debit did not complete.');
   END IF;
 
-  v_refund_user := v_attempt.user_id;
-  v_refund_amount := v_attempt.amount_kobo;
-  v_refund_reference := 'refund:'||v_attempt.reference;
-
   IF v_attempt.data_drop_campaign_id IS NOT NULL THEN
-    -- Data Drop was funded once upfront. Verify that campaign-level debit,
-    -- then refund only this failed recipient's reserved unit cost.
+    -- Data Drops are prepaid in full at campaign funding. A failed recipient
+    -- delivery returns the slot to the prepaid pool; it must NOT also refund
+    -- the creator, otherwise the reopened slot would be unfunded.
     SELECT * INTO v_campaign
     FROM public.data_drop_campaigns
     WHERE id=v_attempt.data_drop_campaign_id
@@ -110,19 +107,43 @@ BEGIN
     IF NOT FOUND THEN
       RAISE EXCEPTION 'Original Data Drop funding debit could not be verified for campaign %.',v_campaign.id;
     END IF;
-    v_refund_user := v_campaign.creator_id;
-    v_refund_amount := v_campaign.unit_price_kobo;
-  ELSE
-    -- Ordinary customer purchase: verify its original wallet debit.
-    SELECT * INTO v_purchase
-    FROM public.wallet_transactions
-    WHERE reference=v_attempt.reference
-      AND user_id=v_attempt.user_id
-      AND category='purchase'
-      AND amount_kobo=-v_attempt.amount_kobo;
-    IF NOT FOUND THEN
-      RAISE EXCEPTION 'Purchase debit could not be verified for Arewabundle reference %.',v_attempt.reference;
+
+    UPDATE public.vtu_purchase_attempts
+      SET status='delivery_failed',
+          provider_reference=coalesce(provider_reference,trim(_request_id)),
+          provider_message=left(coalesce(nullif(_response,''),'Arewabundle confirmed failed delivery.')||' Prepaid slot returned to campaign.',500),
+          updated_at=v_now
+      WHERE reference=v_attempt.reference;
+
+    UPDATE public.data_drop_reservations
+      SET status='failed'
+      WHERE id=v_attempt.data_drop_reservation_id
+        AND campaign_id=v_attempt.data_drop_campaign_id
+        AND status='claimed'
+      RETURNING campaign_id INTO v_campaign_id;
+    IF FOUND THEN
+      UPDATE public.data_drop_campaigns
+        SET claimed_count=greatest(0,claimed_count-1),
+            remaining_slots=least(max_claims,remaining_slots+1)
+        WHERE id=v_campaign_id;
     END IF;
+
+    RETURN jsonb_build_object('received',true,'matched',true,'applied',true,'status','delivery_failed',
+      'message','Failed delivery returned the prepaid slot to the campaign. No second wallet refund was posted.');
+  END IF;
+
+  -- Ordinary customer purchase: verify its original wallet debit.
+  v_refund_user := v_attempt.user_id;
+  v_refund_amount := v_attempt.amount_kobo;
+  v_refund_reference := 'refund:'||v_attempt.reference;
+  SELECT * INTO v_purchase
+  FROM public.wallet_transactions
+  WHERE reference=v_attempt.reference
+    AND user_id=v_attempt.user_id
+    AND category='purchase'
+    AND amount_kobo=-v_attempt.amount_kobo;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Purchase debit could not be verified for Arewabundle reference %.',v_attempt.reference;
   END IF;
 
   -- Synchronous fail handling may already have posted this exact refund.
