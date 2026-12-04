@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { Clock3, Gift, ShieldCheck, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 type Reservation = { reservation_id: string; reservation_token: string; expires_at: string; claim_mb: number; network: string; campaign_expires_at: string };
 type ClaimResult = { success: boolean; claim_mb: number; network: string; status: string; message: string };
+type DropInfo = { title:string; network:string; per_claim_mb:number; max_claims:number; claimed_count:number; reserved_count:number; available_slots:number; expires_at:string };
 
 export const Route = createFileRoute("/drop/$code")({ component: DataDropClaimPage });
 
@@ -16,6 +18,7 @@ function DataDropClaimPage() {
   const [error, setError] = useState("");
   const [claim, setClaim] = useState<ClaimResult | null>(null);
   const [signedIn, setSignedIn] = useState(false);
+  const drop = useQuery({ queryKey: ["public-data-drop", code], queryFn: async () => { const { data, error } = await supabase.rpc("data_drop_public_details", { _code: code }); if (error) throw error; return data as DropInfo; }, refetchInterval: 5000, retry: false });
 
   useEffect(() => {
     let alive = true;
@@ -79,6 +82,7 @@ function DataDropClaimPage() {
           <p className="mt-4 text-xs font-bold uppercase tracking-[.22em] text-cyan-100">Smart Browsers presents</p>
           <h1 className="mt-1 text-2xl font-black">You've received a Data Drop!</h1>
           <p className="mt-2 text-sm text-white/80">A little data gift, just for you.</p>
+          {drop.data && <div className="mt-3 inline-flex rounded-full border border-white/20 bg-white/15 px-4 py-1.5 text-xs font-bold">{drop.data.network} only · network is fixed for this giveaway</div>}
         </div>
         <div className="space-y-5 p-5 sm:p-6">
           {claim ? (
@@ -92,11 +96,12 @@ function DataDropClaimPage() {
             </div>
           ) : (
             <>
-              <div className="text-center">
-                <p className="text-sm font-medium text-muted-foreground">Your giveaway</p>
-                <p className="mt-1 text-5xl font-black tracking-tight text-emerald-600">{reservation ? reservation.claim_mb : "—"}<span className="ml-1 text-2xl">MB</span></p>
-                <p className="mt-1 text-sm text-muted-foreground">{reservation?.network ?? "Data bundle"}</p>
-              </div>
+              {drop.isLoading ? <div className="rounded-xl bg-muted p-4 text-center text-sm">Loading available slots…</div> : drop.error || !drop.data ? <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">This giveaway is unavailable, expired or the link is invalid.</div> : <div className="space-y-3">
+                <div className="text-center"><p className="text-sm font-medium text-muted-foreground">{drop.data.title}</p><p className="mt-1 text-5xl font-black tracking-tight text-emerald-600">{drop.data.per_claim_mb >= 1024 ? (drop.data.per_claim_mb/1024).toFixed(2)+"GB" : drop.data.per_claim_mb+"MB"}</p><p className="mt-1 text-sm text-muted-foreground">{drop.data.network} · fixed network</p></div>
+                <div className="grid grid-cols-3 gap-2 text-center"><div className="rounded-xl bg-indigo-50 p-3"><p className="text-xl font-black text-indigo-700">{drop.data.max_claims}</p><p className="text-[11px] text-indigo-700">Total slots</p></div><div className="rounded-xl bg-emerald-50 p-3"><p className="text-xl font-black text-emerald-700">{drop.data.claimed_count}</p><p className="text-[11px] text-emerald-700">Claimed</p></div><div className="rounded-xl bg-amber-50 p-3"><p className="text-xl font-black text-amber-700">{drop.data.available_slots}</p><p className="text-[11px] text-amber-700">Available</p></div></div>
+                <div className="h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500 transition-all" style={{width: Math.min(100,((drop.data.claimed_count+drop.data.reserved_count)/drop.data.max_claims)*100)+"%"}}/></div>
+                <p className="text-center text-xs text-muted-foreground">{drop.data.reserved_count} slot(s) temporarily held · Updates automatically</p>
+              </div>}
               {reservation ? (
                 <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-center dark:border-emerald-900 dark:bg-emerald-950/30">
                   <div className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200"><ShieldCheck className="size-4"/> Slot temporarily reserved</div>
@@ -112,7 +117,7 @@ function DataDropClaimPage() {
               )}
               {error && <div className="flex gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><AlertCircle className="size-4 shrink-0"/>{error}</div>}
               {!reservation || seconds === 0 ? (
-                <button onClick={reserveSlot} disabled={busy} className="w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 px-4 py-3.5 font-extrabold text-white shadow-lg disabled:opacity-60">
+                <button onClick={reserveSlot} disabled={busy || !drop.data || drop.data.available_slots<=0} className="w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 px-4 py-3.5 font-extrabold text-white shadow-lg disabled:opacity-60">
                   {busy ? <span className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin"/> Securing slot…</span> : "Secure My Slot"}
                 </button>
               ) : (
@@ -121,7 +126,7 @@ function DataDropClaimPage() {
                   <Link to="/login" className="rounded-xl border px-3 py-3 text-center text-sm font-bold">Login</Link>
                 </div>
               )}
-              <div className="flex items-start gap-2 text-xs text-muted-foreground"><Clock3 className="mt-0.5 size-4 shrink-0"/>This reservation lasts 10 minutes. The giveaway link itself expires 24 hours after its creator publishes it.</div>
+              <div className="flex items-start gap-2 text-xs text-muted-foreground"><Clock3 className="mt-0.5 size-4 shrink-0"/>This reservation lasts 10 minutes. The giveaway link expires 24 hours after activation. Each Data Drop uses one fixed network.</div>
             </>
           )}
         </div>
