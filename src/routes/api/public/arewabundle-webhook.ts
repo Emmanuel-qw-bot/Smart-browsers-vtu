@@ -41,7 +41,7 @@ export const Route = createFileRoute("/api/public/arewabundle-webhook")({
         }
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data, error } = await supabaseAdmin.rpc("arewabundle_apply_webhook", {
+        const { data, error } = await (supabaseAdmin as any).rpc("arewabundle_apply_webhook", {
           _request_id: parsed["request-id"],
           _status: parsed.status,
           _response: parsed.response,
