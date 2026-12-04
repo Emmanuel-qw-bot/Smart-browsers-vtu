@@ -24,7 +24,7 @@ CREATE INDEX IF NOT EXISTS data_drop_campaigns_expiry_idx ON public.data_drop_ca
 CREATE TABLE IF NOT EXISTS public.data_drop_reservations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   campaign_id uuid NOT NULL REFERENCES public.data_drop_campaigns(id) ON DELETE CASCADE,
-  token_hash text NOT NULL UNIQUE,
+  reservation_token uuid NOT NULL UNIQUE,
   status text NOT NULL DEFAULT 'reserved' CHECK (status IN ('reserved','claimed','expired','cancelled')),
   user_id uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
   phone text,
@@ -55,7 +55,7 @@ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE
   v_campaign public.data_drop_campaigns%ROWTYPE;
   v_reservation uuid;
-  v_token text;
+  v_token uuid;
   v_active integer;
 BEGIN
   SELECT * INTO v_campaign FROM public.data_drop_campaigns
@@ -70,8 +70,8 @@ BEGIN
   SELECT count(*) INTO v_active FROM public.data_drop_reservations
     WHERE campaign_id=v_campaign.id AND status IN ('reserved','claimed');
   IF v_active >= v_campaign.max_claims THEN RAISE EXCEPTION 'All Data Drop slots are currently reserved or claimed.'; END IF;
-  v_token := encode(gen_random_bytes(32),'hex');
-  INSERT INTO public.data_drop_reservations(campaign_id,token_hash,expires_at)
+  v_token := gen_random_uuid();
+  INSERT INTO public.data_drop_reservations(campaign_id,reservation_token,expires_at)
     VALUES(v_campaign.id,encode(digest(v_token,'sha256'),'hex'),now()+interval '10 minutes')
     RETURNING id INTO v_reservation;
   RETURN jsonb_build_object('reservation_id',v_reservation,'reservation_token',v_token,
@@ -91,7 +91,7 @@ BEGIN
   SELECT * INTO v_profile FROM public.profiles WHERE id=v_user;
   IF NOT FOUND OR v_profile.phone IS NULL THEN RAISE EXCEPTION 'Complete your account phone details before claiming.'; END IF;
   SELECT * INTO v_res FROM public.data_drop_reservations
-    WHERE id=_reservation_id AND token_hash=encode(digest(_token,'sha256'),'hex') FOR UPDATE;
+    WHERE id=_reservation_id AND reservation_token::text=_token FOR UPDATE;
   IF NOT FOUND OR v_res.status<>'reserved' THEN RAISE EXCEPTION 'This reservation is invalid or already used.'; END IF;
   IF now()>=v_res.expires_at THEN
     UPDATE public.data_drop_reservations SET status='expired' WHERE id=v_res.id;
