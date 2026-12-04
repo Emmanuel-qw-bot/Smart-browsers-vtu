@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS public.data_drop_campaigns (
   CHECK (total_mb >= per_claim_mb * max_claims),
   CHECK (claimed_count <= max_claims)
 );
+ALTER TABLE public.data_drop_campaigns ALTER COLUMN expires_at DROP NOT NULL;
+ALTER TABLE public.data_drop_campaigns ALTER COLUMN expires_at DROP DEFAULT;
 CREATE INDEX IF NOT EXISTS data_drop_campaigns_creator_idx ON public.data_drop_campaigns(creator_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS data_drop_campaigns_expiry_idx ON public.data_drop_campaigns(status,expires_at);
 
@@ -145,11 +147,11 @@ BEGIN
   v_title := left(coalesce(nullif(trim(_title),''),'A Smart Browsers Data Drop'),80);
   v_code := upper(substr(encode(gen_random_bytes(8),'hex'),1,12));
   INSERT INTO public.data_drop_campaigns(code,creator_id,title,network,total_mb,per_claim_mb,max_claims,status,expires_at)
-    VALUES(v_code,v_user,v_title,_network,_total_mb,v_per_claim,_max_claims,'draft',now()+interval '24 hours')
+    VALUES(v_code,v_user,v_title,_network,_total_mb,v_per_claim,_max_claims,'draft',NULL)
     RETURNING id INTO v_id;
   RETURN jsonb_build_object('id',v_id,'code',v_code,'status','draft','total_mb',_total_mb,
     'per_claim_mb',v_per_claim,'max_claims',_max_claims,'network',_network,
-    'expires_at',now()+interval '24 hours','message','Draft created. Funding and provider activation are not enabled yet.');
+    'expires_at',NULL,'message','Draft created. Funding and provider activation are not enabled yet.');
 END $$;
 REVOKE ALL ON FUNCTION public.data_drop_create_draft(text,integer,integer,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.data_drop_create_draft(text,integer,integer,text) TO authenticated;
