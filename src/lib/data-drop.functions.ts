@@ -211,7 +211,12 @@ export const claimAndDeliverDataDrop = createServerFn({ method: "POST" })
         _response: response.slice(0, 500),
       });
       if (error) throw new Error("The provider result could not be reconciled safely. Your delivery is held for review.");
-      return settled as { status?: string; applied?: boolean };
+      const { data: current } = await (supabaseAdmin as any)
+        .from("vtu_purchase_attempts")
+        .select("status")
+        .eq("reference", reference)
+        .maybeSingle();
+      return { ...(settled as { status?: string; applied?: boolean }), status: current?.status ?? (settled as { status?: string })?.status };
     };
 
     let requestSent = false;
@@ -221,7 +226,8 @@ export const claimAndDeliverDataDrop = createServerFn({ method: "POST" })
       if (account.balanceNaira === null ||
           account.balanceNaira * 100 < Number(product.cost_kobo)) {
         const result = await settle("fail", "Arewabundle provider balance is insufficient for this recipient delivery.");
-        return { success: false, status: result.status ?? "refunded", claim_mb: campaign.per_claim_mb, network: campaign.network, message: "Delivery could not proceed because the provider balance is insufficient. The creator's slot cost has been refunded." };
+        if (result.status === "successful") return { success: true, status: "delivered", claim_mb: campaign.per_claim_mb, network: campaign.network, message: "Arewabundle confirmed this delivery." , reference };
+        return { success: false, status: result.status === "refunded" ? "refunded" : "pending", claim_mb: campaign.per_claim_mb, network: campaign.network, message: result.status === "refunded" ? "Delivery could not proceed because the provider balance is insufficient. The creator's slot cost has been refunded." : "The delivery outcome needs review; please do not retry.", reference };
       }
 
       requestSent = true;
@@ -246,34 +252,39 @@ export const claimAndDeliverDataDrop = createServerFn({ method: "POST" })
       const providerMessage = body?.message ?? body?.response ?? `Arewabundle HTTP ${response.status}`;
 
       if (response.ok && body?.status === "success") {
-        await settle("success", providerMessage);
-        return { success: true, status: "delivered", claim_mb: campaign.per_claim_mb, network: campaign.network, message: `Arewabundle confirmed delivery of ${campaign.per_claim_mb}MB to your number.`, reference };
+        const result = await settle("success", providerMessage);
+        if (result.status === "successful") return { success: true, status: "delivered", claim_mb: campaign.per_claim_mb, network: campaign.network, message: `Arewabundle confirmed delivery of ${campaign.per_claim_mb}MB to your number.`, reference };
+        if (result.status === "refunded") return { success: false, status: "refunded", claim_mb: campaign.per_claim_mb, network: campaign.network, message: "This delivery was already refunded and requires support review.", reference };
+        return { success: false, status: "pending", claim_mb: campaign.per_claim_mb, network: campaign.network, message: "The provider accepted the request, but final reconciliation is still pending.", reference };
       }
       if (body?.status === "fail") {
         const result = await settle("fail", providerMessage);
-        return { success: false, status: result.status ?? "refunded", claim_mb: campaign.per_claim_mb, network: campaign.network, message: "Arewabundle confirmed that delivery failed. The creator's slot cost has been refunded and the slot released.", reference };
+        if (result.status === "successful") return { success: true, status: "delivered", claim_mb: campaign.per_claim_mb, network: campaign.network, message: "Arewabundle's final reconciliation confirms delivery.", reference };
+        if (result.status === "refunded") return { success: false, status: "refunded", claim_mb: campaign.per_claim_mb, network: campaign.network, message: "Arewabundle confirmed that delivery failed. The creator's slot cost has been refunded and the slot released.", reference };
+        return { success: false, status: "pending", claim_mb: campaign.per_claim_mb, network: campaign.network, message: "The failure is awaiting safe reconciliation. Please do not retry.", reference };
       }
 
       await (supabaseAdmin as any).from("vtu_purchase_attempts")
         .update({ status: "uncertain", provider_message: providerMessage.slice(0, 500), updated_at: new Date().toISOString() })
-        .eq("reference", reference);
+        .eq("reference", reference).in("status", ["pending", "uncertain"]);
       return { success: false, status: "pending", claim_mb: campaign.per_claim_mb, network: campaign.network, message: "Arewabundle has not provided a final result yet. Your claim is being checked; please do not retry.", reference };
     } catch (error) {
       const safeMessage = error instanceof Error ? error.message.slice(0, 300) : "Unknown provider error";
       if (!requestSent) {
         try {
           const result = await settle("fail", `Provider authentication failed before delivery request: ${safeMessage}`);
-          return { success: false, status: result.status ?? "refunded", claim_mb: campaign.per_claim_mb, network: campaign.network, message: "Provider connection failed before delivery. The creator's slot cost has been refunded and the slot released.", reference };
+          if (result.status === "successful") return { success: true, status: "delivered", claim_mb: campaign.per_claim_mb, network: campaign.network, message: "Arewabundle confirmed delivery.", reference };
+          return { success: false, status: result.status === "refunded" ? "refunded" : "pending", claim_mb: campaign.per_claim_mb, network: campaign.network, message: result.status === "refunded" ? "Provider connection failed before delivery. The creator's slot cost has been refunded and the slot released." : "The delivery outcome needs review; please do not retry.", reference };
         } catch {
           await (supabaseAdmin as any).from("vtu_purchase_attempts")
             .update({ status: "refund_failed", provider_message: "Provider authentication failed and the creator refund requires review.", updated_at: new Date().toISOString() })
-            .eq("reference", reference);
+            .eq("reference", reference).in("status", ["pending", "uncertain", "refund_failed"]);
           return { success: false, status: "pending", claim_mb: campaign.per_claim_mb, network: campaign.network, message: "Provider connection failed. The claim is held for administrator review; do not retry.", reference };
         }
       }
       await (supabaseAdmin as any).from("vtu_purchase_attempts")
         .update({ status: "uncertain", provider_message: safeMessage, updated_at: new Date().toISOString() })
-        .eq("reference", reference);
+        .eq("reference", reference).in("status", ["pending", "uncertain"]);
       return { success: false, status: "pending", claim_mb: campaign.per_claim_mb, network: campaign.network, message: "The provider response was interrupted. Delivery is under review; please do not retry.", reference };
     }
   });
