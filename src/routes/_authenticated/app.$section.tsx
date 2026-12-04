@@ -117,7 +117,7 @@ function SectionPage() {
                                               if (slug !== "dashboard") {
                                                 return <PageScaffold item={item} />;
                                               }
-  const quick = customerNav.filter((n) => ["buy-data", "squad-recharge", "buy-airtime", "airtime-to-cash", "wallet", "rewards", "referrals", "weekend-rush", "support", "mini-shop", "datalock-vault"].includes(n.slug));
+  const quick = customerNav.filter((n) => ["buy-data", "squad-recharge", "buy-airtime", "airtime-to-cash", "wallet", "rewards", "referrals", "weekend-rush", "support", "mini-shop", "social-data-wallet", "datalock-vault"].includes(n.slug));
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 animate-rise">
@@ -139,6 +139,7 @@ function SectionPage() {
             support: { tile: "bg-teal-50 dark:bg-teal-950/40 border-teal-100 dark:border-teal-900", icon: "bg-teal-100 text-teal-700 dark:bg-teal-900 dark:text-teal-300" },
             "squad-recharge": { tile: "bg-fuchsia-50 dark:bg-fuchsia-950/40 border-fuchsia-100 dark:border-fuchsia-900", icon: "bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-900 dark:text-fuchsia-300" },
             "mini-shop": { tile: "bg-orange-50 dark:bg-orange-950/40 border-orange-200 dark:border-orange-900 ring-1 ring-orange-100 dark:ring-orange-900/60", icon: "bg-orange-500 text-white shadow-sm" },
+            "social-data-wallet": { tile: "bg-cyan-50 dark:bg-cyan-950/40 border-cyan-200 dark:border-cyan-900 ring-1 ring-cyan-100 dark:ring-cyan-900/60", icon: "bg-gradient-to-br from-cyan-500 to-indigo-600 text-white shadow-sm" },
             "datalock-vault": { tile: "bg-violet-50 dark:bg-violet-950/40 border-violet-200 dark:border-violet-900", icon: "bg-violet-500 text-white shadow-sm" },
           };
           const style = styles[q.slug] ?? { tile: "bg-card border-border", icon: "bg-secondary text-secondary-foreground" };
