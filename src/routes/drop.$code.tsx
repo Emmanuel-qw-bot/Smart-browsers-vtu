@@ -44,7 +44,7 @@ function DataDropClaimPage() {
   }, [reservation, claim]);
 
   useEffect(() => {
-    if (!signedIn || !reservation || claim || seconds <= 0) return;
+    if (!signedIn || !reservation || claim || seconds <= 0 || busy) return;
     let cancelled = false;
     setBusy(true);
     claimAction({ data: { reservationId: reservation.reservation_id, reservationToken: reservation.reservation_token } })
@@ -62,7 +62,7 @@ function DataDropClaimPage() {
         setBusy(false);
       });
     return () => { cancelled = true; };
-  }, [signedIn, reservation, claim, seconds, claimAction]);
+  }, [signedIn, reservation, claim, seconds, busy, claimAction]);
 
   async function reserveSlot() {
     setBusy(true); setError("");
