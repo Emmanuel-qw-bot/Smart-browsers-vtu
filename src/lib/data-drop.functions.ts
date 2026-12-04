@@ -38,6 +38,9 @@ export const activateDataDrop = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({ campaignId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
+    if (process.env["AREWABUNDLE_DATA_DROP_DELIVERY_ENABLED"] !== "true") {
+      throw new Error("Data Drop delivery is safety-gated until the Arewabundle response and callback flow pass a controlled test.");
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: campaign, error: campaignError } = await (supabaseAdmin as any)
       .from("data_drop_campaigns")
@@ -92,6 +95,9 @@ export const claimAndDeliverDataDrop = createServerFn({ method: "POST" })
     reservationToken: z.string().uuid(),
   }).parse(input))
   .handler(async ({ data, context }) => {
+    if (process.env["AREWABUNDLE_DATA_DROP_DELIVERY_ENABLED"] !== "true") {
+      throw new Error("Data Drop delivery is temporarily safety-gated while provider settlement is being verified. Your reservation will expire normally; no wallet has been charged again.");
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: beforeConfirm, error: beforeError } = await (supabaseAdmin as any)
       .from("data_drop_reservations")
