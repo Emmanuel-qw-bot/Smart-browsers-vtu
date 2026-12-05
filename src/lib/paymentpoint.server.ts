@@ -46,20 +46,10 @@ export async function loadCreds(): Promise<{ enabled: boolean; creds: PaymentPoi
   const apiKey = decryptSecret(data.api_key_encrypted);
   const apiSecret = decryptSecret(data.api_secret_encrypted);
   if (!data.business_id || !apiKey || !apiSecret) return { enabled: !!data.enabled, creds: null };
-  return { enabled: !!data.enabled, creds: { businessId: data.business_id, apiKey, apiSecret, bankCodes: data.bank_codes ?? ["20897"] } };
+  return { enabled: !!data.enabled, creds: { businessId: data.business_id, apiKey, apiSecret, bankCodes: data.bank_codes ?? ["20946"] } };
 }
 
 export type VirtualAccount = { accountNumber: string; accountName: string; bankName: string; bankCode: string | null; customerId: string | null };
-export type PaymentPointIdentityType = "bvn" | "nin";
-
-/** Keyed fingerprint: lets Smart Browsers enforce uniqueness without retaining the raw BVN/NIN. */
-export function fingerprintPaymentPointIdentity(identityType: PaymentPointIdentityType, rawIdentity: string): string {
-  const digits = rawIdentity.replace(/\\D/g, "");
-  if (!/^\\d{11}$/.test(digits)) throw new Error(`Enter a valid 11-digit ${identityType.toUpperCase()}.`);
-  const derivedKey = createHmac("sha256", key()).update("smartbrowsers/paymentpoint/identity-fingerprint/v1").digest();
-  return createHmac("sha256", derivedKey).update(`${identityType}:${digits}`).digest("hex");
-}
-
 
 function to11Digits(raw: string): string {
   const digits = (raw || "").replace(/\D/g, "");
@@ -69,38 +59,28 @@ function to11Digits(raw: string): string {
   return digits;
 }
 
-export async function createVirtualAccount(
-  creds: PaymentPointCreds,
-  customer: { email: string; name: string; phone: string },
-  identity: { idType: PaymentPointIdentityType; idNumber: string; amountNaira: number },
-): Promise<VirtualAccount> {
+export async function createVirtualAccount(creds: PaymentPointCreds, customer: { email: string; name: string; phone: string }): Promise<VirtualAccount> {
   const phoneNumber = to11Digits(customer.phone);
-  if (phoneNumber.length !== 11) throw new Error("PaymentPoint requires a valid 11-digit Nigerian phone number.");
-  const idNumber = identity.idNumber.replace(/\D/g, "");
-  if (!/^\d{11}$/.test(idNumber)) throw new Error(\`Enter a valid 11-digit \${identity.idType.toUpperCase()}.\`);
-  if (!Number.isSafeInteger(identity.amountNaira) || identity.amountNaira <= 0) {
-    throw new Error("Enter a valid whole-naira funding amount.");
+  if (phoneNumber.length !== 11) {
+    throw new Error("PaymentPoint requires a valid 11-digit Nigerian phone number.");
   }
+  const bankCode = creds.bankCodes && creds.bankCodes.length > 0 ? creds.bankCodes : ["20946"];
 
-  // PaymentPoint support confirmed OPay dynamic accounts as the currently available option.
-  // Dynamic account creation is amount-specific; PalmPay reserved accounts are not requested.
-  const bankCode = ["20897"];
+  // Static accounts are permanent and suitable for recurring wallet funding.
+  // Dynamic accounts require an amount and are not appropriate for customer wallets.
   const requestBody = {
     email: customer.email,
     name: customer.name,
     phoneNumber,
     bankCode,
     businessId: creds.businessId,
-    idType: identity.idType,
-    idNumber,
-    accountType: "dynamic",
-    amount: identity.amountNaira,
+    accountType: "static",
   };
 
   const res = await fetch("https://api.paymentpoint.co/api/v1/createVirtualAccount", {
     method: "POST",
     headers: {
-      Authorization: \`Bearer \${creds.apiSecret}\`,
+      Authorization: `Bearer ${creds.apiSecret}`,
       "Content-Type": "application/json",
       "api-key": creds.apiKey,
     },
@@ -111,12 +91,16 @@ export async function createVirtualAccount(
   let body: Record<string, unknown> | null = null;
   try {
     const parsed: unknown = rawResponse ? JSON.parse(rawResponse) : null;
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) body = parsed as Record<string, unknown>;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      body = parsed as Record<string, unknown>;
+    }
   } catch {
     const preview = rawResponse.replace(/\s+/g, " ").slice(0, 220);
-    throw new Error(\`PaymentPoint returned a non-JSON response (HTTP \${res.status}): \${preview || "empty response"}\`);
+    throw new Error(`PaymentPoint returned a non-JSON response (HTTP ${res.status}): ${preview || "empty response"}`);
   }
 
+  // PaymentPoint's documented response places account records in root.bankAccounts.
+  // Some account responses wrap the same array inside data, so support both forms.
   const dataValue = body?.["data"];
   const candidates: Record<string, unknown>[] = [];
   const addCandidate = (value: unknown) => {
@@ -127,40 +111,52 @@ export async function createVirtualAccount(
     if (!value || typeof value !== "object") return;
     const record = value as Record<string, unknown>;
     candidates.push(record);
-    for (const keyName of ["bankAccounts", "bank_accounts", "accounts"]) {
-      if (record[keyName] !== undefined) addCandidate(record[keyName]);
+    for (const key of ["bankAccounts", "bank_accounts", "accounts"]) {
+      if (record[key] !== undefined) addCandidate(record[key]);
     }
   };
   addCandidate(body);
   addCandidate(dataValue);
 
-  const first = candidates.find((candidate) => {
-    const number = candidate["accountNumber"] ?? candidate["account_number"] ?? candidate["accountNo"] ?? candidate["account_no"];
-    if (!number || String(number).trim().length < 9) return false;
-    const code = candidate["bankCode"] ?? candidate["bank_code"];
-    return !code || String(code) === "20897";
+  const requestedCodes = new Set(bankCode.map((code) => String(code)));
+  const accountCandidates = candidates.filter((candidate) => {
+    const hasNumber = candidate["accountNumber"] ?? candidate["account_number"] ??
+      candidate["accountNo"] ?? candidate["account_no"];
+    if (!hasNumber || String(hasNumber).trim().length < 9) return false;
+    const returnedCode = candidate["bankCode"] ?? candidate["bank_code"];
+    return !returnedCode || requestedCodes.has(String(returnedCode));
   });
-  const numberValue = first?.["accountNumber"] ?? first?.["account_number"] ?? first?.["accountNo"] ?? first?.["account_no"];
-  const accountNumber = numberValue === undefined ? undefined : String(numberValue).trim();
-  const status = typeof body?.["status"] === "string" ? body["status"].toLowerCase() : null;
-  const errors = body?.["errors"] === undefined ? "" : JSON.stringify(body["errors"]);
-  const message = typeof body?.["message"] === "string" ? body["message"] : "";
-  if (!res.ok || status === "fail" || status === "failed" || !accountNumber || (Array.isArray(body?.["errors"]) && (body?.["errors"] as unknown[]).length > 0)) {
+
+  const first = accountCandidates[0];
+  const accountNumberValue = first?.["accountNumber"] ?? first?.["account_number"] ??
+    first?.["accountNo"] ?? first?.["account_no"];
+  const accountNumber = accountNumberValue === undefined ? undefined : String(accountNumberValue).trim();
+
+  const responseStatus = typeof body?.["status"] === "string"
+    ? body["status"].toLowerCase()
+    : null;
+  if (!res.ok || responseStatus === "fail" || responseStatus === "failed" || !accountNumber) {
+    const message = typeof body?.["message"] === "string" ? body["message"] : "";
+    const errors = body?.["errors"] === undefined ? "" : JSON.stringify(body["errors"]);
     const detail = [message, errors].filter(Boolean).join(" | ").slice(0, 320);
-    throw new Error(\`PaymentPoint OPay dynamic account request failed (HTTP \${res.status}\${status ? \`, status: \${status}\` : ""})\${detail ? \`: \${detail}\` : ": no OPay account number returned"}\`);
+    throw new Error(`PaymentPoint account request failed (HTTP ${res.status}${responseStatus ? `, status: ${responseStatus}` : ""})${detail ? `: ${detail}` : ": no account number was returned in bankAccounts"}`);
   }
 
   const rawCustomer = body?.["customer"] ??
     (dataValue && typeof dataValue === "object" ? (dataValue as Record<string, unknown>)["customer"] : undefined);
-  const customerRecord = rawCustomer && typeof rawCustomer === "object" ? rawCustomer as Record<string, unknown> : undefined;
+  const customerRecord = rawCustomer && typeof rawCustomer === "object"
+    ? rawCustomer as Record<string, unknown>
+    : undefined;
+
   const accountName = first?.["accountName"] ?? first?.["account_name"];
   const bankName = first?.["bankName"] ?? first?.["bank_name"] ?? first?.["bank"];
   const returnedBankCode = first?.["bankCode"] ?? first?.["bank_code"];
+
   return {
     accountNumber,
     accountName: accountName ? String(accountName).trim() : customer.name,
-    bankName: bankName ? String(bankName).trim() : "OPay",
-    bankCode: returnedBankCode ? String(returnedBankCode) : "20897",
+    bankName: bankName ? String(bankName).trim() : "PalmPay",
+    bankCode: returnedBankCode ? String(returnedBankCode) : (bankCode[0] ?? "20946"),
     customerId: customerRecord?.["customer_id"] ? String(customerRecord["customer_id"]) : null,
   };
 }
