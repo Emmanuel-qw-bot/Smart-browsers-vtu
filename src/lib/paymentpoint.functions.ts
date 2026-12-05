@@ -223,7 +223,26 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
       .maybeSingle();
     if (userIdentityError) throw new Error("Could not check your saved identity.");
     if (userIdentity && userIdentity.identity_fingerprint !== fingerprint) {
-      throw new Error(`A different ${data.idType.toUpperCase()} is already linked to your account. Contact support if you need to correct it.`);
+      const { data: priorRequests, error: priorRequestsError } = await db.from("paymentpoint_dynamic_accounts")
+        .select("id, status")
+        .eq("identity_id", userIdentity.id);
+      if (priorRequestsError) throw new Error("Could not check the previous identity verification request.");
+      const hasNonFailedRequest = (priorRequests ?? []).some((row: { status: string }) => row.status !== "failed");
+      if (hasNonFailedRequest) {
+        throw new Error(`A different ${data.idType.toUpperCase()} is already linked to your account. Contact support if you need to correct it.`);
+      }
+      // Permit correcting a mistyped identifier only when every earlier provider attempt
+      // for this identity was definitively rejected. Unique DB constraints still prevent reuse.
+      const { error: replaceIdentityError } = await db.from("paymentpoint_customer_identities")
+        .update({
+          identity_fingerprint: fingerprint,
+          identity_consent_at: new Date().toISOString(),
+          privacy_notice_version: "paymentpoint-opay-kyc-v1",
+        })
+        .eq("id", userIdentity.id);
+      if (replaceIdentityError) {
+        throw new Error("This identifier cannot be linked. It may already belong to another Smart Browsers account.");
+      }
     }
 
     let identityId = userIdentity?.id as string | undefined;
