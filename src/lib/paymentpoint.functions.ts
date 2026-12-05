@@ -46,63 +46,31 @@ export const savePaymentPointSettings = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Verifies the provider request and persists the administrator's own account before marking connected. */
+/** Checks that encrypted credentials can be loaded; it does not create a test customer/account. */
 export const testPaymentPointConnection = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertAdmin(context);
-    const { adminDb, loadCreds, createVirtualAccount } = await import("./paymentpoint.server");
+    const { adminDb, loadCreds } = await import("./paymentpoint.server");
     const db = await adminDb();
     const now = new Date().toISOString();
     try {
       const { creds } = await loadCreds();
-      if (!creds) throw new Error("PaymentPoint credentials are missing or could not be decrypted. Check the API key, secret, business ID, and server encryption key.");
-
-      const { data: existing, error: existingError } = await db.from("customer_virtual_accounts")
-        .select("account_number, account_name, bank_name").eq("user_id", context.userId).maybeSingle();
-      if (existingError) throw new Error(`Could not check the administrator's saved account: ${existingError.message}`);
-
-      // Do not create a second provider account when the admin already has one saved.
-      if (existing?.account_number) {
-        const { error: statusError } = await db.from("payment_gateway_settings")
-          .update({ connection_status: "connected", last_checked_at: now, last_error: null }).eq("id", true);
-        if (statusError) throw new Error(`Account exists, but connection status could not be saved: ${statusError.message}`);
-        return { connected: true, accountNumber: existing.account_number };
-      }
-
-      const { data: p, error: profileError } = await db.from("profiles")
-        .select("full_name, email, phone").eq("id", context.userId).single();
-      if (profileError || !p) throw new Error(`Could not load administrator profile: ${profileError?.message ?? "profile not found"}`);
-      if (!p.email || !p.phone || !p.full_name) {
-        throw new Error("Complete your profile name, email, and phone number before connecting PaymentPoint.");
-      }
-
-      const va = await createVirtualAccount(creds, { email: p.email, name: p.full_name, phone: p.phone });
-      const { error: insertError } = await db.from("customer_virtual_accounts").insert({
-        user_id: context.userId,
-        account_number: va.accountNumber,
-        account_name: va.accountName,
-        bank_name: va.bankName,
-        bank_code: va.bankCode,
-        provider_customer_id: va.customerId,
-      });
-      if (insertError) {
-        const { data: saved } = await db.from("customer_virtual_accounts")
-          .select("account_number").eq("user_id", context.userId).maybeSingle();
-        if (!saved?.account_number) {
-          throw new Error(`PaymentPoint returned account ${va.accountNumber}, but Smart Browsers could not save it: ${insertError.message}. Do not repeat the provider request until this account is reconciled.`);
-        }
-      }
-
-      const { error: statusError } = await db.from("payment_gateway_settings")
-        .update({ connection_status: "connected", last_checked_at: now, last_error: null }).eq("id", true);
-      if (statusError) throw new Error(`Account ${va.accountNumber} was saved, but connection status could not be updated: ${statusError.message}`);
-      return { connected: true, accountNumber: va.accountNumber };
+      if (!creds) throw new Error("PaymentPoint credentials are missing or could not be decrypted. Check the Business ID, API key, Secret Key and server encryption key.");
+      const { error } = await db.from("payment_gateway_settings")
+        .update({ connection_status: "credentials_ready", last_checked_at: now, last_error: null })
+        .eq("id", true);
+      if (error) throw new Error(`Credentials loaded, but the status could not be saved: ${error.message}`);
+      return {
+        connected: true,
+        message: "PaymentPoint credentials are ready. The first customer OPay account request will verify live account creation.",
+      };
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "PaymentPoint connection failed.";
+      const message = e instanceof Error ? e.message : "PaymentPoint credential check failed.";
       await db.from("payment_gateway_settings")
-        .update({ connection_status: "error", last_checked_at: now, last_error: msg.slice(0, 500) }).eq("id", true);
-      throw new Error(msg);
+        .update({ connection_status: "error", last_checked_at: now, last_error: message.slice(0, 500) })
+        .eq("id", true);
+      throw new Error(message);
     }
   });
 
@@ -111,83 +79,212 @@ export const getMyFundingAccount = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { adminDb, loadCreds } = await import("./paymentpoint.server");
     const db = await adminDb();
-    const [{ enabled, creds }, { data: settings }, { data: va, error: accountError }] = await Promise.all([
+    const [{ enabled, creds }, { data: dynamicAccount, error: dynamicError }] = await Promise.all([
       loadCreds(),
-      db.from("payment_gateway_settings").select("connection_status").eq("id", true).maybeSingle(),
-      db.from("customer_virtual_accounts")
-        .select("account_number, account_name, bank_name")
+      db.from("paymentpoint_dynamic_accounts")
+        .select("id, account_number, account_name, bank_name, bank_code, amount_kobo, provider_account_id, status, created_at")
         .eq("user_id", context.userId)
+        .in("status", ["creating", "issued", "paid", "review_required"])
+        .order("created_at", { ascending: false })
+        .limit(1)
         .maybeSingle(),
     ]);
-    if (accountError) throw new Error("Could not load your saved bank account.");
-    // A successful admin connection test permits account provisioning. The separate
-    // enabled flag controls whether incoming transfers are credited automatically.
-    const live = !!creds && settings?.connection_status === "connected";
+    if (dynamicError) throw new Error("Could not load your OPay funding account.");
+    let account = dynamicAccount ? {
+      id: dynamicAccount.id as string,
+      accountNumber: dynamicAccount.account_number as string | null,
+      accountName: dynamicAccount.account_name as string | null,
+      bankName: dynamicAccount.bank_name as string,
+      bankCode: dynamicAccount.bank_code as string,
+      amountKobo: Number(dynamicAccount.amount_kobo),
+      providerAccountId: dynamicAccount.provider_account_id as string | null,
+      status: dynamicAccount.status as string,
+      createdAt: dynamicAccount.created_at as string,
+      accountType: "dynamic" as const,
+    } : null;
+
+    // Preserve read access to any legacy permanent account created before this OPay flow.
+    if (!account) {
+      const { data: legacy, error: legacyError } = await db.from("customer_virtual_accounts")
+        .select("account_number, account_name, bank_name, bank_code, created_at")
+        .eq("user_id", context.userId).maybeSingle();
+      if (legacyError) throw new Error("Could not load your saved virtual account.");
+      if (legacy) account = {
+        id: "legacy",
+        accountNumber: legacy.account_number as string,
+        accountName: legacy.account_name as string,
+        bankName: legacy.bank_name as string,
+        bankCode: String(legacy.bank_code ?? ""),
+        amountKobo: 0,
+        providerAccountId: null,
+        status: "issued",
+        createdAt: legacy.created_at as string,
+        accountType: "static" as const,
+      };
+    }
+
     return {
-      live,
+      live: !!creds,
       enabled,
       hasCredentials: !!creds,
-      account: va ? {
-        accountNumber: va.account_number as string,
-        accountName: va.account_name as string,
-        bankName: va.bank_name as string,
-      } : null,
+      account,
     };
   });
 
 export const createMyFundingAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { adminDb, loadCreds, createVirtualAccount } = await import("./paymentpoint.server");
+  .inputValidator((input) => z.object({
+    idType: z.enum(["bvn", "nin"]),
+    idNumber: z.string().regex(/^\\d{11}$/, "Enter a valid 11-digit BVN or NIN."),
+    amountNaira: z.number().int().positive().max(10_000_000),
+  }).parse(input))
+  .handler(async ({ context, data }) => {
+    const {
+      adminDb, loadCreds, createVirtualAccount, fingerprintPaymentPointIdentity,
+    } = await import("./paymentpoint.server");
     const db = await adminDb();
+    const { creds } = await loadCreds();
+    if (!creds) throw new Error("PaymentPoint credentials are not ready. Please contact Smart Browsers support.");
 
-    const { data: existing, error: existingError } = await db.from("customer_virtual_accounts")
-      .select("account_number").eq("user_id", context.userId).maybeSingle();
-    if (existingError) throw new Error(`Could not check for an existing account: ${existingError.message}`);
-    if (existing?.account_number) return { ok: true };
-
-    const [{ enabled, creds }, { data: settings, error: settingsError }] = await Promise.all([
-      loadCreds(),
-      db.from("payment_gateway_settings").select("connection_status").eq("id", true).maybeSingle(),
-    ]);
-    if (settingsError) throw new Error(`Could not read PaymentPoint connection status: ${settingsError.message}`);
-    if (!creds) throw new Error("PaymentPoint credentials are missing or could not be decrypted. Check the encryption key and saved API credentials.");
-    if (settings?.connection_status !== "connected") {
-      throw new Error(`PaymentPoint connection status is "${settings?.connection_status ?? "missing"}". Run Connect / Test in the admin dashboard first.`);
+    const { data: profile, error: profileError } = await db.from("profiles")
+      .select("full_name, email, phone, email_verified")
+      .eq("id", context.userId).single();
+    if (profileError || !profile) {
+      throw new Error(`Could not load your customer profile: ${profileError?.message ?? "profile not found"}`);
+    }
+    if (!profile.email_verified) throw new Error("Verify your email before generating a funding account.");
+    if (!profile.email || !profile.phone || !profile.full_name) {
+      throw new Error("Your profile needs a name, email and phone number before generating a funding account.");
     }
 
-    const { data: p, error: profileError } = await db.from("profiles")
-      .select("full_name, email, phone, email_verified").eq("id", context.userId).single();
-    if (profileError || !p) throw new Error(`Could not load your customer profile: ${profileError?.message ?? "profile not found"}`);
-    if (!p.email_verified) throw new Error("Verify your email before getting a funding account.");
-    if (!p.email || !p.phone || !p.full_name) {
-      throw new Error("Your profile is missing a name, email, or phone number. Complete your profile before creating a virtual account.");
+    // Only one unpaid/in-progress OPay dynamic account is allowed per customer.
+    const { data: openAccount, error: openError } = await db.from("paymentpoint_dynamic_accounts")
+      .select("id, status")
+      .eq("user_id", context.userId)
+      .in("status", ["creating", "issued", "review_required"])
+      .maybeSingle();
+    if (openError) throw new Error("Could not check your existing OPay funding request.");
+    if (openAccount) {
+      if (openAccount.status === "issued") {
+        throw new Error("You already have an unpaid OPay account. Transfer the exact amount shown before requesting another.");
+      }
+      if (openAccount.status === "review_required") {
+        throw new Error("Your previous OPay request needs reconciliation. Contact Smart Browsers support before creating another account.");
+      }
+      throw new Error("Your previous OPay request is still processing. Refresh your Wallet page shortly.");
     }
 
-    let va;
+    const fingerprint = fingerprintPaymentPointIdentity(data.idType, data.idNumber);
+    const { data: matchingIdentity, error: identityLookupError } = await db.from("paymentpoint_customer_identities")
+      .select("id, user_id")
+      .eq("identity_type", data.idType)
+      .eq("identity_fingerprint", fingerprint)
+      .maybeSingle();
+    if (identityLookupError) throw new Error("Could not check whether this identity has already been used.");
+    if (matchingIdentity && matchingIdentity.user_id !== context.userId) {
+      throw new Error(`This ${data.idType.toUpperCase()} is already linked to another Smart Browsers account.`);
+    }
+
+    const { data: userIdentity, error: userIdentityError } = await db.from("paymentpoint_customer_identities")
+      .select("id, identity_fingerprint")
+      .eq("user_id", context.userId)
+      .eq("identity_type", data.idType)
+      .maybeSingle();
+    if (userIdentityError) throw new Error("Could not check your saved identity.");
+    if (userIdentity && userIdentity.identity_fingerprint !== fingerprint) {
+      throw new Error(`A different ${data.idType.toUpperCase()} is already linked to your account. Contact support if you need to correct it.`);
+    }
+
+    let identityId = userIdentity?.id as string | undefined;
+    if (!identityId) {
+      const { data: insertedIdentity, error: insertIdentityError } = await db.from("paymentpoint_customer_identities")
+        .insert({
+          user_id: context.userId,
+          identity_type: data.idType,
+          identity_fingerprint: fingerprint,
+        })
+        .select("id").single();
+      if (insertIdentityError || !insertedIdentity) {
+        const { data: conflict } = await db.from("paymentpoint_customer_identities")
+          .select("id, user_id")
+          .eq("identity_type", data.idType)
+          .eq("identity_fingerprint", fingerprint)
+          .maybeSingle();
+        if (conflict?.user_id !== context.userId) {
+          throw new Error(`This ${data.idType.toUpperCase()} is already linked to another Smart Browsers account.`);
+        }
+        identityId = conflict.id as string;
+      } else {
+        identityId = insertedIdentity.id as string;
+      }
+    }
+
+    const { data: accountRequest, error: requestError } = await db.from("paymentpoint_dynamic_accounts")
+      .insert({
+        user_id: context.userId,
+        identity_id: identityId,
+        amount_kobo: data.amountNaira * 100,
+        status: "creating",
+      })
+      .select("id").single();
+    if (requestError || !accountRequest) {
+      const { data: active } = await db.from("paymentpoint_dynamic_accounts")
+        .select("id, status")
+        .eq("user_id", context.userId)
+        .in("status", ["creating", "issued", "review_required"])
+        .maybeSingle();
+      if (active) throw new Error("A funding request is already open. Refresh your Wallet page to view it.");
+      throw new Error(`Could not reserve your OPay funding request: ${requestError?.message ?? "database error"}`);
+    }
+
+    let virtualAccount;
     try {
-      va = await createVirtualAccount(creds, { email: p.email, name: p.full_name, phone: p.phone });
+      virtualAccount = await createVirtualAccount(
+        creds,
+        { email: profile.email, name: profile.full_name, phone: profile.phone },
+        { idType: data.idType, idNumber: data.idNumber, amountNaira: data.amountNaira },
+      );
     } catch (e) {
-      const message = e instanceof Error ? e.message : String(e);
-      console.error("PaymentPoint provider account creation failed:", message);
-      throw new Error(`PaymentPoint account creation failed: ${message.slice(0, 240)}`);
+      const message = e instanceof Error ? e.message : "PaymentPoint could not complete the account request.";
+      const definitiveProviderRejection = message.startsWith("PaymentPoint OPay dynamic-account request failed");
+      await db.from("paymentpoint_dynamic_accounts")
+        .update({
+          status: definitiveProviderRejection ? "failed" : "review_required",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", accountRequest.id)
+        .eq("status", "creating");
+      throw new Error(`PaymentPoint account creation failed: ${message.slice(0, 320)}`);
     }
 
-    const { error: insertError } = await db.from("customer_virtual_accounts").insert({
-      user_id: context.userId,
-      account_number: va.accountNumber,
-      account_name: va.accountName,
-      bank_name: va.bankName,
-      bank_code: va.bankCode,
-      provider_customer_id: va.customerId,
-    });
-    if (insertError) {
-      // If a concurrent request already saved the account, return success.
-      const { data: saved } = await db.from("customer_virtual_accounts")
-        .select("account_number").eq("user_id", context.userId).maybeSingle();
-      if (saved?.account_number) return { ok: true };
-      console.error("PaymentPoint account was created but database save failed:", insertError.message);
-      throw new Error(`PaymentPoint created account ${va.accountNumber}, but Smart Browsers could not save it: ${insertError.message}. Contact support before retrying to avoid creating a duplicate account.`);
+    const { data: saved, error: saveError } = await db.from("paymentpoint_dynamic_accounts")
+      .update({
+        account_number: virtualAccount.accountNumber,
+        account_name: virtualAccount.accountName,
+        bank_name: virtualAccount.bankName,
+        bank_code: virtualAccount.bankCode,
+        provider_customer_id: virtualAccount.customerId,
+        provider_account_id: virtualAccount.providerAccountId,
+        status: "issued",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", accountRequest.id)
+      .eq("status", "creating")
+      .select("id").maybeSingle();
+    if (saveError || !saved) {
+      await db.from("paymentpoint_dynamic_accounts")
+        .update({ status: "review_required", updated_at: new Date().toISOString() })
+        .eq("id", accountRequest.id);
+      throw new Error("PaymentPoint returned an OPay account, but Smart Browsers could not confirm that it was saved. Contact support before requesting another account.");
     }
-    return { ok: true };
+
+    await db.from("payment_gateway_settings")
+      .update({
+        connection_status: "connected",
+        last_checked_at: new Date().toISOString(),
+        last_error: null,
+      })
+      .eq("id", true);
+
+    return { ok: true, amountNaira: virtualAccount.amountNaira };
   });
