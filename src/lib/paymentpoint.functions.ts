@@ -166,7 +166,8 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({
     idType: z.enum(["bvn", "nin"]),
     idNumber: z.string().regex(/^\d{11}$/, "Enter a valid 11-digit BVN or NIN."),
-    amountNaira: z.number().int().positive().max(10_000_000),\n    identityConsent: z.literal(true),
+    amountNaira: z.number().int().positive().max(10_000_000),
+    identityConsent: z.literal(true),
   }).parse(input))
   .handler(async ({ context, data }) => {
     const {
