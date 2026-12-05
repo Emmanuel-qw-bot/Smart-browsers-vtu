@@ -13,6 +13,13 @@ type DataProduct = {
 };
 type RecentRecipient = { phone: string; networkName: string | null; service: string };
 
+function normalizeRecipientPhone(value: string): string {
+  const digits = value.replace(/\D/g, "");
+  if (digits.startsWith("234") && digits.length === 13) return "0" + digits.slice(3);
+  if (digits.length === 10) return "0" + digits;
+  return digits;
+}
+
 const NETWORKS = [
   { name: "MTN", mark: "MTN", active: "border-yellow-400 bg-yellow-50 text-yellow-950", card: "border-yellow-300 bg-gradient-to-br from-yellow-300 via-amber-300 to-yellow-200", button: "bg-yellow-400 text-yellow-950 hover:bg-yellow-300" },
   { name: "Airtel", mark: "A", active: "border-red-400 bg-red-50 text-red-800", card: "border-red-200 bg-gradient-to-br from-red-500 via-rose-500 to-red-400 text-white", button: "bg-red-600 text-white hover:bg-red-500" },
@@ -64,9 +71,9 @@ export function CustomerDataPlans() {
   }
 
   function handlePurchase() {
-    const cleanPhone = recipientPhone.replace(/\\D/g, "");
+    const cleanPhone = normalizeRecipientPhone(recipientPhone);
     if (!selected) { toast.error("Select a data plan first."); return; }
-    if (!/^0\\d{10}$/.test(cleanPhone)) { toast.error("Enter a valid Nigerian phone number (e.g. 08012345678)."); return; }
+    if (!/^0[789][01]\d{8}$/.test(cleanPhone)) { toast.error("Enter a valid Nigerian phone number (e.g. 08012345678 or +2348012345678)."); return; }
     setRecipientPhone(cleanPhone);
     setRequestId(crypto.randomUUID());
     setConfirmationOpen(true);
