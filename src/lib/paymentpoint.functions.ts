@@ -79,18 +79,18 @@ export const getMyFundingAccount = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { adminDb, loadCreds } = await import("./paymentpoint.server");
     const db = await adminDb();
-    const [{ enabled, creds }, { data: va, error: accountError }] = await Promise.all([
+    const [{ enabled, creds }, { data: settings }, { data: va, error: accountError }] = await Promise.all([
       loadCreds(),
+      db.from("payment_gateway_settings").select("connection_status").eq("id", true).maybeSingle(),
       db.from("customer_virtual_accounts")
         .select("account_number, account_name, bank_name")
         .eq("user_id", context.userId)
         .maybeSingle(),
     ]);
     if (accountError) throw new Error("Could not load your saved bank account.");
-    // The saved connection_status is only an admin-facing diagnostic. It can become
-    // stale after credentials are saved; valid decrypted credentials + enabled flag
-    // are the actual requirements for provisioning a customer's account.
-    const live = enabled && !!creds;
+    // A successful admin connection test permits account provisioning. The separate
+    // enabled flag controls whether incoming transfers are credited automatically.
+    const live = !!creds && settings?.connection_status === "connected";
     return {
       live,
       enabled,
@@ -108,8 +108,12 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const { adminDb, loadCreds, createVirtualAccount } = await import("./paymentpoint.server");
     const db = await adminDb();
-    const { enabled, creds } = await loadCreds();
-    if (!enabled || !creds) throw new Error("Automatic wallet funding is not live yet.");
+    const { creds } = await loadCreds();
+    const { data: settings } = await db.from("payment_gateway_settings")
+      .select("connection_status").eq("id", true).maybeSingle();
+    if (!creds || settings?.connection_status !== "connected") {
+      throw new Error("PaymentPoint must pass Connect / Test before customer accounts can be created.");
+    }
     const existing = await db.from("customer_virtual_accounts").select("account_number").eq("user_id", context.userId).maybeSingle();
     if (existing.data) return { ok: true };
     const { data: p } = await db.from("profiles").select("full_name, email, phone, email_verified").eq("id", context.userId).single();
