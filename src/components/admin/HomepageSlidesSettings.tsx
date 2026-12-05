@@ -55,7 +55,8 @@ export function HomepageSlidesSettings() {
     <section className="mt-6 rounded-2xl border bg-card p-4 sm:p-6">
       <h2 className="font-display text-lg font-semibold">Homepage pictures</h2>
       <p className="mb-4 text-sm text-muted-foreground">The default Smart Browsers picture always appears first. You can add up to {MAX_HOMEPAGE_SLIDES} more pictures; they appear after the default and rotate every 2 seconds.</p>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="relative overflow-hidden rounded-xl border-2 border-primary"><img src={FALLBACK_SLIDE_URL} alt="Default homepage picture — always first" className="aspect-square w-full object-cover" /><span className="absolute inset-x-0 bottom-0 bg-primary px-2 py-1 text-center text-xs font-bold text-primary-foreground">Default · Always first</span></div>
         {slides.map((s, i) => (
           <div key={s.id} className="relative overflow-hidden rounded-xl border">
             <img src={s.url} alt={`Homepage picture ${i + 1}`} className="aspect-square w-full object-cover" />
