@@ -106,16 +106,16 @@ export function CustomerProducts({ service }: { service: "data" | "airtime" }) {
     <div className="space-y-5">
       {!purchasesAvailable && <div role="status" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm"><p className="font-semibold">Purchases are not available yet</p><p className="mt-1 text-muted-foreground">We are completing provider verification. You can view available plans, but no order will be submitted or wallet charged.</p></div>}
       {service === "airtime" ? (
-        <form onSubmit={handleBuy} className="space-y-4 rounded-3xl border bg-card p-4 shadow-soft sm:p-5">
-          <div className="grid grid-cols-4 gap-2 sm:gap-4">
-            {NETWORKS.map((net) => <button key={net.id} type="button" onClick={() => { setNetworkId(net.id); setNetworkName(net.name); }} aria-pressed={networkId === net.id} className={`flex flex-col items-center gap-2 rounded-2xl border-2 p-2 transition ${networkId === net.id ? net.active + " shadow-sm" : "border-transparent bg-muted/50 text-muted-foreground opacity-75 hover:opacity-100"}`}>
-              <span className={`grid size-14 place-items-center rounded-full border-4 bg-white text-sm font-black shadow-sm ${networkId === net.id ? net.active : "border-border"}`}>{net.mark}</span><span className="text-xs font-semibold sm:text-sm">{net.name}</span>
+        <form onSubmit={handleBuy} className="space-y-3 rounded-3xl border bg-card p-3 shadow-soft sm:p-4">
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
+            {NETWORKS.map((net) => <button key={net.id} type="button" onClick={() => { setNetworkId(net.id); setNetworkName(net.name); }} aria-pressed={networkId === net.id} className={`flex flex-col items-center gap-1 rounded-xl border-2 p-1.5 transition ${networkId === net.id ? net.active + " shadow-sm" : "border-transparent bg-muted/50 text-muted-foreground opacity-75 hover:opacity-100"}`}>
+              <span className={`grid size-9 place-items-center rounded-full border-[3px] bg-white text-sm font-black shadow-sm ${networkId === net.id ? net.active : "border-border"}`}>{net.mark}</span><span className="text-xs font-semibold sm:text-sm">{net.name}</span>
             </button>)}
           </div>
           <div>
             <label htmlFor="airtime-recipient-phone" className="sr-only">Recipient phone number</label>
-            <div className="flex items-center gap-3 rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-4 py-3 focus-within:border-sky-400">
-              <span className="text-2xl text-sky-700">▯</span><input id="airtime-recipient-phone" type="tel" required inputMode="tel" autoComplete="tel" placeholder="Input phone number" value={phone} onChange={(e) => setPhone(e.target.value)} className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:text-muted-foreground sm:text-lg" />
+            <div className="flex items-center gap-3 rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-3 py-2.5 focus-within:border-sky-400">
+              <span className="text-2xl text-sky-700">▯</span><input id="airtime-recipient-phone" type="tel" required inputMode="tel" autoComplete="tel" placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:text-muted-foreground sm:text-lg" />
             </div>
           </div>
           {visibleRecents.length > 0 && <div className="space-y-2"><p className="text-sm font-semibold text-muted-foreground">◷ Recent numbers</p><div className="flex gap-2 overflow-x-auto pb-2">{visibleRecents.map((r, i) => <button key={r.phone + i} type="button" onClick={() => setPhone(r.phone)} className="flex shrink-0 items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2.5 text-sm font-semibold"><span className={`grid size-8 place-items-center rounded-full bg-white text-[10px] font-black ${activeNetwork.active}`}>{activeNetwork.mark}</span>{r.phone}</button>)}</div></div>}
@@ -123,8 +123,8 @@ export function CustomerProducts({ service }: { service: "data" | "airtime" }) {
           <button type="submit" disabled={submitting} className={`h-12 w-full rounded-xl px-4 text-sm font-bold shadow transition disabled:opacity-50 ${activeNetwork.button}`}>{submitting ? "Processing..." : `Pay ₦${parseInt(amount || "0", 10).toLocaleString("en-NG")} Airtime`}</button>
         </form>
       ) : (
-        <div className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">{products.map((product) => <button key={product.id} type="button" onClick={() => setSelectedDataPlan(product)} className={`rounded-2xl border p-4 text-left ${selectedDataPlan?.id === product.id ? "border-primary ring-2 ring-primary/20" : "bg-card"}`}><p className="font-bold">{product.plan_name}</p><p className="text-sm text-muted-foreground">{product.network_name} · {product.validity}</p><p className="mt-2 font-bold">{formatPrice(product.selling_price_kobo)}</p></button>)}</div>
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3">{products.map((product) => <button key={product.id} type="button" onClick={() => setSelectedDataPlan(product)} className={`rounded-xl border p-2.5 text-left ${selectedDataPlan?.id === product.id ? "border-primary ring-2 ring-primary/20" : "bg-card"}`}><p className="break-words text-sm font-bold sm:text-base">{product.plan_name}</p><p className="text-sm text-muted-foreground">{product.network_name} · {product.validity}</p><p className="mt-1 text-sm font-bold">{formatPrice(product.selling_price_kobo)}</p></button>)}</div>
           <label className="block text-sm font-semibold">Recipient phone number<input value={dataRecipient} onChange={(e) => setDataRecipient(e.target.value)} placeholder="08012345678" className="mt-2 w-full rounded-xl border bg-background px-3 py-3" /></label>
           <button type="button" onClick={handleDataBuy} disabled={!selectedDataPlan || submitting} className="w-full rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground">Buy data</button>
         </div>
