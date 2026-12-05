@@ -108,23 +108,54 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const { adminDb, loadCreds, createVirtualAccount } = await import("./paymentpoint.server");
     const db = await adminDb();
-    const { creds } = await loadCreds();
-    const { data: settings } = await db.from("payment_gateway_settings")
-      .select("connection_status").eq("id", true).maybeSingle();
-    if (!creds || settings?.connection_status !== "connected") {
-      throw new Error("PaymentPoint must pass Connect / Test before customer accounts can be created.");
+
+    const { data: existing, error: existingError } = await db.from("customer_virtual_accounts")
+      .select("account_number").eq("user_id", context.userId).maybeSingle();
+    if (existingError) throw new Error(`Could not check for an existing account: ${existingError.message}`);
+    if (existing?.account_number) return { ok: true };
+
+    const [{ enabled, creds }, { data: settings, error: settingsError }] = await Promise.all([
+      loadCreds(),
+      db.from("payment_gateway_settings").select("connection_status").eq("id", true).maybeSingle(),
+    ]);
+    if (settingsError) throw new Error(`Could not read PaymentPoint connection status: ${settingsError.message}`);
+    if (!creds) throw new Error("PaymentPoint credentials are missing or could not be decrypted. Check the encryption key and saved API credentials.");
+    if (settings?.connection_status !== "connected") {
+      throw new Error(`PaymentPoint connection status is "${settings?.connection_status ?? "missing"}". Run Connect / Test in the admin dashboard first.`);
     }
-    const existing = await db.from("customer_virtual_accounts").select("account_number").eq("user_id", context.userId).maybeSingle();
-    if (existing.data) return { ok: true };
-    const { data: p } = await db.from("profiles").select("full_name, email, phone, email_verified").eq("id", context.userId).single();
-    if (!p?.email_verified) throw new Error("Verify your email before getting a funding account.");
+
+    const { data: p, error: profileError } = await db.from("profiles")
+      .select("full_name, email, phone, email_verified").eq("id", context.userId).single();
+    if (profileError || !p) throw new Error(`Could not load your customer profile: ${profileError?.message ?? "profile not found"}`);
+    if (!p.email_verified) throw new Error("Verify your email before getting a funding account.");
+    if (!p.email || !p.phone || !p.full_name) {
+      throw new Error("Your profile is missing a name, email, or phone number. Complete your profile before creating a virtual account.");
+    }
+
+    let va;
     try {
-      const va = await createVirtualAccount(creds, { email: p.email, name: p.full_name, phone: p.phone });
-      const { error } = await db.from("customer_virtual_accounts").insert({ user_id: context.userId, account_number: va.accountNumber, account_name: va.accountName, bank_name: va.bankName, bank_code: va.bankCode, provider_customer_id: va.customerId });
-      if (error && error.code !== "23505") throw new Error("Could not save your funding account.");
-      return { ok: true };
+      va = await createVirtualAccount(creds, { email: p.email, name: p.full_name, phone: p.phone });
     } catch (e) {
-      console.error("PaymentPoint account creation failed", e instanceof Error ? e.message : e);
-      throw new Error("Could not create your funding account right now. Please try again later.");
+      const message = e instanceof Error ? e.message : String(e);
+      console.error("PaymentPoint provider account creation failed:", message);
+      throw new Error(`PaymentPoint account creation failed: ${message.slice(0, 240)}`);
     }
+
+    const { error: insertError } = await db.from("customer_virtual_accounts").insert({
+      user_id: context.userId,
+      account_number: va.accountNumber,
+      account_name: va.accountName,
+      bank_name: va.bankName,
+      bank_code: va.bankCode,
+      provider_customer_id: va.customerId,
+    });
+    if (insertError) {
+      // If a concurrent request already saved the account, return success.
+      const { data: saved } = await db.from("customer_virtual_accounts")
+        .select("account_number").eq("user_id", context.userId).maybeSingle();
+      if (saved?.account_number) return { ok: true };
+      console.error("PaymentPoint account was created but database save failed:", insertError.message);
+      throw new Error(`PaymentPoint created account ${va.accountNumber}, but Smart Browsers could not save it: ${insertError.message}. Contact support before retrying to avoid creating a duplicate account.`);
+    }
+    return { ok: true };
   });
