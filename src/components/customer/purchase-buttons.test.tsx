@@ -58,7 +58,7 @@ describe("purchase button duplicate-click protection", () => {
     mount(<CustomerProducts service="airtime" />);
     const pay = await screen.findByRole("button", { name: "Pay ₦100 Airtime" });
     await waitFor(() => expect(pay).toBeEnabled());
-    fireEvent.change(screen.getByPlaceholderText("Input phone number"), { target: { value: "08012345678" } });
+    fireEvent.change(screen.getByPlaceholderText("Phone number"), { target: { value: "08012345678" } });
     fireEvent.click(pay);
     const confirm = within(screen.getByRole("dialog")).getByRole("button", { name: "Confirm & Pay" });
     fireEvent.click(confirm);
