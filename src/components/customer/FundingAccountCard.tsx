@@ -155,7 +155,7 @@ export function FundingAccountCard() {
             />
           </label>
           <div className="rounded-xl bg-muted p-3 text-xs leading-relaxed text-muted-foreground">
-            PaymentPoint receives your BVN/NIN to verify your identity and create the OPay account. Smart Browsers does not save the raw number; it stores a keyed fingerprint to prevent the same identifier being linked to another account. Use only your own identity. BVN enrolment is for people aged 18 and above; customers under 18 should use their own NIN. PaymentPoint processes the identifier under its own privacy and retention terms.
+            PaymentPoint receives your BVN/NIN to verify your identity and create the OPay account. Smart Browsers does not save the raw number; it stores a keyed fingerprint to prevent the same identifier being linked to another account. Use only your own identity. Under current CBN rules, BVN enrolment is for adults aged 18 and above. Customers under 18 must follow PaymentPoint's and the account provider's approved minor/guardian onboarding requirements; a NIN alone does not guarantee eligibility. PaymentPoint processes the identifier under its own privacy and retention terms.
           </div>
           <label className="flex items-start gap-2 rounded-xl border p-3 text-xs leading-relaxed">
             <input type="checkbox" checked={identityConsent} onChange={(e) => setIdentityConsent(e.target.checked)} className="mt-0.5" />
