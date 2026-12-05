@@ -46,7 +46,7 @@ export async function loadCreds(): Promise<{ enabled: boolean; creds: PaymentPoi
   const apiKey = decryptSecret(data.api_key_encrypted);
   const apiSecret = decryptSecret(data.api_secret_encrypted);
   if (!data.business_id || !apiKey || !apiSecret) return { enabled: !!data.enabled, creds: null };
-  return { enabled: !!data.enabled, creds: { businessId: data.business_id, apiKey, apiSecret, bankCodes: data.bank_codes ?? ["20946"] } };
+  return { enabled: !!data.enabled, creds: { businessId: data.business_id, apiKey, apiSecret, bankCodes: data.bank_codes ?? ["20897"] } };
 }
 
 export type VirtualAccount = { accountNumber: string; accountName: string; bankName: string; bankCode: string | null; customerId: string | null };
