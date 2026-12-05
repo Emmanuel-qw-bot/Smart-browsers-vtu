@@ -14,6 +14,13 @@ type Product = {
   max_amount_kobo: number | null;
 };
 type RecentRecipient = { phone: string; networkName: string | null; service: string };
+function normalizeRecipientPhone(value: string): string {
+  const digits = value.replace(/\D/g, "");
+  if (digits.startsWith("234") && digits.length === 13) return "0" + digits.slice(3);
+  if (digits.length === 10) return "0" + digits;
+  return digits;
+}
+
 const NETWORKS = [
   { id: 1, name: "MTN", mark: "MTN", active: "border-yellow-400 bg-yellow-50 text-yellow-950", button: "bg-yellow-400 text-yellow-950 hover:bg-yellow-300" },
   { id: 3, name: "Airtel", mark: "A", active: "border-red-400 bg-red-50 text-red-800", button: "bg-red-600 text-white hover:bg-red-500" },
@@ -88,7 +95,9 @@ export function CustomerProducts({ service }: { service: "data" | "airtime" }) {
 
   function handleDataBuy() {
     if (!selectedDataPlan) { toast.error("Select a data plan first."); return; }
-    if (!/^0\\d{10}$/.test(dataRecipient.replace(/\\D/g, ""))) { toast.error("Enter a valid Nigerian phone number."); return; }
+    const normalizedPhone = normalizeRecipientPhone(dataRecipient);
+    if (!/^0[789][01]\d{8}$/.test(normalizedPhone)) { toast.error("Enter a valid Nigerian phone number (e.g. 08012345678 or +2348012345678)."); return; }
+    setDataRecipient(normalizedPhone);
     setRequestId(crypto.randomUUID());
     setConfirmation("data");
   }
@@ -97,7 +106,9 @@ export function CustomerProducts({ service }: { service: "data" | "airtime" }) {
     e.preventDefault();
     const numAmount = parseInt(amount, 10);
     if (!numAmount || numAmount < 50 || numAmount > 10000) { toast.error("Enter an amount between ₦50 and ₦10,000."); return; }
-    if (!/^0\\d{10}$/.test(phone.replace(/\\D/g, ""))) { toast.error("Enter a valid Nigerian phone number (e.g. 08012345678)."); return; }
+    const normalizedPhone = normalizeRecipientPhone(phone);
+    if (!/^0[789][01]\d{8}$/.test(normalizedPhone)) { toast.error("Enter a valid Nigerian phone number (e.g. 08012345678 or +2348012345678)."); return; }
+    setPhone(normalizedPhone);
     setRequestId(crypto.randomUUID());
     setConfirmation("airtime");
   }
