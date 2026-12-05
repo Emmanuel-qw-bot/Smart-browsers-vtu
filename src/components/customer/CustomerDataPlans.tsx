@@ -135,14 +135,14 @@ export function CustomerDataPlans() {
           {visibleProducts.map((product) => {
             const active = product.id === selectedId;
             return <button key={product.id} type="button" aria-pressed={active} onClick={() => setSelectedId(product.id)} className={`overflow-hidden rounded-2xl border text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${active ? "ring-2 ring-offset-2 ring-primary" : ""}`}>
-              <div className={`min-h-20 p-2.5 sm:p-3 ${selectedNetwork.card}`}>
+              <div className={`min-h-16 p-2 sm:p-2.5 ${selectedNetwork.card}`}>
                 <span className="inline-grid size-7 place-items-center rounded-lg border border-white/60 bg-white/90 text-xs font-black text-slate-900 shadow-sm">{selectedNetwork.mark}</span>
-                <p className="mt-2 break-words font-display text-lg font-black tracking-tight sm:text-xl">{product.plan_name}</p>
-                <p className="mt-0.5 text-xs font-medium opacity-90">{product.validity || "Validity not specified"}</p>
+                <p className="mt-1.5 break-words font-display text-base font-black tracking-tight sm:text-lg">{product.plan_name}</p>
+                <p className="text-[11px] font-medium opacity-90">{product.validity || "Validity not specified"}</p>
               </div>
-              <div className="space-y-2 bg-card p-2.5 sm:p-3">
-                <div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">Bundle price</span><span className="text-base font-extrabold sm:text-lg">{formatPrice(product.selling_price_kobo)}</span></div>
-                <span className={`block rounded-lg px-2 py-2 text-center text-xs font-bold ${selectedNetwork.button}`}>{active ? "Selected" : "Select plan"}</span>
+              <div className="space-y-1.5 bg-card p-2 sm:p-2.5">
+                <div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">Bundle price</span><span className="text-sm font-extrabold sm:text-base">{formatPrice(product.selling_price_kobo)}</span></div>
+                <span className={`block rounded-lg px-2 py-1.5 text-center text-xs font-bold ${selectedNetwork.button}`}>{active ? "Selected" : "Select plan"}</span>
               </div>
             </button>;
           })}
