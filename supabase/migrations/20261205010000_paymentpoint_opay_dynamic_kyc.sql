@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS public.paymentpoint_dynamic_accounts (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS paymentpoint_one_open_dynamic_account_per_user
   ON public.paymentpoint_dynamic_accounts(user_id)
-  WHERE status IN ('creating','issued');
+  WHERE status IN ('creating','issued','review_required');
 CREATE INDEX IF NOT EXISTS paymentpoint_dynamic_accounts_user_created_idx
   ON public.paymentpoint_dynamic_accounts(user_id, created_at DESC);
 ALTER TABLE public.paymentpoint_dynamic_accounts ENABLE ROW LEVEL SECURITY;
