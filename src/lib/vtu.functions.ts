@@ -281,7 +281,7 @@ export const getRecentPurchaseRecipients = createServerFn({ method: "GET" })
     return (data ?? []).filter((row) => {
       const phone = normalizePhone(row.phone ?? "");
       const network = (row.network_name ?? "").toLowerCase();
-      const key = `${row.service}:${network}:${phone}`;
+      const key = `${network}:${phone}`;
       if (!/^0\\d{10}$/.test(phone) || seen.has(key)) return false;
       seen.add(key);
       return true;
