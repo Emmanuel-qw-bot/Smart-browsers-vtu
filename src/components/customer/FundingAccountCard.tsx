@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -9,7 +9,34 @@ export function FundingAccountCard() {
   const q = useQuery({ queryKey: ["my-funding-account"], queryFn: () => getMyFundingAccount(), retry: false });
   const create = useServerFn(createMyFundingAccount);
   const [busy, setBusy] = useState(false);
-  if (q.isLoading || q.error || !q.data?.live) return null;
+  const autoCreateStarted = useRef(false);
+
+  useEffect(() => {
+    if (!q.data?.live || q.data.account || busy || autoCreateStarted.current) return;
+    autoCreateStarted.current = true;
+    setBusy(true);
+    void create()
+      .then(async () => {
+        await qc.invalidateQueries({ queryKey: ["my-funding-account"] });
+      })
+      .catch((e) => {
+        toast.error(e instanceof Error ? e.message : "Could not create your funding account.");
+      })
+      .finally(() => setBusy(false));
+  }, [q.data?.live, q.data?.account, busy, create, qc]);
+
+  if (q.isLoading) {
+    return <section className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">Checking your bank transfer account…</p></section>;
+  }
+  if (q.error || !q.data?.live) {
+    return (
+      <section className="rounded-2xl border bg-card p-4">
+        <h3 className="font-bold">Bank transfer funding</h3>
+        <p className="mt-1 text-sm text-muted-foreground">Dedicated transfer accounts are not available yet. Please try again later.</p>
+      </section>
+    );
+  }
+
   const a = q.data.account;
   return (
     <section className="rounded-2xl border bg-card p-4">
@@ -22,8 +49,9 @@ export function FundingAccountCard() {
           <button type="button" onClick={() => { navigator.clipboard?.writeText(a.accountNumber); toast.success("Account number copied"); }} className="mt-2 rounded-xl border px-3 py-2 text-sm font-semibold">Copy account number</button>
         </div>
       ) : (
-        <button type="button" disabled={busy} onClick={async () => { setBusy(true); try { await create(); await qc.invalidateQueries({ queryKey: ["my-funding-account"] }); } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); } finally { setBusy(false); } }}
-          className="mt-3 rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50">{busy ? "Creating…" : "Get my funding account number"}</button>
+        <p className="mt-2 rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
+          {busy ? "Creating your personal account…" : "Your personal account is being prepared. Refresh shortly if it does not appear."}
+        </p>
       )}
     </section>
   );
