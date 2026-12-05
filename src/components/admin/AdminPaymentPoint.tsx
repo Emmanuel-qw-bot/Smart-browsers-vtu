@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { getPaymentPointAdmin, savePaymentPointSettings, testPaymentPointConnection } from "@/lib/paymentpoint.functions";
+import { getPaymentPointAdmin, retryHeldPaymentPointDeposit, savePaymentPointSettings, testPaymentPointConnection } from "@/lib/paymentpoint.functions";
 import { formatNaira } from "@/lib/wallet";
 
 const WEBHOOK_URL = "https://smartbrowsers.com.ng/api/public/paymentpoint-webhook";
@@ -11,7 +11,7 @@ export function AdminPaymentPoint() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["paymentpoint-admin"], queryFn: () => getPaymentPointAdmin() });
   const save = useServerFn(savePaymentPointSettings);
-  const test = useServerFn(testPaymentPointConnection);
+  const test = useServerFn(testPaymentPointConnection);\n  const retryHeld = useServerFn(retryHeldPaymentPointDeposit);
   const [businessId, setBusinessId] = useState<string | null>(null);
   const [apiKey, setApiKey] = useState("");
   const [apiSecret, setApiSecret] = useState("");
