@@ -264,6 +264,30 @@ const kobo = Math.round(data.amountNaira * 100);
                                                       if (error) throw new Error(error.message || "Failed to update wallet balance.");
                                                           return { success: true, txnId };
                                                             });
+export const getRecentPurchaseRecipients = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("vtu_purchase_attempts")
+      .select("phone,network_name,service,created_at")
+      .eq("user_id", context.userId)
+      .eq("status", "successful")
+      .in("service", ["data", "airtime"])
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) throw new Error("Could not load your recent recipient numbers.");
+    const seen = new Set<string>();
+    return (data ?? []).filter((row) => {
+      const phone = normalizePhone(row.phone ?? "");
+      const network = (row.network_name ?? "").toLowerCase();
+      const key = `${row.service}:${network}:${phone}`;
+      if (!/^0\\d{10}$/.test(phone) || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).map((row) => ({ phone: normalizePhone(row.phone ?? ""), networkName: row.network_name, service: row.service }));
+  });
+
 export const getCustomerProducts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async () => {
