@@ -25,6 +25,36 @@ export const getPaymentPointAdmin = createServerFn({ method: "GET" })
     };
   });
 
+export const retryHeldPaymentPointDeposit = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ transactionId: z.string().min(3).max(160) }).parse(input))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { adminDb } = await import("./paymentpoint.server");
+    const db = await adminDb();
+    const { data: deposit, error: depositError } = await db.from("payment_gateway_deposits")
+      .select("provider_transaction_id, account_number, amount_paid_kobo, credited_kobo, status")
+      .eq("provider", "paymentpoint")
+      .eq("provider_transaction_id", data.transactionId)
+      .single();
+    if (depositError || !deposit) throw new Error("PaymentPoint deposit record was not found.");
+    if (deposit.status === "credited") return { credited: true, message: "This deposit has already been credited." };
+    if (deposit.status !== "held") throw new Error(`Only held deposits can be retried. Current status: ${deposit.status}.`);
+
+    const { data: result, error: retryError } = await db.rpc("credit_paymentpoint_deposit", {
+      _transaction_id: deposit.provider_transaction_id,
+      _account_number: deposit.account_number,
+      _amount_paid_kobo: Number(deposit.amount_paid_kobo),
+      _credited_kobo: Number(deposit.credited_kobo),
+    });
+    if (retryError) throw new Error(`Held deposit retry failed: ${retryError.message}`);
+    const outcome = result as { credited?: boolean; reason?: string } | null;
+    if (!outcome?.credited) {
+      throw new Error(`Deposit remains held${outcome?.reason ? `: ${outcome.reason}` : ". Check funding settings and account/amount matching."}`);
+    }
+    return { credited: true, message: "Held deposit successfully credited to the customer wallet." };
+  });
+
 export const savePaymentPointSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({
