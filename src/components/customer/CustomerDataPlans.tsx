@@ -93,22 +93,22 @@ export function CustomerDataPlans() {
   }
 
   return (
-    <section className="space-y-5">
-      <div className="rounded-3xl border bg-card p-4 shadow-soft sm:p-5">
+    <section className="space-y-3">
+      <div className="rounded-3xl border bg-card p-3 shadow-soft sm:p-4">
         <div className="grid grid-cols-4 gap-2 sm:gap-4">
           {NETWORKS.map((item) => {
             const active = network.toLowerCase() === item.name.toLowerCase();
-            return <button key={item.name} type="button" onClick={() => chooseNetwork(item.name)} aria-pressed={active} className={`flex flex-col items-center gap-2 rounded-2xl border-2 p-2 transition ${active ? item.active + " shadow-sm" : "border-transparent bg-muted/50 text-muted-foreground opacity-75 hover:opacity-100"}`}>
-              <span className={`grid size-14 place-items-center rounded-full border-4 bg-white text-base font-black shadow-sm ${active ? item.active : "border-border"}`}>{item.mark}</span>
+            return <button key={item.name} type="button" onClick={() => chooseNetwork(item.name)} aria-pressed={active} className={`flex flex-col items-center gap-1 rounded-xl border-2 p-1.5 transition ${active ? item.active + " shadow-sm" : "border-transparent bg-muted/50 text-muted-foreground opacity-75 hover:opacity-100"}`}>
+              <span className={`grid size-9 place-items-center rounded-full border-[3px] bg-white text-base font-black shadow-sm ${active ? item.active : "border-border"}`}>{item.mark}</span>
               <span className="text-xs font-semibold sm:text-sm">{item.name}</span>
             </button>;
           })}
         </div>
-        <div className="mt-5">
+        <div className="mt-3">
           <label htmlFor="data-recipient-phone" className="sr-only">Recipient Phone Number</label>
-          <div className="flex items-center gap-3 rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-4 py-3 focus-within:border-sky-400">
+          <div className="flex items-center gap-2 rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-3 py-2.5 focus-within:border-sky-400">
             <span className="text-2xl text-sky-700">▯</span>
-            <input id="data-recipient-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Input phone number" value={recipientPhone} onChange={(e) => setRecipientPhone(e.target.value)} className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:text-muted-foreground sm:text-lg" />
+            <input id="data-recipient-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Phone number" value={recipientPhone} onChange={(e) => setRecipientPhone(e.target.value)} className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:text-muted-foreground sm:text-lg" />
             <span className="rounded-xl bg-sky-100 px-3 py-2 text-xs font-bold text-sky-800">☎</span>
           </div>
         </div>
@@ -123,7 +123,7 @@ export function CustomerDataPlans() {
         </div>
       </section>}
 
-      <div className="space-y-3">
+      <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div><h3 className="font-display text-lg font-semibold">{network} data plans</h3><p className="text-sm text-muted-foreground">Choose a bundle to continue.</p></div>
           {!loading && <span className="text-xs text-muted-foreground">{visibleProducts.length} plans</span>}
@@ -131,25 +131,25 @@ export function CustomerDataPlans() {
         {loading && <div className="rounded-2xl border bg-card p-8 text-center text-sm text-muted-foreground">Loading data plans…</div>}
         {error && <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">{error}</p>}
         {!loading && !error && visibleProducts.length === 0 && <div className="rounded-2xl border border-dashed bg-card p-8 text-center"><p className="font-semibold">No {network} plans available</p><p className="mt-1 text-sm text-muted-foreground">Try another network or check back later.</p></div>}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3">
           {visibleProducts.map((product) => {
             const active = product.id === selectedId;
-            return <button key={product.id} type="button" aria-pressed={active} onClick={() => setSelectedId(product.id)} className={`overflow-hidden rounded-3xl border text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${active ? "ring-2 ring-offset-2 ring-primary" : ""}`}>
-              <div className={`min-h-32 p-4 ${selectedNetwork.card}`}>
-                <span className="inline-grid size-9 place-items-center rounded-xl border border-white/60 bg-white/90 text-xs font-black text-slate-900 shadow-sm">{selectedNetwork.mark}</span>
-                <p className="mt-3 font-display text-3xl font-black tracking-tight">{product.plan_name}</p>
-                <p className="mt-1 text-sm font-medium opacity-90">{product.validity || "Validity not specified"}</p>
+            return <button key={product.id} type="button" aria-pressed={active} onClick={() => setSelectedId(product.id)} className={`overflow-hidden rounded-2xl border text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${active ? "ring-2 ring-offset-2 ring-primary" : ""}`}>
+              <div className={`min-h-20 p-2.5 sm:p-3 ${selectedNetwork.card}`}>
+                <span className="inline-grid size-7 place-items-center rounded-lg border border-white/60 bg-white/90 text-xs font-black text-slate-900 shadow-sm">{selectedNetwork.mark}</span>
+                <p className="mt-2 break-words font-display text-lg font-black tracking-tight sm:text-xl">{product.plan_name}</p>
+                <p className="mt-0.5 text-xs font-medium opacity-90">{product.validity || "Validity not specified"}</p>
               </div>
-              <div className="space-y-3 bg-card p-4">
-                <div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">Bundle price</span><span className="text-xl font-extrabold">{formatPrice(product.selling_price_kobo)}</span></div>
-                <span className={`block rounded-xl px-4 py-3 text-center text-sm font-bold ${selectedNetwork.button}`}>{active ? "Selected" : "Select plan"}</span>
+              <div className="space-y-2 bg-card p-2.5 sm:p-3">
+                <div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">Bundle price</span><span className="text-base font-extrabold sm:text-lg">{formatPrice(product.selling_price_kobo)}</span></div>
+                <span className={`block rounded-lg px-2 py-2 text-center text-xs font-bold ${selectedNetwork.button}`}>{active ? "Selected" : "Select plan"}</span>
               </div>
             </button>;
           })}
         </div>
       </div>
 
-      {selected && <div className="space-y-4 rounded-2xl border bg-card p-5 shadow-soft">
+      {selected && <div className="space-y-3 rounded-2xl border bg-card p-4 shadow-soft">
         <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your selection</p><p className="mt-1 font-semibold">{selected.network_name} · {selected.plan_name}</p><p className="text-sm text-muted-foreground">{selected.validity || "Validity not specified"}</p></div><p className="text-xl font-bold">{formatPrice(selected.selling_price_kobo)}</p></div>
         <button type="button" disabled={submitting || !recipientPhone} onClick={handlePurchase} className={`h-12 w-full rounded-xl px-4 text-sm font-bold shadow transition disabled:cursor-not-allowed disabled:opacity-50 ${selectedNetwork.button}`}>Buy Now</button>
       </div>}
