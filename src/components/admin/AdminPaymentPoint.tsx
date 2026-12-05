@@ -11,7 +11,8 @@ export function AdminPaymentPoint() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["paymentpoint-admin"], queryFn: () => getPaymentPointAdmin() });
   const save = useServerFn(savePaymentPointSettings);
-  const test = useServerFn(testPaymentPointConnection);\n  const retryHeld = useServerFn(retryHeldPaymentPointDeposit);
+  const test = useServerFn(testPaymentPointConnection);
+  const retryHeld = useServerFn(retryHeldPaymentPointDeposit);
   const [businessId, setBusinessId] = useState<string | null>(null);
   const [apiKey, setApiKey] = useState("");
   const [apiSecret, setApiSecret] = useState("");
@@ -36,6 +37,18 @@ export function AdminPaymentPoint() {
     setBusy("test");
     try { const result = await test(); toast.success(result.message); } catch (err) { toast.error(err instanceof Error ? err.message : "Credential check failed"); }
     finally { await refresh(); setBusy(null); }
+  }
+  async function onRetryHeld(transactionId: string) {
+    setBusy("test");
+    try {
+      const result = await retryHeld({ data: { transactionId } });
+      toast.success(result.message);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Held deposit could not be credited.");
+    } finally {
+      await refresh();
+      setBusy(null);
+    }
   }
   const badge = d.status === "connected" || d.status === "credentials_ready" ? "bg-emerald-100 text-emerald-800" : d.status === "error" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800";
 
@@ -65,7 +78,9 @@ export function AdminPaymentPoint() {
           <button type="button" onClick={onTest} disabled={busy !== null || !d.hasApiKey || !d.hasApiSecret} className="rounded-xl border px-4 py-3 font-semibold disabled:opacity-50">{busy === "test" ? "Checking…" : "Check credentials"}</button>
         </div>
         <div className="rounded-xl bg-muted p-3 text-sm">
-          <p className="font-semibold">Webhook URL — paste this in your PaymentPoint dashboard:</p>
+          <p className="font-semibold">Funding method: OPay dynamic virtual accounts</p>
+          <p className="mt-1 text-xs text-muted-foreground">Each customer selects BVN or NIN and enters a funding amount. The OPay account is amount-specific; the customer must transfer exactly the amount shown.</p>
+          <p className="mt-3 font-semibold">Webhook URL — paste this in your PaymentPoint dashboard:</p>
           <p className="mt-1 break-all font-mono text-xs">{WEBHOOK_URL}</p>
         </div>
       </form>
@@ -73,9 +88,10 @@ export function AdminPaymentPoint() {
         <h3 className="font-bold">Recent PaymentPoint deposits</h3>
         {!d.deposits.length ? <p className="mt-2 text-sm text-muted-foreground">No deposits yet.</p> : (
           <ul className="mt-3 divide-y text-sm">{d.deposits.map((x) => (
-            <li key={x.provider_transaction_id} className="flex items-center justify-between gap-2 py-2">
-              <span className="min-w-0 truncate">{x.account_number} · {new Date(x.created_at).toLocaleString("en-NG")}</span>
-              <span className="shrink-0 font-semibold">{formatNaira(x.credited_kobo)} · {x.status}</span>
+            <li key={x.provider_transaction_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span className="min-w-0 text-xs">{x.account_number} · {new Date(x.created_at).toLocaleString("en-NG")}</span>
+              <span className="text-sm font-semibold">{formatNaira(x.credited_kobo)} · {x.status}</span>
+              {x.status === "held" && <button type="button" disabled={busy !== null} onClick={() => onRetryHeld(x.provider_transaction_id)} className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50">{busy === "test" ? "Retrying…" : "Retry credit"}</button>}
             </li>))}</ul>)}
       </section>
     </div>
