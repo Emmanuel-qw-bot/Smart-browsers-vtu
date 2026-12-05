@@ -3,9 +3,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CustomerDataPlans } from "./CustomerDataPlans";
 import { CustomerProducts } from "./CustomerProducts";
-import { getCustomerProducts, purchaseAirtime, purchaseData } from "@/lib/vtu.functions";
+import { getCustomerProducts, getRecentPurchaseRecipients, purchaseAirtime, purchaseData } from "@/lib/vtu.functions";
 
-vi.mock("@/lib/vtu.functions", () => ({ getCustomerProducts: vi.fn(), purchaseData: vi.fn(), purchaseAirtime: vi.fn() }));
+vi.mock("@/lib/vtu.functions", () => ({ getCustomerProducts: vi.fn(), getRecentPurchaseRecipients: vi.fn().mockResolvedValue([]), purchaseData: vi.fn(), purchaseAirtime: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 beforeEach(() => {
@@ -34,7 +34,7 @@ describe("purchase button duplicate-click protection", () => {
     mount(<CustomerDataPlans />);
     const input = await screen.findByLabelText("Recipient Phone Number");
     fireEvent.change(input, { target: { value: "08012345678" } });
-    fireEvent.click(screen.getByRole("button", { name: "Review purchase" }));
+    fireEvent.click(screen.getByRole("button", { name: "Buy Now" }));
     const dialog = screen.getByRole("dialog");
     const confirm = within(dialog).getByRole("button", { name: /Confirm & Pay/ });
     fireEvent.click(confirm);
