@@ -23,7 +23,7 @@ function DataDropClaimPage() {
   const claimAction = useServerFn(claimAndDeliverDataDrop);
   const claimStartedRef = useRef<string | null>(null);
   const deliveryStatusAction = useServerFn(getDataDropDeliveryStatus);
-  const drop = useQuery({ queryKey: ["public-data-drop", code], queryFn: async () => { const { data, error } = await supabase.rpc("data_drop_public_details", { _code: code }); if (error) throw error; return data as DropInfo; }, refetchInterval: 5000, retry: false });
+  const drop = useQuery({ queryKey: ["public-data-drop", code], queryFn: async () => { const { data, error } = await supabase.rpc("data_drop_public_details", { _code: code }); if (error) throw error; const row = Array.isArray(data) ? data[0] : data; return row ? { ...row, max_claims: row.claimed_count + row.reserved_count + row.available_slots } : null; }, refetchInterval: 5000, retry: false });
   const deliveryStatus = useQuery({
     queryKey: ["data-drop-delivery-status", reservation?.reservation_id],
     queryFn: () => deliveryStatusAction({ data: { reservationId: reservation!.reservation_id } }),

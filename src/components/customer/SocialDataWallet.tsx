@@ -118,7 +118,7 @@ export function SocialDataWallet() {
               </div>
             </article>
           );
-          return tool.live ? <Link key={tool.title} to={tool.href as "/app/datalock-vault" | "/app/data-drop"} className="block">{content}</Link> : <div key={tool.title}>{content}</div>;
+          return tool.live ? <Link key={tool.title} to="/app/$section" params={{ section: tool.href === "/app/data-drop" ? "data-drop" : "datalock-vault" }} className="block">{content}</Link> : <div key={tool.title}>{content}</div>;
         })}
       </div>
 
