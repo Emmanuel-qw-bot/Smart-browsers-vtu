@@ -17,12 +17,13 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
+import { Route as DropCodeRouteImport } from './routes/drop.$code'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminSectionRouteImport } from './routes/_authenticated/admin.$section'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppSectionRouteImport } from './routes/_authenticated/app.$section'
-import { Route as ApiPublicPaymentpointWebhookRouteImport } from './routes/api/public/paymentpoint-webhook'
 import { Route as ApiPublicArewabundleWebhookRouteImport } from './routes/api/public/arewabundle-webhook'
+import { Route as ApiPublicPaymentpointWebhookRouteImport } from './routes/api/public/paymentpoint-webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -63,6 +64,11 @@ const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
   path: '/app',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const DropCodeRoute = DropCodeRouteImport.update({
+  id: '/drop/$code',
+  path: '/drop/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -84,16 +90,16 @@ const AuthenticatedAppSectionRoute = AuthenticatedAppSectionRouteImport.update({
   path: '/$section',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
-const ApiPublicPaymentpointWebhookRoute =
-  ApiPublicPaymentpointWebhookRouteImport.update({
-    id: '/api/public/paymentpoint-webhook',
-    path: '/api/public/paymentpoint-webhook',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiPublicArewabundleWebhookRoute =
   ApiPublicArewabundleWebhookRouteImport.update({
     id: '/api/public/arewabundle-webhook',
     path: '/api/public/arewabundle-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicPaymentpointWebhookRoute =
+  ApiPublicPaymentpointWebhookRouteImport.update({
+    id: '/api/public/paymentpoint-webhook',
+    path: '/api/public/paymentpoint-webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -105,10 +111,11 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/app': typeof AuthenticatedAppRouteWithChildren
+  '/drop/$code': typeof DropCodeRoute
   '/admin/$section': typeof AuthenticatedAdminSectionRoute
   '/app/$section': typeof AuthenticatedAppSectionRoute
-  '/api/public/paymentpoint-webhook': typeof ApiPublicPaymentpointWebhookRoute
   '/api/public/arewabundle-webhook': typeof ApiPublicArewabundleWebhookRoute
+  '/api/public/paymentpoint-webhook': typeof ApiPublicPaymentpointWebhookRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/app/': typeof AuthenticatedAppIndexRoute
 }
@@ -118,10 +125,11 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/drop/$code': typeof DropCodeRoute
   '/admin/$section': typeof AuthenticatedAdminSectionRoute
   '/app/$section': typeof AuthenticatedAppSectionRoute
-  '/api/public/paymentpoint-webhook': typeof ApiPublicPaymentpointWebhookRoute
   '/api/public/arewabundle-webhook': typeof ApiPublicArewabundleWebhookRoute
+  '/api/public/paymentpoint-webhook': typeof ApiPublicPaymentpointWebhookRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/app': typeof AuthenticatedAppIndexRoute
 }
@@ -135,8 +143,10 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
+  '/drop/$code': typeof DropCodeRoute
   '/_authenticated/admin/$section': typeof AuthenticatedAdminSectionRoute
   '/_authenticated/app/$section': typeof AuthenticatedAppSectionRoute
+  '/api/public/arewabundle-webhook': typeof ApiPublicArewabundleWebhookRoute
   '/api/public/paymentpoint-webhook': typeof ApiPublicPaymentpointWebhookRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
@@ -151,10 +161,11 @@ export interface FileRouteTypes {
     | '/signup'
     | '/admin'
     | '/app'
+    | '/drop/$code'
     | '/admin/$section'
     | '/app/$section'
-    | '/api/public/paymentpoint-webhook'
     | '/api/public/arewabundle-webhook'
+    | '/api/public/paymentpoint-webhook'
     | '/admin/'
     | '/app/'
   fileRoutesByTo: FileRoutesByTo
@@ -164,10 +175,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/signup'
+    | '/drop/$code'
     | '/admin/$section'
     | '/app/$section'
-    | '/api/public/paymentpoint-webhook'
     | '/api/public/arewabundle-webhook'
+    | '/api/public/paymentpoint-webhook'
     | '/admin'
     | '/app'
   id:
@@ -180,10 +192,11 @@ export interface FileRouteTypes {
     | '/signup'
     | '/_authenticated/admin'
     | '/_authenticated/app'
+    | '/drop/$code'
     | '/_authenticated/admin/$section'
     | '/_authenticated/app/$section'
-    | '/api/public/paymentpoint-webhook'
     | '/api/public/arewabundle-webhook'
+    | '/api/public/paymentpoint-webhook'
     | '/_authenticated/admin/'
     | '/_authenticated/app/'
   fileRoutesById: FileRoutesById
@@ -195,8 +208,9 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
-  ApiPublicPaymentpointWebhookRoute: typeof ApiPublicPaymentpointWebhookRoute
+  DropCodeRoute: typeof DropCodeRoute
   ApiPublicArewabundleWebhookRoute: typeof ApiPublicArewabundleWebhookRoute
+  ApiPublicPaymentpointWebhookRoute: typeof ApiPublicPaymentpointWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -257,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/drop/$code': {
+      id: '/drop/$code'
+      path: '/drop/$code'
+      fullPath: '/drop/$code'
+      preLoaderRoute: typeof DropCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin/': {
       id: '/_authenticated/admin/'
       path: '/'
@@ -285,18 +306,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppSectionRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
-    '/api/public/paymentpoint-webhook': {
-      id: '/api/public/paymentpoint-webhook'
-      path: '/api/public/paymentpoint-webhook'
-      fullPath: '/api/public/paymentpoint-webhook'
-      preLoaderRoute: typeof ApiPublicPaymentpointWebhookRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/arewabundle-webhook': {
       id: '/api/public/arewabundle-webhook'
       path: '/api/public/arewabundle-webhook'
       fullPath: '/api/public/arewabundle-webhook'
       preLoaderRoute: typeof ApiPublicArewabundleWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/paymentpoint-webhook': {
+      id: '/api/public/paymentpoint-webhook'
+      path: '/api/public/paymentpoint-webhook'
+      fullPath: '/api/public/paymentpoint-webhook'
+      preLoaderRoute: typeof ApiPublicPaymentpointWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -348,8 +369,9 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
-  ApiPublicPaymentpointWebhookRoute: ApiPublicPaymentpointWebhookRoute,
+  DropCodeRoute: DropCodeRoute,
   ApiPublicArewabundleWebhookRoute: ApiPublicArewabundleWebhookRoute,
+  ApiPublicPaymentpointWebhookRoute: ApiPublicPaymentpointWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

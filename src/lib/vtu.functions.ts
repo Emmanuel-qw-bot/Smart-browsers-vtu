@@ -687,6 +687,23 @@ export const requeryBigisubAirtime = createServerFn({ method: "POST" })
     return { status: "pending", message: message || "Still processing. Wait before checking again." };
   });
 
+const dataPurchaseStartSchema = z.object({
+  reference: z.string(),
+  status: z.string(),
+  amount_kobo: z.coerce.number().positive(),
+  plan_name: z.string().optional(),
+  network_name: z.string().optional(),
+  network_id: z.coerce.number().int().positive().optional(),
+  data_plan_id: z.coerce.number().int().positive().optional(),
+  phone: z.string().optional(),
+  already_existing: z.boolean(),
+  should_send: z.boolean(),
+});
+const arewabundleSettlementSchema = z.object({
+  matched: z.boolean(),
+  status: z.string().optional(),
+});
+
 export const purchaseData = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({
@@ -695,97 +712,85 @@ export const purchaseData = createServerFn({ method: "POST" })
     requestId: z.string().uuid(),
   }).parse(input))
   .handler(async ({ data, context }) => {
+    if (process.env["AREWABUNDLE_DATA_PURCHASES_ENABLED"] !== "true") {
+      throw new Error("Data purchases are completing a final live-delivery safety check. Your wallet has not been charged.");
+    }
     const phone = normalizePhone(data.phone);
     if (!/^0\d{10}$/.test(phone)) {
       throw new Error("Enter a valid Nigerian phone number, for example 08012345678.");
     }
+    if (!process.env["LOVABLE_API_KEY"] || !process.env["UDC_AREWABUNDLE_ACCOUNT_API_KEY"]) {
+      throw new Error("Provider connection is unavailable. Your wallet has not been charged.");
+    }
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: product, error: productError } = await supabaseAdmin
-      .from("vtu_products")
-      .select("id, provider_id, service, network_id, network_name, plan_name, data_plan_id, selling_price_kobo, vtu_providers!inner(adapter, enabled, data_enabled)")
-      .eq("id", data.productId)
-      .eq("service", "data")
-      .eq("active", true)
-      .eq("archived", false)
-      .maybeSingle();
-
-    const provider = product?.vtu_providers as
-      | { adapter: string; enabled: boolean; data_enabled: boolean }
-      | null;
-
-    if (productError || !product || !provider ||
-        provider.adapter !== "arewabundle" || !provider.enabled ||
-        !provider.data_enabled || !product.data_plan_id ||
-        !product.selling_price_kobo) {
-      throw new Error("Data purchases are not enabled yet. Your wallet has not been charged.");
-    }
-
-    // A unique reference prevents accidental duplicate ledger postings.
-    const reference = `DATA-${crypto.randomUUID()}`;
-    const price = Number(product.selling_price_kobo);
-    const trackingInsert = await supabaseAdmin.from("vtu_purchase_attempts").insert({
-      reference, request_id: data.requestId, user_id: context.userId, service: "data", provider: "arewabundle",
-      network_name: product.network_name, phone, amount_kobo: price, product_id: product.id, status: "initiated",
-    });
-    if (trackingInsert.error) {
-      const byRequestId = await supabaseAdmin.from("vtu_purchase_attempts").select("reference,status,provider_message")
-        .eq("user_id", context.userId).eq("request_id", data.requestId).maybeSingle();
-      const byFingerprint = byRequestId.data ? null : await supabaseAdmin.from("vtu_purchase_attempts").select("reference,status,provider_message")
-        .eq("user_id", context.userId).eq("service", "data").eq("network_name", product.network_name)
-        .eq("phone", phone).eq("product_id", product.id).eq("amount_kobo", price)
-        .in("status", ["initiated", "debited", "pending", "uncertain", "refund_failed"]).maybeSingle();
-      const existing = byRequestId.data ?? byFingerprint?.data ?? null;
-      if (byRequestId.error || byFingerprint?.error) throw new Error("Could not verify a previous request. Your wallet has not been charged by this attempt.");
-      if (existing) {
-        if (existing.status === "successful") return { success: true, status: "success" as const, reference: existing.reference, message: "This data purchase was already completed. It was not sent again." };
-        if (existing.status === "refunded") throw new Error(`REFUNDED: This prior request was refunded and was not resubmitted. Reference: ${existing.reference}`);
-        if (existing.status === "refund_failed") throw new Error(`Refund failed verification for this prior request. Contact support. Reference: ${existing.reference}`);
-        throw new Error(`PENDING: A matching purchase is already unresolved. Do not retry. Reference: ${existing.reference}`);
-      }
-      throw new Error("Could not initialize transaction safety record. Your wallet has not been charged.");
-    }
-    const { error: debitError } = await supabaseAdmin.rpc("wallet_post", {
+    const { data: rawStart, error: startError } = await (supabaseAdmin as any).rpc("vtu_begin_data_purchase", {
       _user_id: context.userId,
-      _category: "purchase",
-      _amount_kobo: -price,
-      _reference: reference,
-      _description: `Data: ${product.plan_name} to ${phone} (${product.network_name})`,
+      _request_id: data.requestId,
+      _product_id: data.productId,
+      _phone: phone,
     });
-    if (debitError) {
-      await supabaseAdmin.from("vtu_purchase_attempts").update({ status: "debit_failed", updated_at: new Date().toISOString() }).eq("reference", reference);
-      throw new Error("Wallet debit failed. No data request was sent.");
-    }
-    await supabaseAdmin.from("vtu_purchase_attempts").update({ status: "debited", updated_at: new Date().toISOString() }).eq("reference", reference);
-
-    const refundData = async (reason: string) => {
-      const { error: refundError } = await supabaseAdmin.rpc("wallet_post", {
-        _user_id: context.userId, _category: "refund", _amount_kobo: price,
-        _reference: `refund:${reference}`, _description: `Refund: ${reason}`,
-      });
-      const posted = refundError ? null : await supabaseAdmin.from("wallet_transactions")
-        .select("user_id,category,amount_kobo").eq("reference", `refund:${reference}`).maybeSingle();
-      const verified = !refundError && !posted?.error && posted?.data?.user_id === context.userId &&
-        posted?.data?.category === "refund" && Number(posted?.data?.amount_kobo) === price;
-      if (!verified) {
-        await supabaseAdmin.from("vtu_purchase_attempts").update({ status: "refund_failed", provider_message: reason.slice(0, 300), updated_at: new Date().toISOString() }).eq("reference", reference);
-        throw new Error(`Refund failed verification. Contact support immediately with reference ${reference}.`);
+    if (startError) {
+      const detail = startError.message ?? "";
+      if (detail.includes("Insufficient wallet balance")) {
+        throw new Error("Insufficient wallet balance. No provider request was sent.");
       }
-      await supabaseAdmin.from("vtu_purchase_attempts").update({ status: "refunded", provider_message: reason.slice(0, 300), updated_at: new Date().toISOString() }).eq("reference", reference);
+      if (detail.includes("not enabled")) {
+        throw new Error("This data plan is not currently enabled. No provider request was sent.");
+      }
+      throw new Error("Purchase start could not be confirmed. No provider request was sent; check your wallet before trying again.");
+    }
+    const start = dataPurchaseStartSchema.parse(rawStart);
+    const reference = start.reference;
+
+    if (!start.should_send) {
+      if (start.status === "successful") {
+        return { success: true, status: "success" as const, reference, message: "This data purchase was already confirmed. It was not sent again." };
+      }
+      if (start.status === "refunded") {
+        throw new Error(`REFUNDED: This request was already refunded and was not sent again. Reference: ${reference}`);
+      }
+      throw new Error(`PENDING: This purchase already exists and will not be sent again. Reference: ${reference}`);
+    }
+    if (!start.plan_name || !start.network_id || !start.data_plan_id || start.phone !== phone) {
+      throw new Error(`PENDING: The debit was recorded, but verified plan details were incomplete. No provider request was sent. Reference: ${reference}`);
+    }
+
+    const settle = async (status: "success" | "fail", response: string) => {
+      const { data: rawSettlement, error } = await (supabaseAdmin as any).rpc("arewabundle_apply_webhook", {
+        _request_id: reference,
+        _status: status,
+        _response: response.slice(0, 500),
+      });
+      if (error) throw new Error("Provider result could not be safely reconciled.");
+      const settlement = arewabundleSettlementSchema.parse(rawSettlement);
+      if (!settlement.matched) throw new Error("Provider result did not match the saved purchase.");
+      return settlement;
+    };
+    const markUncertain = async (message: string) => {
+      await (supabaseAdmin as any).from("vtu_purchase_attempts")
+        .update({ status: "uncertain", provider_message: message.slice(0, 500), updated_at: new Date().toISOString() })
+        .eq("reference", reference)
+        .in("status", ["debited", "pending", "uncertain"]);
     };
 
-    const gatewayKey = process.env["LOVABLE_API_KEY"];
-    const connectionKey = process.env["UDC_AREWABUNDLE_ACCOUNT_API_KEY"];
-    if (!gatewayKey || !connectionKey) {
-      await refundData("Arewabundle credentials unavailable before request");
-      throw new Error("Provider connection is unavailable. The wallet debit was reversed.");
-    }
-
-    let dataProviderPurchaseRequestSent = false;
+    let requestSent = false;
     try {
       const { authenticateArewabundle } = await import("./arewabundle-account.server");
       const account = await authenticateArewabundle();
-      dataProviderPurchaseRequestSent = true;
+
+      // Record intent before the external request. A reload or server interruption
+      // therefore leaves a reviewable pending item instead of allowing a resend.
+      const { data: pending, error: pendingError } = await (supabaseAdmin as any)
+        .from("vtu_purchase_attempts")
+        .update({ status: "pending", provider_message: "Provider request is being submitted.", updated_at: new Date().toISOString() })
+        .eq("reference", reference)
+        .eq("status", "debited")
+        .select("reference")
+        .maybeSingle();
+      if (pendingError || !pending) throw new Error("The saved debit could not be prepared for provider submission.");
+
+      requestSent = true;
       const response = await fetch("https://api.arewabundle.com.ng/api/data", {
         method: "POST",
         redirect: "manual",
@@ -796,9 +801,9 @@ export const purchaseData = createServerFn({ method: "POST" })
           Accept: "application/json",
         },
         body: JSON.stringify({
-          network: product.network_id,
+          network: start.network_id,
           phone,
-          data_plan: product.data_plan_id,
+          data_plan: start.data_plan_id,
           bypass: false,
           "request-id": reference,
         }),
@@ -806,39 +811,49 @@ export const purchaseData = createServerFn({ method: "POST" })
       const body = await response.json().catch(() => null) as
         | { status?: string; message?: string; response?: string }
         | null;
+      const providerMessage = body?.message ?? body?.response ?? `Arewabundle HTTP ${response.status}`;
 
       if (response.ok && body?.status === "success") {
-        await supabaseAdmin.from("vtu_purchase_attempts").update({ status: "successful", provider_message: body.message ?? "Provider reported success", updated_at: new Date().toISOString() }).eq("reference", reference);
-        return {
-          success: true,
-          status: "success" as const,
-          reference,
-          message: `${product.plan_name} request was accepted for ${phone}. Please confirm delivery before retrying.`,
-        };
+        const settlement = await settle("success", providerMessage);
+        if (settlement.status === "successful") {
+          return {
+            success: true,
+            status: "success" as const,
+            reference,
+            message: `${start.plan_name} delivery was confirmed for ${phone}.`,
+          };
+        }
+        throw new Error(`PENDING: The provider result needs administrator review. Reference: ${reference}`);
       }
 
       if (body?.status === "fail") {
-        await refundData(body.message ?? `Arewabundle reported failure for ${reference}`);
-        throw new Error(`REFUNDED: ${body.message || "Arewabundle reported failure; the wallet refund was verified."}`);
+        const settlement = await settle("fail", providerMessage);
+        if (settlement.status === "refunded") {
+          throw new Error(`REFUNDED: ${providerMessage}. Your wallet refund was verified. Reference: ${reference}`);
+        }
+        throw new Error(`PENDING: The reported failure needs safe reconciliation. Reference: ${reference}`);
       }
 
-      // Any undocumented status, non-JSON response, or HTTP error is ambiguous.
-      // Leave the debit in the ledger for admin reconciliation; never guess/refund.
-      await supabaseAdmin.from("vtu_purchase_attempts").update({ status: "uncertain", provider_message: body?.message ?? `HTTP ${response.status} / undocumented status`, updated_at: new Date().toISOString() }).eq("reference", reference);
-      throw new Error(`Purchase status needs review. Do not retry yet. Reference: ${reference}`);
+      await markUncertain(`Undocumented provider response: ${providerMessage}`);
+      throw new Error(`PENDING: Arewabundle has not given a final result. Do not retry. Reference: ${reference}`);
     } catch (error) {
-      if (error instanceof Error &&
-          (error.message.startsWith("REFUNDED:") ||
-           error.message.includes("wallet debit was reversed") ||
-           error.message.includes("status needs review") ||
-           error.message.includes("Refund failed verification"))) {
+      if (error instanceof Error && (error.message.startsWith("REFUNDED:") || error.message.startsWith("PENDING:"))) {
         throw error;
       }
-      if (!dataProviderPurchaseRequestSent) {
-        await refundData("Provider authentication did not complete before data request");
-        throw new Error("REFUNDED: Provider authentication failed before data request. Wallet refund verified.");
+      if (!requestSent) {
+        try {
+          const settlement = await settle("fail", "Provider authentication or submission preparation failed before the data request was sent.");
+          if (settlement.status === "refunded") {
+            throw new Error(`REFUNDED: No data request was sent and your wallet refund was verified. Reference: ${reference}`);
+          }
+          throw new Error(`PENDING: The pre-request reversal needs review. Reference: ${reference}`);
+        } catch (settlementError) {
+          if (settlementError instanceof Error && settlementError.message.startsWith("REFUNDED:")) throw settlementError;
+          await markUncertain("Pre-request failure could not be reconciled automatically.");
+          throw new Error(`PENDING: The transaction is locked for review. Do not retry. Reference: ${reference}`);
+        }
       }
-      await supabaseAdmin.from("vtu_purchase_attempts").update({ status: "uncertain", provider_message: error instanceof Error ? error.message.slice(0, 300) : "Unknown provider outcome", updated_at: new Date().toISOString() }).eq("reference", reference);
-      throw new Error(`The provider response is uncertain. Do not retry yet. Contact support with reference: ${reference}`);
+      await markUncertain(error instanceof Error ? error.message : "Provider response was interrupted.");
+      throw new Error(`PENDING: The provider response is uncertain. Do not retry; use this reference for support: ${reference}`);
     }
   });

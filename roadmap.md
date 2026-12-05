@@ -25,3 +25,13 @@
 - [ ] Connect customer data and airtime confirmation and purchase pages.
 - [ ] Test validation, permissions, concurrency, refunds, duplicate requests and callbacks.
 - [ ] Verify live account connection and approved controlled purchase before enabling customers.
+
+## Secure Arewabundle purchases and Weekend Rush — 5 December 2026
+- [x] Run the requested quick security scan and start the deep security scan.
+- [x] Confirm existing tables, active data products, provider state, and webhook secret availability.
+- [ ] Give the user one manual SQL script for atomic purchase debit, correct reference matching, idempotent settlement, conflict review, and Weekend Rush callbacks.
+- [ ] Route ordinary data purchases through atomic debit and shared settlement; keep live charging gated until an approved real test passes.
+- [ ] Route Weekend Rush delivery through shared settlement, preserve pending claims, and support automatic callback updates.
+- [ ] Show the private webhook URL and Account Settings → Webhook instructions to administrators only.
+- [ ] Add and run focused transaction safety tests; fix the existing Data Drop type errors without changing its approved design.
+- [ ] Verify the preview, review security results, and leave final live enablement pending SQL application and an approved controlled test.

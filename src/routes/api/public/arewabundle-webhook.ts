@@ -54,8 +54,15 @@ export const Route = createFileRoute("/api/public/arewabundle-webhook")({
           return new Response("Callback could not be reconciled; retry", { status: 500 });
         }
 
+        const result = data as { matched?: boolean; applied?: boolean } | null;
+        if (!result?.matched) {
+          // A valid provider callback that does not match a saved reference must
+          // remain retryable instead of being silently acknowledged and lost.
+          return new Response("No matching transaction; retry", { status: 503 });
+        }
+
         // Do not disclose transaction/customer details to the provider.
-        return Response.json({ received: true, processed: Boolean((data as { applied?: boolean } | null)?.applied) });
+        return Response.json({ received: true, processed: Boolean(result.applied) });
       },
     },
   },
