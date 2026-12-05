@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { getCustomerProducts, purchaseData } from "@/lib/vtu.functions";
+import { getCustomerProducts, getRecentPurchaseRecipients, purchaseData } from "@/lib/vtu.functions";
 
 type DataProduct = {
   id: string;
@@ -11,35 +11,63 @@ type DataProduct = {
   validity: string | null;
   selling_price_kobo: number | null;
 };
+type RecentRecipient = { phone: string; networkName: string | null; service: string };
 
-const NETWORKS = ["All", "MTN", "Airtel", "GLO", "9mobile"];
-
-const networkStyles: Record<string, string> = {
-  MTN: "border-yellow-400 bg-yellow-50 text-yellow-900",
-  Airtel: "border-red-300 bg-red-50 text-red-700",
-  GLO: "border-green-300 bg-green-50 text-green-800",
-  "9mobile": "border-lime-300 bg-lime-50 text-lime-800",
-};
+const NETWORKS = [
+  { name: "MTN", mark: "MTN", active: "border-yellow-400 bg-yellow-50 text-yellow-950", card: "border-yellow-300 bg-gradient-to-br from-yellow-300 via-amber-300 to-yellow-200", button: "bg-yellow-400 text-yellow-950 hover:bg-yellow-300" },
+  { name: "Airtel", mark: "A", active: "border-red-400 bg-red-50 text-red-800", card: "border-red-200 bg-gradient-to-br from-red-500 via-rose-500 to-red-400 text-white", button: "bg-red-600 text-white hover:bg-red-500" },
+  { name: "Glo", mark: "Glo", active: "border-green-400 bg-green-50 text-green-900", card: "border-green-200 bg-gradient-to-br from-green-500 via-emerald-500 to-green-400 text-white", button: "bg-green-600 text-white hover:bg-green-500" },
+  { name: "9mobile", mark: "9", active: "border-lime-400 bg-lime-50 text-lime-900", card: "border-lime-200 bg-gradient-to-br from-lime-400 via-lime-300 to-green-200 text-lime-950", button: "bg-lime-500 text-lime-950 hover:bg-lime-400" },
+] as const;
 
 export function CustomerDataPlans() {
   const [products, setProducts] = useState<DataProduct[]>([]);
-  const [network, setNetwork] = useState("All");
+  const [network, setNetwork] = useState<string>("MTN");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const qc = useQueryClient();
   const [recipientPhone, setRecipientPhone] = useState("");
+  const [recents, setRecents] = useState<RecentRecipient[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [requestId, setRequestId] = useState<string | null>(null);
+  const qc = useQueryClient();
+
+  const selectedNetwork = NETWORKS.find((item) => item.name.toLowerCase() === network.toLowerCase()) ?? NETWORKS[0];
+  const visibleProducts = useMemo(() => products.filter((p) => p.network_name.toLowerCase() === network.toLowerCase()), [products, network]);
+  const selected = visibleProducts.find((p) => p.id === selectedId);
+  const visibleRecents = recents.filter((r) => !r.networkName || r.networkName.toLowerCase() === network.toLowerCase());
+  const formatPrice = (kobo: number | null) => kobo === null ? "Price unavailable" : `₦${(kobo / 100).toLocaleString("en-NG")}`;
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([getCustomerProducts(), getRecentPurchaseRecipients()])
+      .then(([result, recent]) => {
+        if (!active) return;
+        const dataProducts = result.products.filter((p) => p.service === "data") as DataProduct[];
+        setProducts(dataProducts);
+        setRecents(recent);
+        const firstNetwork = NETWORKS.find((n) => dataProducts.some((p) => p.network_name.toLowerCase() === n.name.toLowerCase()));
+        const initialNetwork = firstNetwork?.name ?? "MTN";
+        setNetwork(initialNetwork);
+        setSelectedId(dataProducts.find((p) => p.network_name.toLowerCase() === initialNetwork.toLowerCase())?.id ?? null);
+      })
+      .catch(() => { if (active) setError("We couldn't load your data plans. Please refresh and try again."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  function chooseNetwork(name: string) {
+    setNetwork(name);
+    const first = products.find((p) => p.network_name.toLowerCase() === name.toLowerCase());
+    setSelectedId(first?.id ?? null);
+  }
 
   function handlePurchase() {
-    if (!selected) return;
-    const cleanPhone = recipientPhone.replace(/\D/g, "");
-    if (cleanPhone.length !== 11 || !cleanPhone.startsWith("0")) {
-      toast.error("Enter a valid Nigerian phone number (e.g. 08012345678).");
-      return;
-    }
+    const cleanPhone = recipientPhone.replace(/\\D/g, "");
+    if (!selected) { toast.error("Select a data plan first."); return; }
+    if (!/^0\\d{10}$/.test(cleanPhone)) { toast.error("Enter a valid Nigerian phone number (e.g. 08012345678)."); return; }
+    setRecipientPhone(cleanPhone);
     setRequestId(crypto.randomUUID());
     setConfirmationOpen(true);
   }
@@ -53,172 +81,87 @@ export function CustomerDataPlans() {
       setRecipientPhone("");
       setConfirmationOpen(false);
       setRequestId(null);
+      const latest = await getRecentPurchaseRecipients();
+      setRecents(latest);
       await qc.invalidateQueries({ queryKey: ["wallet"] });
       await qc.invalidateQueries({ queryKey: ["customer-purchase-badges"] });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Purchase failed.");
-    } finally {
-      setSubmitting(false);
-    }
+      toast.error(err instanceof Error ? err.message : "Purchase failed or needs review.");
+      // Refresh history in case the provider confirmed success while the page was waiting.
+      try { setRecents(await getRecentPurchaseRecipients()); } catch { /* keep the current recent list */ }
+    } finally { setSubmitting(false); }
   }
-
-  useEffect(() => {
-    let active = true;
-    getCustomerProducts()
-      .then((result) => {
-        if (active) {
-          const dataProducts = result.products.filter(
-            (product) => product.service === "data"
-          ) as DataProduct[];
-          setProducts(dataProducts);
-          setSelectedId(dataProducts[0]?.id ?? null);
-        }
-      })
-      .catch(() => {
-        if (active) setError("We couldn't load data plans. Please try again.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const visibleProducts = useMemo(
-    () =>
-      products.filter(
-        (product) =>
-          network === "All" ||
-          product.network_name.toLowerCase() === network.toLowerCase()
-      ),
-    [products, network]
-  );
-
-  const selected = visibleProducts.find((product) => product.id === selectedId);
-  const formatPrice = (kobo: number | null) =>
-    kobo === null
-      ? "Price unavailable"
-      : `₦${(kobo / 100).toLocaleString("en-NG")}`;
 
   return (
     <section className="space-y-5">
-      <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-primary/75 p-5 text-primary-foreground shadow-soft">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] opacity-80">Smart Browsers data store</p>
-        <h2 className="mt-2 font-display text-2xl font-bold">Stay connected for less.</h2>
-        <p className="mt-1 max-w-sm text-sm opacity-85">Choose your network and find a bundle that works for you.</p>
-        <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium">
-          <span className="rounded-full bg-white/15 px-3 py-1.5">MTN</span>
-          <span className="rounded-full bg-white/15 px-3 py-1.5">Airtel</span>
-          <span className="rounded-full bg-white/15 px-3 py-1.5">Glo</span>
-          <span className="rounded-full bg-white/15 px-3 py-1.5">9mobile</span>
+      <div className="rounded-3xl border bg-card p-4 shadow-soft sm:p-5">
+        <div className="grid grid-cols-4 gap-2 sm:gap-4">
+          {NETWORKS.map((item) => {
+            const active = network.toLowerCase() === item.name.toLowerCase();
+            return <button key={item.name} type="button" onClick={() => chooseNetwork(item.name)} aria-pressed={active} className={`flex flex-col items-center gap-2 rounded-2xl border-2 p-2 transition ${active ? item.active + " shadow-sm" : "border-transparent bg-muted/50 text-muted-foreground opacity-75 hover:opacity-100"}`}>
+              <span className={`grid size-14 place-items-center rounded-full border-4 bg-white text-base font-black shadow-sm ${active ? item.active : "border-border"}`}>{item.mark}</span>
+              <span className="text-xs font-semibold sm:text-sm">{item.name}</span>
+            </button>;
+          })}
         </div>
-      </div>
-
-      <div className="space-y-3">
-        <div>
-          <h3 className="font-display text-lg font-semibold">Choose a network</h3>
-          <p className="text-sm text-muted-foreground">Select a provider to view its available bundles.</p>
-        </div>
-        <div className="grid grid-cols-5 gap-2">
-          {NETWORKS.map((name) => (
-            <button
-              key={name}
-              type="button"
-              onClick={() => setNetwork(name)}
-              className={`rounded-xl border px-2 py-3 text-xs font-semibold transition-all ${network === name ? "border-primary bg-primary text-primary-foreground shadow-sm" : "border-border bg-card text-muted-foreground hover:border-primary/50"}`}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="space-y-3">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <h3 className="font-display text-lg font-semibold">Available data plans</h3>
-            <p className="text-sm text-muted-foreground">Tap a plan to review it.</p>
+        <div className="mt-5">
+          <label htmlFor="data-recipient-phone" className="sr-only">Recipient phone number</label>
+          <div className="flex items-center gap-3 rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-4 py-3 focus-within:border-sky-400">
+            <span className="text-2xl text-sky-700">▯</span>
+            <input id="data-recipient-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Input phone number" value={recipientPhone} onChange={(e) => setRecipientPhone(e.target.value)} className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:text-muted-foreground sm:text-lg" />
+            <span className="rounded-xl bg-sky-100 px-3 py-2 text-xs font-bold text-sky-800">☎</span>
           </div>
+        </div>
+      </div>
+
+      {visibleRecents.length > 0 && <section className="space-y-2">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground"><span>◷</span> Recent numbers</h3>
+        <div className="flex gap-2 overflow-x-auto pb-2">
+          {visibleRecents.map((recent, index) => <button key={`${recent.phone}-${index}`} type="button" onClick={() => setRecipientPhone(recent.phone)} className="flex shrink-0 items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2.5 text-sm font-semibold text-foreground hover:border-sky-400">
+            <span className={`grid size-8 place-items-center rounded-full bg-white text-[10px] font-black ${selectedNetwork.active}`}>{selectedNetwork.mark}</span>{recent.phone}
+          </button>)}
+        </div>
+      </section>}
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div><h3 className="font-display text-lg font-semibold">{network} data plans</h3><p className="text-sm text-muted-foreground">Choose a bundle to continue.</p></div>
           {!loading && <span className="text-xs text-muted-foreground">{visibleProducts.length} plans</span>}
         </div>
-
         {loading && <div className="rounded-2xl border bg-card p-8 text-center text-sm text-muted-foreground">Loading data plans…</div>}
         {error && <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">{error}</p>}
-        {!loading && !error && visibleProducts.length === 0 && (
-          <div className="rounded-2xl border border-dashed bg-card p-8 text-center">
-            <h4 className="font-semibold">No bundles available yet</h4>
-            <p className="mt-1 text-sm text-muted-foreground">There are no active data plans for this network right now.</p>
-          </div>
-        )}
-
+        {!loading && !error && visibleProducts.length === 0 && <div className="rounded-2xl border border-dashed bg-card p-8 text-center"><p className="font-semibold">No {network} plans available</p><p className="mt-1 text-sm text-muted-foreground">Try another network or check back later.</p></div>}
         <div className="grid gap-3 sm:grid-cols-2">
           {visibleProducts.map((product) => {
             const active = product.id === selectedId;
-            return (
-              <button
-                key={product.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setSelectedId(product.id)}
-                className={`rounded-2xl border p-4 text-left transition-all ${active ? "border-primary bg-primary/5 ring-2 ring-primary/20" : "border-border bg-card hover:border-primary/50"}`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <span className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold ${networkStyles[product.network_name] ?? "border-border bg-muted text-foreground"}`}>{product.network_name}</span>
-                  {active && <span className="text-xs font-semibold text-primary">Selected</span>}
-                </div>
-                <p className="mt-4 font-display text-xl font-bold">{product.plan_name}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{product.validity || "Validity not specified"}</p>
-                <div className="mt-4 flex items-center justify-between border-t pt-3">
-                  <span className="text-xs text-muted-foreground">Bundle price</span>
-                  <span className="text-lg font-bold">{formatPrice(product.selling_price_kobo)}</span>
-                </div>
-              </button>
-            );
+            return <button key={product.id} type="button" aria-pressed={active} onClick={() => setSelectedId(product.id)} className={`overflow-hidden rounded-3xl border text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${active ? "ring-2 ring-offset-2 ring-primary" : ""}`}>
+              <div className={`min-h-32 p-4 ${selectedNetwork.card}`}>
+                <span className="inline-grid size-9 place-items-center rounded-xl border border-white/60 bg-white/90 text-xs font-black text-slate-900 shadow-sm">{selectedNetwork.mark}</span>
+                <p className="mt-3 font-display text-3xl font-black tracking-tight">{product.plan_name}</p>
+                <p className="mt-1 text-sm font-medium opacity-90">{product.validity || "Validity not specified"}</p>
+              </div>
+              <div className="space-y-3 bg-card p-4">
+                <div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">Bundle price</span><span className="text-xl font-extrabold">{formatPrice(product.selling_price_kobo)}</span></div>
+                <span className={`block rounded-xl px-4 py-3 text-center text-sm font-bold ${selectedNetwork.button}`}>{active ? "Selected" : "Select plan"}</span>
+              </div>
+            </button>;
           })}
         </div>
       </div>
 
-      {selected && (
-        <div className="space-y-4 rounded-2xl border bg-card p-5 shadow-soft">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your selection</p>
-              <p className="mt-1 font-semibold">{selected.network_name} · {selected.plan_name}</p>
-              <p className="text-sm text-muted-foreground">{selected.validity || "Validity not specified"}</p>
-            </div>
-            <p className="text-xl font-bold">{formatPrice(selected.selling_price_kobo)}</p>
-          </div>
-          <div>
-            <label htmlFor="recipient-phone" className="text-xs font-semibold uppercase text-muted-foreground">Recipient Phone Number</label>
-            <input id="recipient-phone" type="tel" inputMode="tel" placeholder="e.g. 08012345678" value={recipientPhone} onChange={(e) => setRecipientPhone(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border bg-background px-3 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
-          </div>
-          <button type="button" disabled={submitting || !recipientPhone} onClick={handlePurchase} className="h-12 w-full rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
-            {submitting ? "Processing..." : "Review purchase"}
-          </button>
+      {selected && <div className="space-y-4 rounded-2xl border bg-card p-5 shadow-soft">
+        <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your selection</p><p className="mt-1 font-semibold">{selected.network_name} · {selected.plan_name}</p><p className="text-sm text-muted-foreground">{selected.validity || "Validity not specified"}</p></div><p className="text-xl font-bold">{formatPrice(selected.selling_price_kobo)}</p></div>
+        <button type="button" disabled={submitting || !recipientPhone} onClick={handlePurchase} className={`h-12 w-full rounded-xl px-4 text-sm font-bold shadow transition disabled:cursor-not-allowed disabled:opacity-50 ${selectedNetwork.button}`}>Buy Now</button>
+      </div>}
+
+      {confirmationOpen && selected && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" role="presentation">
+        <div role="dialog" aria-modal="true" aria-labelledby="data-purchase-confirm-title" className="w-full max-w-md space-y-4 rounded-2xl border bg-card p-5 shadow-2xl">
+          <h2 id="data-purchase-confirm-title" className="text-lg font-bold">Confirm your data purchase</h2>
+          <div className="space-y-2 rounded-xl bg-muted/50 p-4 text-sm"><p>Network: <strong>{selected.network_name}</strong></p><p>Plan: <strong>{selected.plan_name}</strong></p><p>Recipient: <strong>{recipientPhone}</strong></p><p>Price: <strong>{formatPrice(selected.selling_price_kobo)}</strong></p></div>
+          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm"><p className="font-semibold text-amber-700 dark:text-amber-300">Check the phone number carefully.</p><p className="mt-1">Data sent to a wrong number may not be recoverable.</p></div>
+          <div className="grid grid-cols-2 gap-3"><button type="button" disabled={submitting} onClick={() => { setConfirmationOpen(false); setRequestId(null); }} className="rounded-xl border px-4 py-3 font-medium disabled:opacity-50">Cancel</button><button type="button" disabled={submitting} onClick={confirmPurchase} className={`rounded-xl px-4 py-3 font-semibold disabled:opacity-50 ${selectedNetwork.button}`}>{submitting ? "Processing..." : `Confirm & Pay ${formatPrice(selected.selling_price_kobo)}`}</button></div>
         </div>
-      )}
-      {confirmationOpen && selected && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" role="presentation">
-          <div role="dialog" aria-modal="true" aria-labelledby="data-purchase-confirm-title" className="w-full max-w-md space-y-4 rounded-2xl border bg-card p-5 shadow-2xl">
-            <h2 id="data-purchase-confirm-title" className="text-lg font-bold">Confirm your data purchase</h2>
-            <div className="space-y-2 rounded-xl bg-muted/50 p-4 text-sm">
-              <p><span className="text-muted-foreground">Network:</span> <strong>{selected.network_name}</strong></p>
-              <p><span className="text-muted-foreground">Plan:</span> <strong>{selected.plan_name}</strong></p>
-              <p><span className="text-muted-foreground">Recipient:</span> <strong>{recipientPhone}</strong></p>
-              <p><span className="text-muted-foreground">Price:</span> <strong>{formatPrice(selected.selling_price_kobo)}</strong></p>
-            </div>
-            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-              <p className="font-semibold text-amber-700 dark:text-amber-300">⚠️ Check the phone number carefully.</p>
-              <p className="mt-1">Data sent to a wrong number may not be recoverable. Smart Browsers cannot guarantee reversal of an incorrect recipient number.</p>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <button type="button" disabled={submitting} onClick={() => { setConfirmationOpen(false); setRequestId(null); }} className="rounded-xl border px-4 py-3 font-medium disabled:opacity-50">Cancel</button>
-              <button type="button" disabled={submitting} onClick={confirmPurchase} className="rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50">{submitting ? "Processing..." : `Confirm & Pay ${formatPrice(selected.selling_price_kobo)}`}</button>
-            </div>
-          </div>
-        </div>
-      )}
+      </div>}
     </section>
   );
 }
