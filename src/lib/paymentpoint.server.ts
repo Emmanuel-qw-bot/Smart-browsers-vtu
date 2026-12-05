@@ -52,10 +52,10 @@ export async function loadCreds(): Promise<{ enabled: boolean; creds: PaymentPoi
 export type VirtualAccount = { accountNumber: string; accountName: string; bankName: string; bankCode: string | null; customerId: string | null };
 export type PaymentPointIdentityType = "bvn" | "nin";
 
-/** A keyed, non-reversible fingerprint used only to enforce one identifier per account type. */
+/** Keyed fingerprint for duplicate checks. Raw BVN/NIN values are not persisted. */
 export function fingerprintPaymentPointIdentity(identityType: PaymentPointIdentityType, rawIdentity: string): string {
-  const digits = rawIdentity.replace(/\\D/g, "");
-  if (!/^\\d{11}$/.test(digits)) throw new Error(`Enter a valid 11-digit ${identityType.toUpperCase()}.`);
+  const digits = rawIdentity.replace(/\D/g, "");
+  if (!/^\d{11}$/.test(digits)) throw new Error(`Enter a valid 11-digit ${identityType.toUpperCase()}.`);
   const fingerprintKey = createHmac("sha256", key())
     .update("SmartBrowsers:PaymentPoint:identity-fingerprint:v1")
     .digest();
@@ -63,8 +63,6 @@ export function fingerprintPaymentPointIdentity(identityType: PaymentPointIdenti
     .update(`${identityType}:${digits}`)
     .digest("hex");
 }
-
-
 function to11Digits(raw: string): string {
   const digits = (raw || "").replace(/\D/g, "");
   if (digits.startsWith("0") && digits.length === 11) return digits;
@@ -84,14 +82,14 @@ export async function createVirtualAccount(
   }
   const idNumber = identity.idNumber.replace(/\D/g, "");
   if (!/^\d{11}$/.test(idNumber)) {
-    throw new Error(\`Enter a valid 11-digit \${identity.idType.toUpperCase()}.\`);
+    throw new Error(`Enter a valid 11-digit ${identity.idType.toUpperCase()}.`);
   }
   if (!Number.isSafeInteger(identity.amountNaira) || identity.amountNaira <= 0) {
     throw new Error("Enter a valid whole-naira funding amount.");
   }
 
   // Documented PaymentPoint OPay dynamic-account request.
-  // The documentation's sample Business ID is illustrative; use the saved admin Business ID.
+  // Use the Business ID saved by the administrator, not the documentation sample ID.
   const bankCode = ["20897"];
   const requestBody = {
     email: customer.email,
@@ -108,7 +106,7 @@ export async function createVirtualAccount(
   const res = await fetch("https://api.paymentpoint.co/api/v1/createVirtualAccount", {
     method: "POST",
     headers: {
-      Authorization: \`Bearer \${creds.apiSecret}\`,
+      Authorization: `Bearer ${creds.apiSecret}`,
       "Content-Type": "application/json",
       "api-key": creds.apiKey,
     },
@@ -120,11 +118,9 @@ export async function createVirtualAccount(
   let body: Record<string, unknown> | null = null;
   try {
     const parsed: unknown = rawResponse ? JSON.parse(rawResponse) : null;
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      body = parsed as Record<string, unknown>;
-    }
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) body = parsed as Record<string, unknown>;
   } catch {
-    throw new Error(\`PaymentPoint returned a non-JSON response (HTTP \${res.status}).\`);
+    throw new Error(`PaymentPoint returned a non-JSON response (HTTP ${res.status}).`);
   }
 
   const status = typeof body?.["status"] === "string" ? body["status"].toLowerCase() : null;
@@ -146,16 +142,13 @@ export async function createVirtualAccount(
   collect(dataValue);
 
   const account = candidates.find((candidate) => {
-    const accountNumber = candidate["accountNumber"] ?? candidate["account_number"] ??
-      candidate["accountNo"] ?? candidate["account_no"];
+    const number = candidate["accountNumber"] ?? candidate["account_number"] ?? candidate["accountNo"] ?? candidate["account_no"];
     const returnedBankCode = candidate["bankCode"] ?? candidate["bank_code"];
     const returnedType = candidate["accountType"] ?? candidate["account_type"];
-    const returnedAmount = candidate["amount"];
-    return !!accountNumber &&
-      String(accountNumber).trim().length >= 9 &&
+    return !!number && String(number).trim().length >= 9 &&
       String(returnedBankCode ?? "") === "20897" &&
       String(returnedType ?? "").toLowerCase() === "dynamic" &&
-      Number(returnedAmount) === identity.amountNaira;
+      Number(candidate["amount"]) === identity.amountNaira;
   });
 
   const errors = body?.["errors"];
@@ -163,21 +156,17 @@ export async function createVirtualAccount(
   const message = typeof body?.["message"] === "string" ? body["message"] : "";
   if (!res.ok || status !== "success" || errorList.length > 0 || !account) {
     const details = errorList.length ? JSON.stringify(errorList) : "";
+    const safeDetails = [message, details].filter(Boolean).join(" | ").replaceAll(idNumber, "[redacted]").slice(0, 320);
     throw new Error(
-      \`PaymentPoint OPay dynamic-account request failed (HTTP \${res.status}\${status ? \`, status: \${status}\` : ""})\` +
-      (message || details ? \`: \${[message, details].filter(Boolean).join(" | ").slice(0, 320)}\` :
-        ": response did not contain a matching OPay dynamic account and requested amount"),
+      `PaymentPoint OPay dynamic-account request failed (HTTP ${res.status}${status ? `, status: ${status}` : ""})` +
+      (safeDetails ? `: ${safeDetails}` : ": response did not contain a matching OPay dynamic account and requested amount"),
     );
   }
 
-  const accountNumber = String(
-    account["accountNumber"] ?? account["account_number"] ?? account["accountNo"] ?? account["account_no"],
-  ).trim();
+  const accountNumber = String(account["accountNumber"] ?? account["account_number"] ?? account["accountNo"] ?? account["account_no"]).trim();
   const rawCustomer = body?.["customer"] ??
     (dataValue && typeof dataValue === "object" ? (dataValue as Record<string, unknown>)["customer"] : undefined);
-  const customerRecord = rawCustomer && typeof rawCustomer === "object"
-    ? rawCustomer as Record<string, unknown>
-    : undefined;
+  const customerRecord = rawCustomer && typeof rawCustomer === "object" ? rawCustomer as Record<string, unknown> : undefined;
   const accountName = account["accountName"] ?? account["account_name"];
   const bankName = account["bankName"] ?? account["bank_name"] ?? account["bank"];
   const returnedCode = account["bankCode"] ?? account["bank_code"];
