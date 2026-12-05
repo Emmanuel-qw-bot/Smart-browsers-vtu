@@ -1,28 +1,53 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { createMyFundingAccount, getMyFundingAccount } from "@/lib/paymentpoint.functions";
 
+type IdentityType = "bvn" | "nin";
+
 export function FundingAccountCard() {
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["my-funding-account"], queryFn: () => getMyFundingAccount(), retry: false });
+  const q = useQuery({
+    queryKey: ["my-funding-account"],
+    queryFn: () => getMyFundingAccount(),
+    retry: false,
+    refetchInterval: 10000,
+  });
   const create = useServerFn(createMyFundingAccount);
+  const [idType, setIdType] = useState<IdentityType>("nin");
+  const [idNumber, setIdNumber] = useState("");
+  const [amount, setAmount] = useState("5000");
   const [busy, setBusy] = useState(false);
   const [creationError, setCreationError] = useState<string | null>(null);
-  const autoCreateStarted = useRef(false);
 
-  async function createAccount() {
+  async function createAccount(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    const cleanId = idNumber.replace(/\D/g, "");
+    const amountNaira = Number(amount);
+    if (!/^\d{11}$/.test(cleanId)) {
+      setCreationError(`Enter your own valid 11-digit ${idType.toUpperCase()}.`);
+      return;
+    }
+    if (!Number.isSafeInteger(amountNaira) || amountNaira <= 0 || amountNaira > 10_000_000) {
+      setCreationError("Enter a valid whole-naira amount.");
+      return;
+    }
+
     setBusy(true);
     setCreationError(null);
+    // Clear the raw identifier from component state immediately after building the server request.
+    const request = create({ data: { idType, idNumber: cleanId, amountNaira } });
+    setIdNumber("");
     try {
-      await create();
+      await request;
       await qc.invalidateQueries({ queryKey: ["my-funding-account"] });
       const refreshed = await q.refetch();
-      if (!refreshed.data?.account) {
-        throw new Error("PaymentPoint returned success, but the account was not found in Smart Browsers' saved accounts.");
+      if (!refreshed.data?.account?.accountNumber || refreshed.data.account.status !== "issued") {
+        throw new Error("PaymentPoint did not return a saved, usable OPay account. Check the request status or contact support.");
       }
-      toast.success("Your virtual account is ready.");
+      toast.success("Your OPay funding account is ready.");
     } catch (e) {
       const message = e instanceof Error ? e.message : "Unknown account creation error.";
       setCreationError(message);
@@ -32,55 +57,108 @@ export function FundingAccountCard() {
     }
   }
 
-  useEffect(() => {
-    if (!q.data?.live || q.data.account || busy || autoCreateStarted.current) return;
-    autoCreateStarted.current = true;
-    void createAccount();
-  }, [q.data?.live, q.data?.account, busy]);
-
   if (q.isLoading) {
-    return <section className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">Checking your bank transfer account…</p></section>;
+    return <section className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">Checking your bank transfer funding…</p></section>;
   }
   if (q.error || !q.data) {
     return (
       <section className="rounded-2xl border bg-card p-4">
-        <h3 className="font-bold">Bank transfer funding</h3>
+        <h3 className="font-bold">Fund with bank transfer</h3>
         <p className="mt-1 text-sm text-destructive">{q.error instanceof Error ? q.error.message : "Could not load your funding account."}</p>
         <button type="button" onClick={() => q.refetch()} className="mt-3 rounded-xl border px-4 py-2 text-sm font-semibold">Try again</button>
       </section>
     );
   }
 
-  const a = q.data.account;
+  const account = q.data.account;
+  const activeAccount = account && ["creating", "issued", "review_required"].includes(account.status);
+  const canCreate = !activeAccount && q.data.live && q.data.hasCredentials;
+
   return (
-    <section className="rounded-2xl border bg-card p-4">
-      <h3 className="font-bold">Fund with bank transfer</h3>
-      {a ? (
-        <div className="mt-2 space-y-1 text-sm">
-          <p>Transfer to your personal account below.</p>
-          <p className="font-mono text-2xl font-bold tracking-wider">{a.accountNumber}</p>
+    <section className="rounded-2xl border bg-card p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-bold">Fund with bank transfer</h3>
+        <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">OPay</span>
+      </div>
+
+      {account?.status === "issued" && account.accountNumber && (
+        <div className="mt-3 space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+          <p className="text-sm font-semibold text-emerald-900">Your OPay dynamic account is ready</p>
+          <p className="font-mono text-2xl font-extrabold tracking-wider text-emerald-950">{account.accountNumber}</p>
+          <p className="text-sm text-emerald-900">{account.accountName} · {account.bankName}</p>
+          {account.amountKobo > 0 && <p className="text-lg font-extrabold text-emerald-950">Transfer exactly ₦{(account.amountKobo / 100).toLocaleString("en-NG")}</p>}
+          <p className="text-xs text-emerald-900">This is an amount-specific, one-time account. Transfer the exact amount shown. Do not send a different amount.</p>
           {q.data.enabled
-            ? <p className="text-xs text-emerald-700">Automatic wallet credit is enabled.</p>
-            : <p className="text-xs text-amber-700">Your account exists, but automatic wallet credit is disabled. Do not transfer yet.</p>}
-          <p>{a.bankName} · {a.accountName}</p>
-          <button type="button" onClick={() => { void navigator.clipboard?.writeText(a.accountNumber); toast.success("Account number copied"); }} className="mt-2 rounded-xl border px-3 py-2 text-sm font-semibold">Copy account number</button>
+            ? <p className="text-xs font-semibold text-emerald-800">Automatic wallet credit is enabled. Your wallet will be credited after the verified PaymentPoint webhook confirms payment.</p>
+            : <p className="text-xs font-semibold text-amber-800">Automatic wallet credit is currently OFF. Do not transfer until Smart Browsers enables funding.</p>}
+          <button type="button" onClick={() => { void navigator.clipboard?.writeText(account.accountNumber ?? ""); toast.success("Account number copied"); }} className="mt-1 rounded-xl border border-emerald-300 bg-white px-3 py-2 text-sm font-semibold text-emerald-900">Copy account number</button>
+          <p className="text-xs text-muted-foreground">Request created {new Date(account.createdAt).toLocaleString("en-NG")}</p>
         </div>
-      ) : (
-        <div className="mt-2 space-y-3">
-          <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
-            {busy
-              ? "Requesting your personal virtual account from PaymentPoint…"
-              : !q.data.hasCredentials
-                ? "PaymentPoint credentials are not fully configured. Please contact the administrator."
-                : !q.data.live
-                  ? "PaymentPoint has not passed its admin connection test yet."
-                  : "Your personal account has not been created yet."}
-          </p>
-          {creationError && <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"><p className="font-semibold">Account creation failed</p><p className="mt-1 break-words">{creationError}</p></div>}
-          <button type="button" onClick={() => void createAccount()} disabled={busy || !q.data.live} className="rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50">
-            {busy ? "Please wait…" : "Retry account creation"}
+      )}
+
+      {account?.status === "creating" && (
+        <p className="mt-3 rounded-xl bg-muted p-3 text-sm">Your OPay account request is processing. This page checks its status automatically. Please do not submit another request.</p>
+      )}
+      {account?.status === "review_required" && (
+        <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Your previous account request needs reconciliation. Please contact Smart Browsers support before requesting another account.</p>
+      )}
+      {account?.status === "paid" && (
+        <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+          <p className="font-semibold">Your previous OPay funding account has been paid.</p>
+          <p className="mt-1">You can generate another amount-specific account for your next wallet deposit.</p>
+        </div>
+      )}
+      {account?.status === "issued" && !account.accountNumber && (
+        <p className="mt-3 rounded-xl bg-muted p-3 text-sm">The provider account details are being saved. Refresh shortly.</p>
+      )}
+
+      {!activeAccount && (
+        <form onSubmit={createAccount} className="mt-4 space-y-3">
+          <div>
+            <p className="mb-2 text-sm font-semibold">Choose your identity type</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => { setIdType("bvn"); setIdNumber(""); setCreationError(null); }} aria-pressed={idType === "bvn"} className={`rounded-xl border px-3 py-3 text-sm font-semibold ${idType === "bvn" ? "border-primary bg-primary/10 text-primary" : "bg-background"}`}>BVN</button>
+              <button type="button" onClick={() => { setIdType("nin"); setIdNumber(""); setCreationError(null); }} aria-pressed={idType === "nin"} className={`rounded-xl border px-3 py-3 text-sm font-semibold ${idType === "nin" ? "border-primary bg-primary/10 text-primary" : "bg-background"}`}>NIN</button>
+            </div>
+          </div>
+          <label className="block text-sm font-semibold">
+            Your {idType.toUpperCase()} (11 digits)
+            <input
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={11}
+              value={idNumber}
+              onChange={(e) => { setIdNumber(e.target.value.replace(/\D/g, "").slice(0, 11)); setCreationError(null); }}
+              placeholder={`Enter your 11-digit ${idType.toUpperCase()}`}
+              className="mt-1.5 w-full rounded-xl border bg-background px-3 py-3 text-base"
+              required
+            />
+          </label>
+          <label className="block text-sm font-semibold">
+            Amount you want to add to your wallet (₦)
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={10000000}
+              step={1}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="mt-1.5 w-full rounded-xl border bg-background px-3 py-3 text-base"
+              required
+            />
+          </label>
+          <div className="rounded-xl bg-muted p-3 text-xs leading-relaxed text-muted-foreground">
+            PaymentPoint requires your identity details to generate an OPay dynamic account. Your BVN/NIN is sent to PaymentPoint for this request; Smart Browsers does not store the number itself. A protected fingerprint is kept only to stop the same identifier being linked to another account. Use only your own identity. BVN enrolment is for people aged 18 and above; customers under 18 should use their own NIN.
+          </div>
+          {creationError && <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"><p className="font-semibold">Account request failed</p><p className="mt-1 break-words">{creationError}</p></div>}
+          {!q.data.hasCredentials && <p className="text-sm text-amber-800">PaymentPoint credentials have not been configured by the administrator.</p>}
+          <button type="submit" disabled={busy || !canCreate || idNumber.length !== 11 || !Number.isSafeInteger(Number(amount)) || Number(amount) <= 0} className="w-full rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50">
+            {busy ? "Creating OPay account…" : "Generate OPay funding account"}
           </button>
-        </div>
+          <p className="text-xs text-muted-foreground">Each OPay account is one-time and amount-specific. A new account is generated for each separate deposit.</p>
+        </form>
       )}
     </section>
   );
