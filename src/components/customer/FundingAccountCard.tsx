@@ -56,6 +56,8 @@ export function FundingAccountCard() {
     } catch (e) {
       const message = e instanceof Error ? e.message : "Unknown account creation error.";
       setCreationError(message);
+      await qc.invalidateQueries({ queryKey: ["my-funding-account"] });
+      await q.refetch();
       toast.error(message);
     } finally {
       setBusy(false);
@@ -105,7 +107,7 @@ export function FundingAccountCard() {
         <p className="mt-3 rounded-xl bg-muted p-3 text-sm">Your OPay account request is processing. This page checks its status automatically. Please do not submit another request.</p>
       )}
       {account?.status === "review_required" && (
-        <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Your previous account request needs reconciliation. Please contact Smart Browsers support before requesting another account.</p>
+        <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><p className="font-semibold">Your request is on hold for review.</p><p className="mt-1">PaymentPoint may have created your customer record, but it did not confirm an OPay account. We have blocked another request to prevent duplicates. Please contact Smart Browsers support; do not transfer money or submit another request yet.</p>{account.lastError && <p className="mt-2 break-words text-xs">{account.lastError}</p>}</div>
       )}
       {account?.status === "paid" && (
         <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
