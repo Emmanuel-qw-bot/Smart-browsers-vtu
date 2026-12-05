@@ -51,11 +51,20 @@ export async function loadCreds(): Promise<{ enabled: boolean; creds: PaymentPoi
 
 export type VirtualAccount = { accountNumber: string; accountName: string; bankName: string; bankCode: string | null; customerId: string | null };
 
+function to11Digits(raw: string): string {
+  const digits = (raw || "").replace(/\D/g, "");
+  if (digits.startsWith("0") && digits.length === 11) return digits;
+  if (digits.startsWith("234") && digits.length === 13) return "0" + digits.slice(3);
+  if (digits.length === 10) return "0" + digits;
+  return digits;
+}
+
 export async function createVirtualAccount(creds: PaymentPointCreds, customer: { email: string; name: string; phone: string }): Promise<VirtualAccount> {
+  const phoneNumber = to11Digits(customer.phone);
   const res = await fetch("https://api.paymentpoint.co/api/v1/createVirtualAccount", {
     method: "POST",
     headers: { Authorization: `Bearer ${creds.apiSecret}`, "Content-Type": "application/json", "api-key": creds.apiKey },
-    body: JSON.stringify({ email: customer.email, name: customer.name, phoneNumber: customer.phone, bankCode: creds.bankCodes, businessId: creds.businessId }),
+    body: JSON.stringify({ email: customer.email, name: customer.name, phoneNumber, bankCode: creds.bankCodes, businessId: creds.businessId }),
   });
   const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
   const accounts = (body?.["bankAccounts"] ?? body?.["accounts"]) as Array<Record<string, unknown>> | undefined;
