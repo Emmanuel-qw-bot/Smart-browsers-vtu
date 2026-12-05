@@ -1,8 +1,20 @@
 -- PaymentPoint OPay dynamic accounts with BVN/NIN deduplication.
 -- Raw BVN/NIN values are sent to PaymentPoint only and are not stored in Smart Browsers.
 -- Smart Browsers stores a keyed fingerprint and a record of the customer's processing acknowledgement.
+-- Reset the old PalmPay/static connection state. Wallet credits remain OFF until
+-- the OPay dynamic-account and webhook flow passes a controlled live test.
 UPDATE public.payment_gateway_settings
-SET bank_codes = ARRAY['20897'], updated_at = now()
+SET bank_codes = ARRAY['20897'],
+    enabled = false,
+    connection_status = CASE
+      WHEN business_id IS NOT NULL
+       AND api_key_encrypted IS NOT NULL
+       AND api_secret_encrypted IS NOT NULL
+      THEN 'saved'
+      ELSE 'not_configured'
+    END,
+    last_error = NULL,
+    updated_at = now()
 WHERE id = true;
 
 CREATE TABLE IF NOT EXISTS public.paymentpoint_customer_identities (
