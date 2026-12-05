@@ -282,7 +282,7 @@ export const getRecentPurchaseRecipients = createServerFn({ method: "GET" })
       const phone = normalizePhone(row.phone ?? "");
       const network = (row.network_name ?? "").toLowerCase();
       const key = `${network}:${phone}`;
-      if (!/^0\\d{10}$/.test(phone) || seen.has(key)) return false;
+      if (!/^0[789][01]\d{8}$/.test(phone) || seen.has(key)) return false;
       seen.add(key);
       return true;
     }).map((row) => ({ phone: normalizePhone(row.phone ?? ""), networkName: row.network_name, service: row.service }));
