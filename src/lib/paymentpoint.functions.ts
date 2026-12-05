@@ -46,7 +46,7 @@ export const savePaymentPointSettings = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Connects by creating (or reusing) the admin's own funding account — proves all three keys work. */
+/** Verifies the provider request and persists the administrator's own account before marking connected. */
 export const testPaymentPointConnection = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -54,22 +54,54 @@ export const testPaymentPointConnection = createServerFn({ method: "POST" })
     const { adminDb, loadCreds, createVirtualAccount } = await import("./paymentpoint.server");
     const db = await adminDb();
     const now = new Date().toISOString();
-    const { creds } = await loadCreds();
-    if (!creds) throw new Error("Enter Business ID, API Key and Secret Key first.");
-    const existing = await db.from("customer_virtual_accounts").select("account_number").eq("user_id", context.userId).maybeSingle();
-    if (existing.data) {
-      await db.from("payment_gateway_settings").update({ connection_status: "connected", last_checked_at: now, last_error: null }).eq("id", true);
-      return { connected: true };
-    }
-    const { data: p } = await db.from("profiles").select("full_name, email, phone").eq("id", context.userId).single();
     try {
+      const { creds } = await loadCreds();
+      if (!creds) throw new Error("PaymentPoint credentials are missing or could not be decrypted. Check the API key, secret, business ID, and server encryption key.");
+
+      const { data: existing, error: existingError } = await db.from("customer_virtual_accounts")
+        .select("account_number, account_name, bank_name").eq("user_id", context.userId).maybeSingle();
+      if (existingError) throw new Error(`Could not check the administrator's saved account: ${existingError.message}`);
+
+      // Do not create a second provider account when the admin already has one saved.
+      if (existing?.account_number) {
+        const { error: statusError } = await db.from("payment_gateway_settings")
+          .update({ connection_status: "connected", last_checked_at: now, last_error: null }).eq("id", true);
+        if (statusError) throw new Error(`Account exists, but connection status could not be saved: ${statusError.message}`);
+        return { connected: true, accountNumber: existing.account_number };
+      }
+
+      const { data: p, error: profileError } = await db.from("profiles")
+        .select("full_name, email, phone").eq("id", context.userId).single();
+      if (profileError || !p) throw new Error(`Could not load administrator profile: ${profileError?.message ?? "profile not found"}`);
+      if (!p.email || !p.phone || !p.full_name) {
+        throw new Error("Complete your profile name, email, and phone number before connecting PaymentPoint.");
+      }
+
       const va = await createVirtualAccount(creds, { email: p.email, name: p.full_name, phone: p.phone });
-      await db.from("customer_virtual_accounts").insert({ user_id: context.userId, account_number: va.accountNumber, account_name: va.accountName, bank_name: va.bankName, bank_code: va.bankCode, provider_customer_id: va.customerId });
-      await db.from("payment_gateway_settings").update({ connection_status: "connected", last_checked_at: now, last_error: null }).eq("id", true);
-      return { connected: true };
+      const { error: insertError } = await db.from("customer_virtual_accounts").insert({
+        user_id: context.userId,
+        account_number: va.accountNumber,
+        account_name: va.accountName,
+        bank_name: va.bankName,
+        bank_code: va.bankCode,
+        provider_customer_id: va.customerId,
+      });
+      if (insertError) {
+        const { data: saved } = await db.from("customer_virtual_accounts")
+          .select("account_number").eq("user_id", context.userId).maybeSingle();
+        if (!saved?.account_number) {
+          throw new Error(`PaymentPoint returned account ${va.accountNumber}, but Smart Browsers could not save it: ${insertError.message}. Do not repeat the provider request until this account is reconciled.`);
+        }
+      }
+
+      const { error: statusError } = await db.from("payment_gateway_settings")
+        .update({ connection_status: "connected", last_checked_at: now, last_error: null }).eq("id", true);
+      if (statusError) throw new Error(`Account ${va.accountNumber} was saved, but connection status could not be updated: ${statusError.message}`);
+      return { connected: true, accountNumber: va.accountNumber };
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Connection failed";
-      await db.from("payment_gateway_settings").update({ connection_status: "error", last_checked_at: now, last_error: msg }).eq("id", true);
+      const msg = e instanceof Error ? e.message : "PaymentPoint connection failed.";
+      await db.from("payment_gateway_settings")
+        .update({ connection_status: "error", last_checked_at: now, last_error: msg.slice(0, 500) }).eq("id", true);
       throw new Error(msg);
     }
   });
