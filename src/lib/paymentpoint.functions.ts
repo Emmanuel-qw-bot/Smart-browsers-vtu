@@ -55,7 +55,7 @@ export const releaseReviewedPaymentPointAccountRequest = createServerFn({ method
     const { error: updateError } = await db.from("paymentpoint_dynamic_accounts")
       .update({
         status: "failed",
-        last_error: [request.last_error, note].filter(Boolean).join("\\n").slice(0, 700),
+        last_error: [request.last_error, note].filter(Boolean).join("\n").slice(0, 700),
         updated_at: now,
       })
       .eq("id", data.accountRequestId)
