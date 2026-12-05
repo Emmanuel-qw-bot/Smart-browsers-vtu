@@ -66,15 +66,15 @@ export async function createVirtualAccount(creds: PaymentPointCreds, customer: {
   }
   const bankCode = creds.bankCodes && creds.bankCodes.length > 0 ? creds.bankCodes : ["20946"];
 
-  // Static accounts are permanent and suitable for recurring wallet funding.
-  // Dynamic accounts require an amount and are not appropriate for customer wallets.
+  // The PaymentPoint standard/reserved-account sample uses these five fields.
+  // The documentation shows accountType + amount for dynamic OPay accounts only.
+  // Do not send accountType: "static" here; it is not part of the standard request body.
   const requestBody = {
     email: customer.email,
     name: customer.name,
     phoneNumber,
     bankCode,
     businessId: creds.businessId,
-    accountType: "static",
   };
 
   const res = await fetch("https://api.paymentpoint.co/api/v1/createVirtualAccount", {
