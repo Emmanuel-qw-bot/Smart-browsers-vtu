@@ -9,7 +9,7 @@ export function HomepageSlideshow() {
 
   useEffect(() => {
     let active = true;
-    loadHomepageSlides().then((slides) => { if (active && slides.length) { setUrls(slides.map((s) => s.url)); setIndex(0); } }).catch(() => {});
+    loadHomepageSlides().then((slides) => { if (active) { setUrls([FALLBACK_SLIDE_URL, ...slides.map((s) => s.url)]); setIndex(0); } }).catch(() => {});
     setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     return () => { active = false; };
   }, []);
