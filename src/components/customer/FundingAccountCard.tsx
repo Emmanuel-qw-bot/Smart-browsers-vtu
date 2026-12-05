@@ -27,6 +27,10 @@ export function FundingAccountCard() {
     if (busy) return;
     const cleanId = idNumber.replace(/\D/g, "");
     const amountNaira = Number(amount);
+    if (!identityConsent) {
+      setCreationError("Confirm that this is your own identity and that PaymentPoint may verify it.");
+      return;
+    }
     if (!/^\d{11}$/.test(cleanId)) {
       setCreationError(`Enter your own valid 11-digit ${idType.toUpperCase()}.`);
       return;
@@ -39,7 +43,7 @@ export function FundingAccountCard() {
     setBusy(true);
     setCreationError(null);
     // Clear the raw identifier from component state immediately after building the server request.
-    const request = create({ data: { idType, idNumber: cleanId, amountNaira, identityConsent: true } });
+    const request = create({ data: { idType, idNumber: cleanId, amountNaira, identityConsent } });
     setIdNumber("");
     try {
       await request;
@@ -84,11 +88,11 @@ export function FundingAccountCard() {
 
       {account?.status === "issued" && account.accountNumber && (
         <div className="mt-3 space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-          <p className="text-sm font-semibold text-emerald-900">Your OPay dynamic account is ready</p>
+          <p className="text-sm font-semibold text-emerald-900">{account.accountType === "dynamic" ? "Your OPay dynamic account is ready" : "Your dedicated bank account is ready"}</p>
           <p className="font-mono text-2xl font-extrabold tracking-wider text-emerald-950">{account.accountNumber}</p>
           <p className="text-sm text-emerald-900">{account.accountName} · {account.bankName}</p>
           {account.amountKobo > 0 && <p className="text-lg font-extrabold text-emerald-950">Transfer exactly ₦{(account.amountKobo / 100).toLocaleString("en-NG")}</p>}
-          <p className="text-xs text-emerald-900">This is an amount-specific, one-time account. Transfer the exact amount shown. Do not send a different amount.</p>
+          {account.accountType === "dynamic" && <p className="text-xs text-emerald-900">This is an amount-specific, one-time account. Transfer the exact amount shown. Do not send a different amount.</p>}
           {q.data.enabled
             ? <p className="text-xs font-semibold text-emerald-800">Automatic wallet credit is enabled. Your wallet will be credited after the verified PaymentPoint webhook confirms payment.</p>
             : <p className="text-xs font-semibold text-amber-800">Automatic wallet credit is currently OFF. Do not transfer until Smart Browsers enables funding.</p>}
