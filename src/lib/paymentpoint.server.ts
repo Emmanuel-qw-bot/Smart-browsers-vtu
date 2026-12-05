@@ -52,6 +52,22 @@ export async function loadCreds(): Promise<{ enabled: boolean; creds: PaymentPoi
 export type VirtualAccount = { accountNumber: string; accountName: string; bankName: string; bankCode: string | null; customerId: string | null };
 export type PaymentPointIdentityType = "bvn" | "nin";
 
+export class PaymentPointAccountCreationError extends Error {
+  readonly outcome: "failed" | "review_required";
+  readonly providerCustomerId: string | null;
+
+  constructor(
+    message: string,
+    outcome: "failed" | "review_required",
+    providerCustomerId: string | null = null,
+  ) {
+    super(message);
+    this.name = "PaymentPointAccountCreationError";
+    this.outcome = outcome;
+    this.providerCustomerId = providerCustomerId;
+  }
+}
+
 /** Keyed fingerprint for duplicate checks. Raw BVN/NIN values are not persisted. */
 export function fingerprintPaymentPointIdentity(identityType: PaymentPointIdentityType, rawIdentity: string): string {
   const digits = rawIdentity.replace(/\D/g, "");
@@ -154,19 +170,29 @@ export async function createVirtualAccount(
   const errors = body?.["errors"];
   const errorList = Array.isArray(errors) ? errors : [];
   const message = typeof body?.["message"] === "string" ? body["message"] : "";
+  const rawCustomer = body?.["customer"] ??
+    (dataValue && typeof dataValue === "object" ? (dataValue as Record<string, unknown>)["customer"] : undefined);
+  const customerRecord = rawCustomer && typeof rawCustomer === "object" ? rawCustomer as Record<string, unknown> : undefined;
+  const rawCustomerId = customerRecord?.["customer_id"] ??
+    customerRecord?.["customerId"] ??
+    customerRecord?.["id"];
+  const providerCustomerId = rawCustomerId ? String(rawCustomerId).slice(0, 160) : null;
+
   if (!res.ok || status !== "success" || errorList.length > 0 || !account) {
     const details = errorList.length ? JSON.stringify(errorList) : "";
     const safeDetails = [message, details].filter(Boolean).join(" | ").replaceAll(idNumber, "[redacted]").slice(0, 320);
-    throw new Error(
-      `PaymentPoint OPay dynamic-account request failed (HTTP ${res.status}${status ? `, status: ${status}` : ""})` +
-      (safeDetails ? `: ${safeDetails}` : ": response did not contain a matching OPay dynamic account and requested amount"),
+    const clearlyRejected = res.status >= 400 && res.status < 500 && status !== "success";
+    const summary = res.ok && status === "success"
+      ? "PaymentPoint accepted the customer request but did not return a usable OPay dynamic account. The request must be reviewed before retrying."
+      : `PaymentPoint OPay dynamic-account request was not completed (HTTP ${res.status}${status ? `, status: ${status}` : ""}).`;
+    throw new PaymentPointAccountCreationError(
+      `${summary}${safeDetails ? ` Provider response: ${safeDetails}` : ""}`,
+      clearlyRejected ? "failed" : "review_required",
+      providerCustomerId,
     );
   }
 
   const accountNumber = String(account["accountNumber"] ?? account["account_number"] ?? account["accountNo"] ?? account["account_no"]).trim();
-  const rawCustomer = body?.["customer"] ??
-    (dataValue && typeof dataValue === "object" ? (dataValue as Record<string, unknown>)["customer"] : undefined);
-  const customerRecord = rawCustomer && typeof rawCustomer === "object" ? rawCustomer as Record<string, unknown> : undefined;
   const accountName = account["accountName"] ?? account["account_name"];
   const bankName = account["bankName"] ?? account["bank_name"] ?? account["bank"];
   const returnedCode = account["bankCode"] ?? account["bank_code"];
