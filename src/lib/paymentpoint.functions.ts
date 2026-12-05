@@ -17,12 +17,51 @@ export const getPaymentPointAdmin = createServerFn({ method: "GET" })
       .select("enabled, business_id, api_key_encrypted, api_secret_encrypted, connection_status, last_checked_at, last_error").eq("id", true).maybeSingle();
     if (error || !data) return { ready: false as const };
     const deposits = await db.from("payment_gateway_deposits").select("provider_transaction_id, account_number, amount_paid_kobo, credited_kobo, status, created_at").order("created_at", { ascending: false }).limit(20);
+    const accountRequests = await db.from("paymentpoint_dynamic_accounts")
+      .select("id, user_id, provider_customer_id, account_number, amount_kobo, status, last_error, created_at")
+      .in("status", ["review_required", "failed"])
+      .order("created_at", { ascending: false })
+      .limit(20);
     return {
       ready: true as const, enabled: !!data.enabled, businessId: (data.business_id as string | null) ?? "",
       hasApiKey: !!data.api_key_encrypted, hasApiSecret: !!data.api_secret_encrypted,
       status: data.connection_status as string, lastCheckedAt: data.last_checked_at as string | null, lastError: data.last_error as string | null,
       deposits: (deposits.data ?? []) as Array<{ provider_transaction_id: string; account_number: string; amount_paid_kobo: number; credited_kobo: number; status: string; created_at: string }>,
+      accountRequests: (accountRequests.data ?? []) as Array<{ id: string; user_id: string; provider_customer_id: string | null; account_number: string | null; amount_kobo: number; status: string; last_error: string | null; created_at: string }>,
     };
+  });
+
+export const releaseReviewedPaymentPointAccountRequest = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({
+    accountRequestId: z.string().uuid(),
+    providerConfirmedNoAccount: z.literal(true),
+  }).parse(input))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { adminDb } = await import("./paymentpoint.server");
+    const db = await adminDb();
+    const { data: request, error } = await db.from("paymentpoint_dynamic_accounts")
+      .select("id, status, last_error")
+      .eq("id", data.accountRequestId)
+      .single();
+    if (error || !request) throw new Error("OPay account request was not found.");
+    if (request.status !== "review_required") {
+      throw new Error("Only requests awaiting review can be released.");
+    }
+
+    const now = new Date().toISOString();
+    const note = `Admin confirmed with PaymentPoint that no OPay account was provisioned; request released for retry at ${now}.`;
+    const { error: updateError } = await db.from("paymentpoint_dynamic_accounts")
+      .update({
+        status: "failed",
+        last_error: [request.last_error, note].filter(Boolean).join("\\n").slice(0, 700),
+        updated_at: now,
+      })
+      .eq("id", data.accountRequestId)
+      .eq("status", "review_required");
+    if (updateError) throw new Error("Could not release the reviewed OPay request.");
+    return { ok: true, message: "Request released. The customer can try again." };
   });
 
 export const retryHeldPaymentPointDeposit = createServerFn({ method: "POST" })
@@ -112,7 +151,7 @@ export const getMyFundingAccount = createServerFn({ method: "GET" })
     const [{ enabled, creds }, { data: dynamicAccount, error: dynamicError }] = await Promise.all([
       loadCreds(),
       db.from("paymentpoint_dynamic_accounts")
-        .select("id, account_number, account_name, bank_name, bank_code, amount_kobo, provider_account_id, status, created_at")
+        .select("id, account_number, account_name, bank_name, bank_code, amount_kobo, provider_account_id, status, created_at, last_error")
         .eq("user_id", context.userId)
         .in("status", ["creating", "issued", "paid", "review_required"])
         .order("created_at", { ascending: false })
@@ -130,6 +169,7 @@ export const getMyFundingAccount = createServerFn({ method: "GET" })
       providerAccountId: dynamicAccount.provider_account_id as string | null,
       status: dynamicAccount.status as string,
       createdAt: dynamicAccount.created_at as string,
+      lastError: (dynamicAccount.last_error as string | null) ?? null,
       accountType: "dynamic" as const,
     } : null;
 
@@ -304,15 +344,32 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
       );
     } catch (e) {
       const message = e instanceof Error ? e.message : "PaymentPoint could not complete the account request.";
-      const definitiveProviderRejection = message.startsWith("PaymentPoint OPay dynamic-account request failed");
+      const providerError = e instanceof Error && e.name === "PaymentPointAccountCreationError"
+        ? e as Error & { outcome?: "failed" | "review_required"; providerCustomerId?: string | null }
+        : null;
+      const finalStatus = providerError?.outcome === "failed" ? "failed" : "review_required";
+      const requestUpdate: Record<string, unknown> = {
+        status: finalStatus,
+        last_error: message.slice(0, 700),
+        updated_at: new Date().toISOString(),
+      };
+      if (providerError?.providerCustomerId) {
+        requestUpdate["provider_customer_id"] = providerError.providerCustomerId;
+      }
       await db.from("paymentpoint_dynamic_accounts")
-        .update({
-          status: definitiveProviderRejection ? "failed" : "review_required",
-          updated_at: new Date().toISOString(),
-        })
+        .update(requestUpdate)
         .eq("id", accountRequest.id)
         .eq("status", "creating");
-      throw new Error(`PaymentPoint account creation failed: ${message.slice(0, 320)}`);
+
+      await db.from("payment_gateway_settings")
+        .update({
+          connection_status: finalStatus === "review_required" ? "account_review_required" : "credentials_ready",
+          last_checked_at: new Date().toISOString(),
+          last_error: message.slice(0, 500),
+        })
+        .eq("id", true);
+
+      throw new Error(`PaymentPoint account request ${finalStatus === "review_required" ? "needs review" : "was rejected"}: ${message.slice(0, 320)}`);
     }
 
     const { data: saved, error: saveError } = await db.from("paymentpoint_dynamic_accounts")
