@@ -77,14 +77,30 @@ export const testPaymentPointConnection = createServerFn({ method: "POST" })
 export const getMyFundingAccount = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { adminDb } = await import("./paymentpoint.server");
+    const { adminDb, loadCreds } = await import("./paymentpoint.server");
     const db = await adminDb();
-    const [{ data: s }, { data: va }] = await Promise.all([
-      db.from("payment_gateway_settings").select("enabled, connection_status").eq("id", true).maybeSingle(),
-      db.from("customer_virtual_accounts").select("account_number, account_name, bank_name").eq("user_id", context.userId).maybeSingle(),
+    const [{ enabled, creds }, { data: va, error: accountError }] = await Promise.all([
+      loadCreds(),
+      db.from("customer_virtual_accounts")
+        .select("account_number, account_name, bank_name")
+        .eq("user_id", context.userId)
+        .maybeSingle(),
     ]);
-    const live = !!s?.enabled && s?.connection_status === "connected";
-    return { live, account: live && va ? { accountNumber: va.account_number as string, accountName: va.account_name as string, bankName: va.bank_name as string } : null };
+    if (accountError) throw new Error("Could not load your saved bank account.");
+    // The saved connection_status is only an admin-facing diagnostic. It can become
+    // stale after credentials are saved; valid decrypted credentials + enabled flag
+    // are the actual requirements for provisioning a customer's account.
+    const live = enabled && !!creds;
+    return {
+      live,
+      enabled,
+      hasCredentials: !!creds,
+      account: va ? {
+        accountNumber: va.account_number as string,
+        accountName: va.account_name as string,
+        bankName: va.bank_name as string,
+      } : null,
+    };
   });
 
 export const createMyFundingAccount = createServerFn({ method: "POST" })
