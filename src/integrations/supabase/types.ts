@@ -240,6 +240,137 @@ export type Database = {
           },
         ]
       }
+      data_drop_campaigns: {
+        Row: {
+          claimed_count: number
+          code: string
+          created_at: string
+          creator_id: string
+          expires_at: string | null
+          funded_at: string | null
+          funding_reference: string | null
+          id: string
+          max_claims: number
+          network: string
+          per_claim_mb: number
+          product_id: string | null
+          remaining_slots: number | null
+          status: string
+          title: string
+          total_charge_kobo: number | null
+          total_mb: number
+          unit_price_kobo: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_count?: number
+          code: string
+          created_at?: string
+          creator_id: string
+          expires_at?: string | null
+          funded_at?: string | null
+          funding_reference?: string | null
+          id?: string
+          max_claims: number
+          network: string
+          per_claim_mb: number
+          product_id?: string | null
+          remaining_slots?: number | null
+          status?: string
+          title?: string
+          total_charge_kobo?: number | null
+          total_mb: number
+          unit_price_kobo?: number | null
+        }
+        Update: {
+          claimed_count?: number
+          code?: string
+          created_at?: string
+          creator_id?: string
+          expires_at?: string | null
+          funded_at?: string | null
+          funding_reference?: string | null
+          id?: string
+          max_claims?: number
+          network?: string
+          per_claim_mb?: number
+          product_id?: string | null
+          remaining_slots?: number | null
+          status?: string
+          title?: string
+          total_charge_kobo?: number | null
+          total_mb?: number
+          unit_price_kobo?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "data_drop_campaigns_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "data_drop_campaigns_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "vtu_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      data_drop_reservations: {
+        Row: {
+          campaign_id: string
+          claimed_at: string | null
+          expires_at: string
+          id: string
+          phone: string | null
+          reservation_token: string
+          reserved_at: string
+          status: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          claimed_at?: string | null
+          expires_at?: string
+          id?: string
+          phone?: string | null
+          reservation_token: string
+          reserved_at?: string
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          campaign_id?: string
+          claimed_at?: string | null
+          expires_at?: string
+          id?: string
+          phone?: string | null
+          reservation_token?: string
+          reserved_at?: string
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "data_drop_reservations_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "data_drop_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "data_drop_reservations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       datalock_vault_settings: {
         Row: {
           admin_notes: string
@@ -336,6 +467,28 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      homepage_slides: {
+        Row: {
+          created_at: string
+          id: string
+          position: number
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          position?: number
+          storage_path: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          position?: number
+          storage_path?: string
+        }
+        Relationships: []
       }
       payment_gateway_deposits: {
         Row: {
@@ -1535,6 +1688,7 @@ export type Database = {
           cost_kobo: number | null
           created_at: string
           data_plan_id: number | null
+          data_size_mb: number | null
           id: string
           markup_percent: number
           max_amount_kobo: number | null
@@ -1555,6 +1709,7 @@ export type Database = {
           cost_kobo?: number | null
           created_at?: string
           data_plan_id?: number | null
+          data_size_mb?: number | null
           id?: string
           markup_percent?: number
           max_amount_kobo?: number | null
@@ -1574,6 +1729,7 @@ export type Database = {
           cost_kobo?: number | null
           created_at?: string
           data_plan_id?: number | null
+          data_size_mb?: number | null
           id?: string
           markup_percent?: number
           max_amount_kobo?: number | null
@@ -1650,6 +1806,8 @@ export type Database = {
         Row: {
           amount_kobo: number
           created_at: string
+          data_drop_campaign_id: string | null
+          data_drop_reservation_id: string | null
           network_name: string
           phone: string
           product_id: string | null
@@ -1667,6 +1825,8 @@ export type Database = {
         Insert: {
           amount_kobo: number
           created_at?: string
+          data_drop_campaign_id?: string | null
+          data_drop_reservation_id?: string | null
           network_name: string
           phone: string
           product_id?: string | null
@@ -1683,6 +1843,8 @@ export type Database = {
         Update: {
           amount_kobo?: number
           created_at?: string
+          data_drop_campaign_id?: string | null
+          data_drop_reservation_id?: string | null
           network_name?: string
           phone?: string
           product_id?: string | null
@@ -1697,6 +1859,20 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "vtu_purchase_attempts_data_drop_campaign_id_fkey"
+            columns: ["data_drop_campaign_id"]
+            isOneToOne: false
+            referencedRelation: "data_drop_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vtu_purchase_attempts_data_drop_reservation_id_fkey"
+            columns: ["data_drop_reservation_id"]
+            isOneToOne: false
+            referencedRelation: "data_drop_reservations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "vtu_purchase_attempts_product_id_fkey"
             columns: ["product_id"]
@@ -2060,6 +2236,10 @@ export type Database = {
         Args: { _note?: string; _transaction_id: string }
         Returns: Json
       }
+      arewabundle_apply_webhook: {
+        Args: { _request_id: string; _response: string; _status: string }
+        Returns: Json
+      }
       create_vendor_order: {
         Args: {
           _buyer_name: string
@@ -2081,6 +2261,145 @@ export type Database = {
         }
         Returns: Json
       }
+      data_drop_activate_campaign: {
+        Args: {
+          _campaign_id: string
+          _creator_id: string
+          _provider_balance_kobo: number
+        }
+        Returns: {
+          claimed_count: number
+          code: string
+          created_at: string
+          creator_id: string
+          expires_at: string | null
+          funded_at: string | null
+          funding_reference: string | null
+          id: string
+          max_claims: number
+          network: string
+          per_claim_mb: number
+          product_id: string | null
+          remaining_slots: number | null
+          status: string
+          title: string
+          total_charge_kobo: number | null
+          total_mb: number
+          unit_price_kobo: number | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "data_drop_campaigns"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      data_drop_confirm_reservation: {
+        Args: { _reservation_id: string; _token: string }
+        Returns: {
+          campaign_id: string
+          claimed_at: string | null
+          expires_at: string
+          id: string
+          phone: string | null
+          reservation_token: string
+          reserved_at: string
+          status: string
+          user_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "data_drop_reservations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      data_drop_create_draft: {
+        Args: {
+          _max_claims: number
+          _network: string
+          _title?: string
+          _total_mb: number
+        }
+        Returns: {
+          claimed_count: number
+          code: string
+          created_at: string
+          creator_id: string
+          expires_at: string | null
+          funded_at: string | null
+          funding_reference: string | null
+          id: string
+          max_claims: number
+          network: string
+          per_claim_mb: number
+          product_id: string | null
+          remaining_slots: number | null
+          status: string
+          title: string
+          total_charge_kobo: number | null
+          total_mb: number
+          unit_price_kobo: number | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "data_drop_campaigns"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      data_drop_fund_campaign: {
+        Args: { _campaign_id: string; _creator_id: string }
+        Returns: {
+          claimed_count: number
+          code: string
+          created_at: string
+          creator_id: string
+          expires_at: string | null
+          funded_at: string | null
+          funding_reference: string | null
+          id: string
+          max_claims: number
+          network: string
+          per_claim_mb: number
+          product_id: string | null
+          remaining_slots: number | null
+          status: string
+          title: string
+          total_charge_kobo: number | null
+          total_mb: number
+          unit_price_kobo: number | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "data_drop_campaigns"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      data_drop_funding_quote: {
+        Args: { _campaign_id: string }
+        Returns: {
+          per_claim_mb: number
+          product_id: string
+          product_name: string
+          total_charge_kobo: number
+          unit_price_kobo: number
+        }[]
+      }
+      data_drop_public_details: {
+        Args: { _code: string }
+        Returns: {
+          available_slots: number
+          claimed_count: number
+          expires_at: string
+          network: string
+          per_claim_mb: number
+          reserved_count: number
+          title: string
+        }[]
+      }
+      data_drop_reserve: { Args: { _code: string }; Returns: Json }
       generate_invite_code: {
         Args: Record<PropertyKey, never>
         Returns: string
