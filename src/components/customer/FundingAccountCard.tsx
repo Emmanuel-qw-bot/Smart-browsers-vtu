@@ -17,6 +17,7 @@ export function FundingAccountCard() {
   const create = useServerFn(createMyFundingAccount);
   const [idType, setIdType] = useState<IdentityType>("nin");
   const [idNumber, setIdNumber] = useState("");
+  const [identityConsent, setIdentityConsent] = useState(false);
   const [amount, setAmount] = useState("5000");
   const [busy, setBusy] = useState(false);
   const [creationError, setCreationError] = useState<string | null>(null);
@@ -38,7 +39,7 @@ export function FundingAccountCard() {
     setBusy(true);
     setCreationError(null);
     // Clear the raw identifier from component state immediately after building the server request.
-    const request = create({ data: { idType, idNumber: cleanId, amountNaira } });
+    const request = create({ data: { idType, idNumber: cleanId, amountNaira, identityConsent: true } });
     setIdNumber("");
     try {
       await request;
@@ -117,8 +118,8 @@ export function FundingAccountCard() {
           <div>
             <p className="mb-2 text-sm font-semibold">Choose your identity type</p>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => { setIdType("bvn"); setIdNumber(""); setCreationError(null); }} aria-pressed={idType === "bvn"} className={`rounded-xl border px-3 py-3 text-sm font-semibold ${idType === "bvn" ? "border-primary bg-primary/10 text-primary" : "bg-background"}`}>BVN</button>
-              <button type="button" onClick={() => { setIdType("nin"); setIdNumber(""); setCreationError(null); }} aria-pressed={idType === "nin"} className={`rounded-xl border px-3 py-3 text-sm font-semibold ${idType === "nin" ? "border-primary bg-primary/10 text-primary" : "bg-background"}`}>NIN</button>
+              <button type="button" onClick={() => { setIdType("bvn"); setIdNumber(""); setIdentityConsent(false); setCreationError(null); }} aria-pressed={idType === "bvn"} className={`rounded-xl border px-3 py-3 text-sm font-semibold ${idType === "bvn" ? "border-primary bg-primary/10 text-primary" : "bg-background"}`}>BVN</button>
+              <button type="button" onClick={() => { setIdType("nin"); setIdNumber(""); setIdentityConsent(false); setCreationError(null); }} aria-pressed={idType === "nin"} className={`rounded-xl border px-3 py-3 text-sm font-semibold ${idType === "nin" ? "border-primary bg-primary/10 text-primary" : "bg-background"}`}>NIN</button>
             </div>
           </div>
           <label className="block text-sm font-semibold">
@@ -150,11 +151,15 @@ export function FundingAccountCard() {
             />
           </label>
           <div className="rounded-xl bg-muted p-3 text-xs leading-relaxed text-muted-foreground">
-            PaymentPoint requires your identity details to generate an OPay dynamic account. Your BVN/NIN is sent to PaymentPoint for this request; Smart Browsers does not store the number itself. A protected fingerprint is kept only to stop the same identifier being linked to another account. Use only your own identity. BVN enrolment is for people aged 18 and above; customers under 18 should use their own NIN.
+            PaymentPoint receives your BVN/NIN to verify your identity and create the OPay account. Smart Browsers does not save the raw number; it stores a keyed fingerprint to prevent the same identifier being linked to another account. Use only your own identity. BVN enrolment is for people aged 18 and above; customers under 18 should use their own NIN. PaymentPoint processes the identifier under its own privacy and retention terms.
           </div>
+          <label className="flex items-start gap-2 rounded-xl border p-3 text-xs leading-relaxed">
+            <input type="checkbox" checked={identityConsent} onChange={(e) => setIdentityConsent(e.target.checked)} className="mt-0.5" />
+            <span>I confirm this is my own BVN/NIN and authorize PaymentPoint to receive and verify it for this OPay account request.</span>
+          </label>
           {creationError && <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"><p className="font-semibold">Account request failed</p><p className="mt-1 break-words">{creationError}</p></div>}
           {!q.data.hasCredentials && <p className="text-sm text-amber-800">PaymentPoint credentials have not been configured by the administrator.</p>}
-          <button type="submit" disabled={busy || !canCreate || idNumber.length !== 11 || !Number.isSafeInteger(Number(amount)) || Number(amount) <= 0} className="w-full rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50">
+          <button type="submit" disabled={busy || !canCreate || !identityConsent || idNumber.length !== 11 || !Number.isSafeInteger(Number(amount)) || Number(amount) <= 0} className="w-full rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50">
             {busy ? "Creating OPay account…" : "Generate OPay funding account"}
           </button>
           <p className="text-xs text-muted-foreground">Each OPay account is one-time and amount-specific. A new account is generated for each separate deposit.</p>
