@@ -41,7 +41,7 @@ export function CustomerDataPlans() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getCustomerProducts(), getRecentPurchaseRecipients()])
+    Promise.all([getCustomerProducts(), Promise.resolve().then(() => getRecentPurchaseRecipients()).catch(() => [])])
       .then(([result, recent]) => {
         if (!active) return;
         const dataProducts = result.products.filter((p) => p.service === "data") as DataProduct[];
@@ -105,7 +105,7 @@ export function CustomerDataPlans() {
           })}
         </div>
         <div className="mt-5">
-          <label htmlFor="data-recipient-phone" className="sr-only">Recipient phone number</label>
+          <label htmlFor="data-recipient-phone" className="sr-only">Recipient Phone Number</label>
           <div className="flex items-center gap-3 rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-4 py-3 focus-within:border-sky-400">
             <span className="text-2xl text-sky-700">▯</span>
             <input id="data-recipient-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Input phone number" value={recipientPhone} onChange={(e) => setRecipientPhone(e.target.value)} className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:text-muted-foreground sm:text-lg" />
