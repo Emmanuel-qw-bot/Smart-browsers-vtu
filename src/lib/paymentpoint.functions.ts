@@ -165,8 +165,8 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({
     idType: z.enum(["bvn", "nin"]),
-    idNumber: z.string().regex(/^\\d{11}$/, "Enter a valid 11-digit BVN or NIN."),
-    amountNaira: z.number().int().positive().max(10_000_000),
+    idNumber: z.string().regex(/^\d{11}$/, "Enter a valid 11-digit BVN or NIN."),
+    amountNaira: z.number().int().positive().max(10_000_000),\n    identityConsent: z.literal(true),
   }).parse(input))
   .handler(async ({ context, data }) => {
     const {
@@ -248,6 +248,14 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
         identityId = insertedIdentity.id as string;
       }
     }
+
+    const { error: consentError } = await db.from("paymentpoint_customer_identities")
+      .update({
+        identity_consent_at: new Date().toISOString(),
+        privacy_notice_version: "paymentpoint-opay-kyc-v1",
+      })
+      .eq("id", identityId);
+    if (consentError) throw new Error("Could not record your identity-processing acknowledgement.");
 
     const { data: accountRequest, error: requestError } = await db.from("paymentpoint_dynamic_accounts")
       .insert({
