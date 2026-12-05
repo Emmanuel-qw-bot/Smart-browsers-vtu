@@ -46,7 +46,7 @@ export async function loadCreds(): Promise<{ enabled: boolean; creds: PaymentPoi
   const apiKey = decryptSecret(data.api_key_encrypted);
   const apiSecret = decryptSecret(data.api_secret_encrypted);
   if (!data.business_id || !apiKey || !apiSecret) return { enabled: !!data.enabled, creds: null };
-  return { enabled: !!data.enabled, creds: { businessId: data.business_id, apiKey, apiSecret, bankCodes: data.bank_codes ?? ["20867"] } };
+  return { enabled: !!data.enabled, creds: { businessId: data.business_id, apiKey, apiSecret, bankCodes: data.bank_codes ?? ["20946"] } };
 }
 
 export type VirtualAccount = { accountNumber: string; accountName: string; bankName: string; bankCode: string | null; customerId: string | null };
@@ -61,7 +61,7 @@ function to11Digits(raw: string): string {
 
 export async function createVirtualAccount(creds: PaymentPointCreds, customer: { email: string; name: string; phone: string }): Promise<VirtualAccount> {
   const phoneNumber = to11Digits(customer.phone);
-  const bankCode = creds.bankCodes && creds.bankCodes.length > 0 ? creds.bankCodes : ["20867"];
+  const bankCode = creds.bankCodes && creds.bankCodes.length > 0 ? creds.bankCodes : ["20946"];
 
   const res = await fetch("https://api.paymentpoint.co/api/v1/createVirtualAccount", {
     method: "POST",
@@ -77,31 +77,67 @@ export async function createVirtualAccount(creds: PaymentPointCreds, customer: {
   });
 
   const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
-  const data = body?.["data"] && typeof body["data"] === "object"
-    ? body["data"] as Record<string, unknown>
+  const dataValue = body?.["data"];
+  const data = dataValue && typeof dataValue === "object" && !Array.isArray(dataValue)
+    ? dataValue as Record<string, unknown>
     : null;
-  const rawAccounts = body?.["bankAccounts"] ?? body?.["bank_accounts"] ?? body?.["accounts"] ?? data?.["bankAccounts"];
-  const first = Array.isArray(rawAccounts)
-    ? rawAccounts[0] as Record<string, unknown> | undefined
-    : rawAccounts && typeof rawAccounts === "object"
-      ? rawAccounts as Record<string, unknown>
-      : undefined;
 
-  const accountNumber = first?.["accountNumber"] ?? first?.["account_number"] ?? first?.["accountNo"] ?? body?.["accountNumber"] ?? body?.["account_number"];
+  // PaymentPoint responses vary: account details may be at the root, under data,
+  // or inside one of several bank-account collections.
+  const candidates: Record<string, unknown>[] = [];
+  const addCandidate = (value: unknown) => {
+    if (Array.isArray(value)) {
+      for (const item of value) addCandidate(item);
+    } else if (value && typeof value === "object") {
+      const record = value as Record<string, unknown>;
+      candidates.push(record);
+      for (const key of ["bankAccounts", "bank_accounts", "accounts"]) {
+        if (record[key] !== undefined) addCandidate(record[key]);
+      }
+    }
+  };
+  addCandidate(body);
+  addCandidate(dataValue);
+
+  let accountNumber: string | undefined;
+  let accountName: string | undefined;
+  let bankName: string | undefined;
+  let customerId: string | undefined;
+
+  for (const candidate of candidates) {
+    if (!accountNumber) {
+      const value = candidate["accountNumber"] ?? candidate["account_number"] ??
+        candidate["accountNo"] ?? candidate["account_no"];
+      if (value !== undefined && String(value).trim().length >= 9) {
+        accountNumber = String(value).trim();
+      }
+    }
+    if (!accountName) {
+      const value = candidate["accountName"] ?? candidate["account_name"];
+      if (value) accountName = String(value).trim();
+    }
+    if (!bankName) {
+      const value = candidate["bankName"] ?? candidate["bank_name"] ?? candidate["bank"];
+      if (value) bankName = String(value).trim();
+    }
+    if (!customerId) {
+      const value = candidate["customer_id"] ?? candidate["customerId"];
+      if (value) customerId = String(value).trim();
+    }
+  }
 
   if (!res.ok || !accountNumber) {
-    const msg = typeof body?.["message"] === "string" ? body["message"].slice(0, 160) : `HTTP ${res.status}`;
+    const msg = typeof body?.["message"] === "string"
+      ? body["message"].slice(0, 160)
+      : `HTTP ${res.status}`;
     throw new Error(`PaymentPoint refused the request: ${msg}`);
   }
 
-  const rawCustomer = body?.["customer"] ?? data?.["customer"];
-  const cust = rawCustomer && typeof rawCustomer === "object" ? rawCustomer as Record<string, unknown> : undefined;
-
   return {
-    accountNumber: String(accountNumber),
-    accountName: String(first?.["accountName"] ?? first?.["account_name"] ?? customer.name),
-    bankName: String(first?.["bankName"] ?? first?.["bank_name"] ?? "PalmPay"),
-    bankCode: first?.["bankCode"] || first?.["bank_code"] ? String(first["bankCode"] ?? first["bank_code"]) : "20867",
-    customerId: cust?.["customer_id"] ? String(cust["customer_id"]) : null,
+    accountNumber,
+    accountName: accountName ?? customer.name,
+    bankName: bankName ?? "PalmPay",
+    bankCode: "20946",
+    customerId: customerId ?? null,
   };
 }
