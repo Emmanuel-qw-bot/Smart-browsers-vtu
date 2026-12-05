@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { getPaymentPointAdmin, retryHeldPaymentPointDeposit, savePaymentPointSettings, testPaymentPointConnection } from "@/lib/paymentpoint.functions";
+import { getPaymentPointAdmin, releaseReviewedPaymentPointAccountRequest, retryHeldPaymentPointDeposit, savePaymentPointSettings, testPaymentPointConnection } from "@/lib/paymentpoint.functions";
 import { formatNaira } from "@/lib/wallet";
 
 const WEBHOOK_URL = "https://smartbrowsers.com.ng/api/public/paymentpoint-webhook";
@@ -13,6 +13,7 @@ export function AdminPaymentPoint() {
   const save = useServerFn(savePaymentPointSettings);
   const test = useServerFn(testPaymentPointConnection);
   const retryHeld = useServerFn(retryHeldPaymentPointDeposit);
+  const releaseRequest = useServerFn(releaseReviewedPaymentPointAccountRequest);
   const [businessId, setBusinessId] = useState<string | null>(null);
   const [apiKey, setApiKey] = useState("");
   const [apiSecret, setApiSecret] = useState("");
@@ -38,6 +39,21 @@ export function AdminPaymentPoint() {
     try { const result = await test(); toast.success(result.message); } catch (err) { toast.error(err instanceof Error ? err.message : "Credential check failed"); }
     finally { await refresh(); setBusy(null); }
   }
+  async function onReleaseRequest(accountRequestId: string) {
+    const confirmed = window.confirm("Only continue after PaymentPoint Support has confirmed that NO OPay account was provisioned for this request. Release it so the customer can retry?");
+    if (!confirmed) return;
+    setBusy("test");
+    try {
+      const result = await releaseRequest({ data: { accountRequestId, providerConfirmedNoAccount: true } });
+      toast.success(result.message);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Request could not be released.");
+    } finally {
+      await refresh();
+      setBusy(null);
+    }
+  }
+
   async function onRetryHeld(transactionId: string) {
     setBusy("test");
     try {
@@ -50,14 +66,14 @@ export function AdminPaymentPoint() {
       setBusy(null);
     }
   }
-  const badge = d.status === "connected" || d.status === "credentials_ready" ? "bg-emerald-100 text-emerald-800" : d.status === "error" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800";
+  const badge = d.status === "connected" || d.status === "credentials_ready" ? "bg-emerald-100 text-emerald-800" : d.status === "error" || d.status === "account_review_required" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800";
 
   return (
     <div className="space-y-5">
       <form onSubmit={onSave} className="space-y-4 rounded-2xl border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-bold">PaymentPoint</h3>
-          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${badge}`}>{d.status === "connected" ? "OPay account created" : d.status === "credentials_ready" ? "Credentials ready" : d.status === "error" ? "Credential error" : d.status === "saved" ? "Saved — check credentials" : "Not configured"}</span>
+          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${badge}`}>{d.status === "connected" ? "OPay account created" : d.status === "credentials_ready" ? "Credentials ready" : d.status === "error" ? "Credential error" : d.status === "account_review_required" ? "Account provisioning needs review" : d.status === "saved" ? "Saved — check credentials" : "Not configured"}</span>
         </div>
         {d.lastError && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{d.lastError}</p>}
         <label className="block text-sm font-medium">Business ID
@@ -84,6 +100,23 @@ export function AdminPaymentPoint() {
           <p className="mt-1 break-all font-mono text-xs">{WEBHOOK_URL}</p>
         </div>
       </form>
+      <section className="rounded-2xl border bg-card p-4">
+        <h3 className="font-bold">OPay account requests needing review</h3>
+        {!d.accountRequests?.length ? <p className="mt-2 text-sm text-muted-foreground">No failed or unresolved OPay account requests.</p> : (
+          <ul className="mt-3 divide-y text-sm">{d.accountRequests.map((request) => (
+            <li key={request.id} className="space-y-2 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold">{request.status === "review_required" ? "Needs provider reconciliation" : "Failed / released"}</span>
+                <span className="text-xs text-muted-foreground">₦{(Number(request.amount_kobo) / 100).toLocaleString("en-NG")} · {new Date(request.created_at).toLocaleString("en-NG")}</span>
+              </div>
+              <p className="break-all text-xs text-muted-foreground">Customer: {request.user_id} · Request: {request.id}</p>
+              {request.provider_customer_id && <p className="break-all text-xs text-muted-foreground">PaymentPoint customer ID: {request.provider_customer_id}</p>}
+              {request.last_error && <p className="break-words rounded-lg bg-amber-50 p-2 text-xs text-amber-900">{request.last_error}</p>}
+              {request.status === "review_required" && <button type="button" disabled={busy !== null} onClick={() => onReleaseRequest(request.id)} className="rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-50">Release for retry after provider confirms no account</button>}
+            </li>
+          ))}</ul>
+        )}
+      </section>
       <section className="rounded-2xl border bg-card p-4">
         <h3 className="font-bold">Recent PaymentPoint deposits</h3>
         {!d.deposits.length ? <p className="mt-2 text-sm text-muted-foreground">No deposits yet.</p> : (
