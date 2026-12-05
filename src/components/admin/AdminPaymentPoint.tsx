@@ -34,17 +34,17 @@ export function AdminPaymentPoint() {
   }
   async function onTest() {
     setBusy("test");
-    try { await test(); toast.success("Connected to PaymentPoint."); } catch (err) { toast.error(err instanceof Error ? err.message : "Connection failed"); }
+    try { const result = await test(); toast.success(result.message); } catch (err) { toast.error(err instanceof Error ? err.message : "Credential check failed"); }
     finally { await refresh(); setBusy(null); }
   }
-  const badge = d.status === "connected" ? "bg-emerald-100 text-emerald-800" : d.status === "error" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800";
+  const badge = d.status === "connected" || d.status === "credentials_ready" ? "bg-emerald-100 text-emerald-800" : d.status === "error" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800";
 
   return (
     <div className="space-y-5">
       <form onSubmit={onSave} className="space-y-4 rounded-2xl border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-bold">PaymentPoint</h3>
-          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${badge}`}>{d.status === "connected" ? "Connected" : d.status === "error" ? "Connection error" : d.status === "saved" ? "Saved — not tested" : "Not configured"}</span>
+          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${badge}`}>{d.status === "connected" ? "OPay account created" : d.status === "credentials_ready" ? "Credentials ready" : d.status === "error" ? "Credential error" : d.status === "saved" ? "Saved — check credentials" : "Not configured"}</span>
         </div>
         {d.lastError && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{d.lastError}</p>}
         <label className="block text-sm font-medium">Business ID
@@ -59,10 +59,10 @@ export function AdminPaymentPoint() {
         <label className="flex items-center gap-2 text-sm font-semibold">
           <input type="checkbox" checked={on} onChange={(e) => setEnabled(e.target.checked)} /> Turn on automatic wallet funding for customers
         </label>
-        <p className="text-xs text-muted-foreground">Only turn this on after a small real test transfer has credited correctly.</p>
+        <p className="text-xs text-muted-foreground">Enable this before your controlled small test transfer. When ON, verified PaymentPoint webhook deposits credit customer wallets automatically. Keep it OFF to prevent automatic credits.</p>
         <div className="flex flex-wrap gap-2">
           <button disabled={busy !== null} className="rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50">{busy === "save" ? "Saving…" : "Save"}</button>
-          <button type="button" onClick={onTest} disabled={busy !== null || !d.hasApiKey || !d.hasApiSecret} className="rounded-xl border px-4 py-3 font-semibold disabled:opacity-50">{busy === "test" ? "Connecting…" : "Connect / Test"}</button>
+          <button type="button" onClick={onTest} disabled={busy !== null || !d.hasApiKey || !d.hasApiSecret} className="rounded-xl border px-4 py-3 font-semibold disabled:opacity-50">{busy === "test" ? "Checking…" : "Check credentials"}</button>
         </div>
         <div className="rounded-xl bg-muted p-3 text-sm">
           <p className="font-semibold">Webhook URL — paste this in your PaymentPoint dashboard:</p>
