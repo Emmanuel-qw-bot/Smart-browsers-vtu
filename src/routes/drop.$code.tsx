@@ -10,7 +10,17 @@ type Reservation = { reservation_id: string; reservation_token: string; expires_
 type ClaimResult = { success: boolean; claim_mb: number; network: string; status: string; message: string; reference?: string };
 type DropInfo = { title:string; network:string; per_claim_mb:number; max_claims:number; claimed_count:number; reserved_count:number; available_slots:number; expires_at:string };
 
-export const Route = createFileRoute("/drop/$code")({ component: DataDropClaimPage });
+export const Route = createFileRoute("/drop/$code")({
+  head: () => ({ meta: [
+    { title: "Claim a Data Drop — Smart Browsers" },
+    { name: "description", content: "Check availability and claim a shared Smart Browsers Data Drop." },
+    { property: "og:title", content: "Claim a Data Drop — Smart Browsers" },
+    { property: "og:description", content: "Check your shared data invitation and its delivery status with Smart Browsers." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  component: DataDropClaimPage,
+});
 
 function DataDropClaimPage() {
   const { code } = Route.useParams();

@@ -1,4 +1,7 @@
 # PaymentPoint wallet funding
+- [ ] Repair OPay account parsing and allow retries after explicit provider rejection; preserve holds for unknown outcomes.
+- [ ] Simplify funding form, test account-generation safeguards, and give manual recovery steps without applying SQL.
+- [ ] Verify real account generation (requires the customer's own BVN/NIN; never invent identity details).
 - [x] Admin credential form, customer funding account, verified webhook (code).
 - [ ] User runs migration 20261202070000_paymentpoint_wallet_funding.sql themselves.
 - [ ] Enter PaymentPoint keys, set webhook URL, then a small real test transfer before enabling.

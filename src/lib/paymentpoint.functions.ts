@@ -146,20 +146,26 @@ export const testPaymentPointConnection = createServerFn({ method: "POST" })
 export const getMyFundingAccount = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { adminDb, loadCreds } = await import("./paymentpoint.server");
+    const { adminDb, loadCreds, isConfirmedPaymentPointRejection } = await import("./paymentpoint.server");
     const db = await adminDb();
     const [{ enabled, creds }, { data: dynamicAccount, error: dynamicError }] = await Promise.all([
       loadCreds(),
       db.from("paymentpoint_dynamic_accounts")
         .select("id, account_number, account_name, bank_name, bank_code, amount_kobo, provider_account_id, status, created_at, last_error")
         .eq("user_id", context.userId)
-        .in("status", ["creating", "issued", "paid", "review_required"])
+        .in("status", ["creating", "issued", "paid", "review_required", "failed"])
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
     ]);
     if (dynamicError) throw new Error("Could not load your OPay funding account.");
-    let account = dynamicAccount ? {
+    type FundingAccount = {
+      id: string; accountNumber: string | null; accountName: string | null;
+      bankName: string; bankCode: string; amountKobo: number;
+      providerAccountId: string | null; status: string; createdAt: string;
+      lastError?: string | null; accountType: "dynamic" | "static";
+    };
+    let account: FundingAccount | null = dynamicAccount ? {
       id: dynamicAccount.id as string,
       accountNumber: dynamicAccount.account_number as string | null,
       accountName: dynamicAccount.account_name as string | null,
@@ -197,6 +203,8 @@ export const getMyFundingAccount = createServerFn({ method: "GET" })
       live: !!creds,
       enabled,
       hasCredentials: !!creds,
+      retryAllowed: account?.status === "review_required" &&
+        isConfirmedPaymentPointRejection(account.lastError ?? "", account.accountNumber),
       account,
     };
   });
@@ -211,11 +219,12 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
   }).parse(input))
   .handler(async ({ context, data }) => {
     const {
-      adminDb, loadCreds, createVirtualAccount, fingerprintPaymentPointIdentity,
+      adminDb, loadCreds, createVirtualAccount, fingerprintPaymentPointIdentity, isConfirmedPaymentPointRejection,
     } = await import("./paymentpoint.server");
     const db = await adminDb();
-    const { creds } = await loadCreds();
+    const { creds, enabled } = await loadCreds();
     if (!creds) throw new Error("PaymentPoint credentials are not ready. Please contact Smart Browsers support.");
+    if (!enabled) throw new Error("Bank transfer funding is currently disabled. Please contact Smart Browsers support.");
 
     const { data: profile, error: profileError } = await db.from("profiles")
       .select("full_name, email, phone, email_verified")
@@ -230,12 +239,22 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
 
     // Only one unpaid/in-progress OPay dynamic account is allowed per customer.
     const { data: openAccount, error: openError } = await db.from("paymentpoint_dynamic_accounts")
-      .select("id, status")
+      .select("id, status, account_number, last_error")
       .eq("user_id", context.userId)
       .in("status", ["creating", "issued", "review_required"])
       .maybeSingle();
     if (openError) throw new Error("Could not check your existing OPay funding request.");
-    if (openAccount) {
+    const retryableRejection = openAccount?.status === "review_required" &&
+      isConfirmedPaymentPointRejection(String(openAccount.last_error ?? ""), openAccount.account_number);
+    if (retryableRejection) {
+      const { data: released, error: releaseError } = await db.from("paymentpoint_dynamic_accounts")
+        .update({ status: "failed", updated_at: new Date().toISOString() })
+        .eq("id", openAccount.id).eq("user_id", context.userId)
+        .eq("status", "review_required").is("account_number", null)
+        .select("id").maybeSingle();
+      if (releaseError || !released) throw new Error("Could not release the rejected request. Refresh your Wallet page and try again.");
+    }
+    if (openAccount && !retryableRejection) {
       if (openAccount.status === "issued") {
         throw new Error("You already have an unpaid OPay account. Transfer the exact amount shown before requesting another.");
       }
@@ -356,10 +375,12 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
       if (providerError?.providerCustomerId) {
         requestUpdate["provider_customer_id"] = providerError.providerCustomerId;
       }
-      await db.from("paymentpoint_dynamic_accounts")
+      const { error: updateError } = await db.from("paymentpoint_dynamic_accounts")
         .update(requestUpdate)
         .eq("id", accountRequest.id)
         .eq("status", "creating");
+
+      if (updateError) throw new Error("Could not save the account-request outcome. Contact support before retrying; do not transfer money yet.");
 
       await db.from("payment_gateway_settings")
         .update({
