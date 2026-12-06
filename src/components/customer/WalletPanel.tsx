@@ -52,11 +52,5 @@ export function TransactionList({ limit }: { limit: number }) {
 }
 
 export function WalletPanel() {
-  return (
-    <div className="space-y-5">
-      <BalanceCard showFund={false} />
-      <h2 className="font-display text-lg font-semibold">Transaction history</h2>
-      <TransactionList limit={100} />
-    </div>
-  );
+  return <BalanceCard showFund={false} />;
 }
