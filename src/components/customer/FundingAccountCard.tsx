@@ -18,6 +18,7 @@ export function FundingAccountCard() {
     const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
   const [creationError, setCreationError] = useState<string | null>(null);
+  const [showKycForm, setShowKycForm] = useState(false);
 
   async function createAccount(e: React.FormEvent) {
     e.preventDefault();
@@ -44,6 +45,36 @@ export function FundingAccountCard() {
       await qc.invalidateQueries({ queryKey: ["my-funding-account"] });
       await q.refetch();
       toast.error(message);
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function handleInstantGenerate() {
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setCreationError(null);
+    try {
+      await create({ data: {} });
+      await qc.invalidateQueries({ queryKey: ["my-funding-account"] });
+      const refreshed = await q.refetch();
+      if (!refreshed.data?.account?.accountNumber || refreshed.data.account.status !== "issued") {
+        throw new Error("Account was not returned. Please try the BVN/NIN verification option.");
+      }
+      toast.success("Your permanent PalmPay account is ready!");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "The account request could not be completed.";
+      if (message.includes("KYC_REQUIRED")) {
+        setShowKycForm(true);
+        toast.info("Verification is needed. Please use the BVN/NIN option if you are eligible.");
+      } else {
+        setCreationError(message);
+        toast.error(message);
+      }
+      await qc.invalidateQueries({ queryKey: ["my-funding-account"] });
+      await q.refetch();
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -90,7 +121,17 @@ export function FundingAccountCard() {
       {(account?.status === "failed" || retryAllowed) && !creationError && <p role="status" className="mt-3 text-sm text-muted-foreground">The previous request was rejected without an account number. You can try again below.</p>}
       {account?.status === "paid" && <p className="mt-3 text-sm text-primary">Your previous deposit was confirmed. Generate a new account for your next deposit.</p>}
       {!q.data.enabled && <p className="mt-3 text-sm text-destructive">Bank transfer funding is currently disabled. Please contact support.</p>}
-      {!activeAccount && (
+      {!activeAccount && !showKycForm && (
+        <div className="mt-4 space-y-3">
+          {!q.data.hasCredentials && <p className="text-sm text-destructive">Bank transfer funding has not been configured yet.</p>}
+          <Button type="button" onClick={handleInstantGenerate} disabled={busy || !canCreate} className="h-auto min-h-11 w-full whitespace-normal py-3">
+            {busy && <Loader2 className="animate-spin" />}
+            {busy ? "Generating your account…" : "Generate My Dedicated PalmPay Account"}
+          </Button>
+          <p className="text-xs text-muted-foreground">We'll first try to generate your dedicated account without asking for BVN/NIN. If PaymentPoint requires verification, the secure verification form will appear.</p>
+        </div>
+      )}
+      {!activeAccount && showKycForm && (
         <form onSubmit={createAccount} className="mt-4 space-y-3">
           <fieldset disabled={busy}>
             <legend className="mb-2 text-sm font-semibold">Verify with</legend>
@@ -101,16 +142,17 @@ export function FundingAccountCard() {
           <label className="block text-sm font-semibold">Your {idType.toUpperCase()} (11 digits)
             <input type="password" inputMode="numeric" autoComplete="off" maxLength={11} value={idNumber} disabled={busy} onChange={(e) => { setIdNumber(e.target.value.replace(/\D/g, "").slice(0, 11)); setCreationError(null); }} className="mt-1.5 w-full rounded-xl border bg-background px-3 py-3 text-base" required />
           </label>
-          <p className="text-xs leading-relaxed text-muted-foreground">One-time KYC is required by PaymentPoint to request your permanent PalmPay account. Smart Browsers does not save the raw number. Under-18 customers must follow the provider’s approved guardian requirements.</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">Only provide your own BVN/NIN if PaymentPoint confirms you are eligible to complete this verification. Do not use another person’s identity details. Smart Browsers does not save the raw number.</p>
           <label className="flex items-start gap-2 text-xs leading-relaxed">
             <input type="checkbox" checked={identityConsent} disabled={busy} onChange={(e) => setIdentityConsent(e.target.checked)} className="mt-0.5" />
             <span>I authorize PaymentPoint to verify my own BVN/NIN for this account request.</span>
           </label>
           {!q.data.hasCredentials && <p className="text-sm text-destructive">Bank transfer funding has not been configured yet.</p>}
-          <Button type="submit" disabled={busy || !canCreate || !identityConsent || idNumber.length !== 11} className="h-auto min-h-11 w-full whitespace-normal py-3">{busy && <Loader2 className="animate-spin" />}{busy ? "Creating PalmPay account…" : "Generate Permanent PalmPay Account"}</Button>
+          <Button type="submit" disabled={busy || !canCreate || !identityConsent || idNumber.length !== 11} className="h-auto min-h-11 w-full whitespace-normal py-3">{busy && <Loader2 className="animate-spin" />}{busy ? "Creating PalmPay account…" : "Continue with BVN/NIN Verification"}</Button>
           <p className="text-xs text-muted-foreground">Your permanent account can receive transfers whenever you need to fund your wallet.</p>
         </form>
       )}
+      {showKycForm && !busy && <Button type="button" variant="ghost" className="mt-2 w-full" onClick={() => { setShowKycForm(false); setCreationError(null); }}>Back to instant generation</Button>}
       {creationError && <div role="alert" className="mt-3 border-l-2 border-destructive pl-3 text-sm text-destructive"><p className="font-semibold">Account request not completed</p><p className="mt-1 break-words">{creationError}</p></div>}
     </section>
   );
