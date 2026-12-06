@@ -12,12 +12,7 @@ ALTER TABLE public.paymentpoint_dynamic_accounts
   ALTER COLUMN bank_name SET DEFAULT 'PalmPay',
   ALTER COLUMN bank_code SET DEFAULT '20946';
 
-UPDATE public.paymentpoint_dynamic_accounts
-SET bank_name = 'PalmPay',
-    bank_code = '20946',
-    amount_kobo = 0
-WHERE status IN ('creating','issued','review_required')
-  AND account_number IS NULL;
+-- Existing provider-issued accounts are left unchanged; only new requests use the new defaults.
 
 CREATE OR REPLACE FUNCTION public.credit_paymentpoint_deposit(
   _transaction_id text,
