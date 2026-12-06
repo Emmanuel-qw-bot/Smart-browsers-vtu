@@ -212,10 +212,10 @@ export const getMyFundingAccount = createServerFn({ method: "GET" })
 export const createMyFundingAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({
-    idType: z.enum(["bvn", "nin"]),
-    idNumber: z.string().regex(/^\d{11}$/, "Enter a valid 11-digit BVN or NIN."),
-        identityConsent: z.literal(true),
-  }).parse(input))
+    idType: z.enum(["bvn", "nin"]).optional(),
+    idNumber: z.string().regex(/^\d{11}$/, "Enter a valid 11-digit BVN or NIN.").optional(),
+    identityConsent: z.boolean().optional(),
+  }).refine((value) => (!!value.idType === !!value.idNumber), "Provide both identity type and number, or neither.").parse(input ?? {}))
   .handler(async ({ context, data }) => {
     const {
       adminDb, loadCreds, createVirtualAccount, fingerprintPaymentPointIdentity, isConfirmedPaymentPointRejection,
@@ -263,77 +263,61 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
       throw new Error("Your previous PalmPay request is still processing. Refresh your Wallet page shortly.");
     }
 
-    const fingerprint = fingerprintPaymentPointIdentity(data.idType, data.idNumber);
-    const { data: matchingIdentity, error: identityLookupError } = await db.from("paymentpoint_customer_identities")
-      .select("id, user_id")
-      .eq("identity_type", data.idType)
-      .eq("identity_fingerprint", fingerprint)
-      .maybeSingle();
-    if (identityLookupError) throw new Error("Could not check whether this identity has already been used.");
-    if (matchingIdentity && matchingIdentity.user_id !== context.userId) {
-      throw new Error(`This ${data.idType.toUpperCase()} is already linked to another Smart Browsers account.`);
-    }
-
-    const { data: userIdentity, error: userIdentityError } = await db.from("paymentpoint_customer_identities")
-      .select("id, identity_fingerprint")
-      .eq("user_id", context.userId)
-      .eq("identity_type", data.idType)
-      .maybeSingle();
-    if (userIdentityError) throw new Error("Could not check your saved identity.");
-    if (userIdentity && userIdentity.identity_fingerprint !== fingerprint) {
-      const { data: priorRequests, error: priorRequestsError } = await db.from("paymentpoint_dynamic_accounts")
-        .select("id, status")
-        .eq("identity_id", userIdentity.id);
-      if (priorRequestsError) throw new Error("Could not check the previous identity verification request.");
-      const hasNonFailedRequest = (priorRequests ?? []).some((row: { status: string }) => row.status !== "failed");
-      if (hasNonFailedRequest) {
-        throw new Error(`A different ${data.idType.toUpperCase()} is already linked to your account. Contact support if you need to correct it.`);
+    let identityId: string | null = null;
+    const hasKyc = !!(data.idType && data.idNumber);
+    if (hasKyc) {
+      if (!data.identityConsent) throw new Error("Authorize PaymentPoint to verify your own BVN/NIN.");
+      const fingerprint = fingerprintPaymentPointIdentity(data.idType!, data.idNumber!);
+      const { data: matchingIdentity, error: identityLookupError } = await db.from("paymentpoint_customer_identities")
+        .select("id, user_id")
+        .eq("identity_type", data.idType)
+        .eq("identity_fingerprint", fingerprint)
+        .maybeSingle();
+      if (identityLookupError) throw new Error("Could not check whether this identity has already been used.");
+      if (matchingIdentity && matchingIdentity.user_id !== context.userId) {
+        throw new Error(`This ${data.idType!.toUpperCase()} is already linked to another Smart Browsers account.`);
       }
-      // Permit correcting a mistyped identifier only when every earlier provider attempt
-      // for this identity was definitively rejected. Unique DB constraints still prevent reuse.
-      const { error: replaceIdentityError } = await db.from("paymentpoint_customer_identities")
-        .update({
-          identity_fingerprint: fingerprint,
-          identity_consent_at: new Date().toISOString(),
-          privacy_notice_version: "paymentpoint-palmpay-kyc-v1",
-        })
-        .eq("id", userIdentity.id);
-      if (replaceIdentityError) {
-        throw new Error("This identifier cannot be linked. It may already belong to another Smart Browsers account.");
-      }
-    }
 
-    let identityId = userIdentity?.id as string | undefined;
-    if (!identityId) {
-      const { data: insertedIdentity, error: insertIdentityError } = await db.from("paymentpoint_customer_identities")
-        .insert({
-          user_id: context.userId,
-          identity_type: data.idType,
-          identity_fingerprint: fingerprint,
-        })
-        .select("id").single();
-      if (insertIdentityError || !insertedIdentity) {
-        const { data: conflict } = await db.from("paymentpoint_customer_identities")
-          .select("id, user_id")
-          .eq("identity_type", data.idType)
-          .eq("identity_fingerprint", fingerprint)
-          .maybeSingle();
-        if (conflict?.user_id !== context.userId) {
-          throw new Error(`This ${data.idType.toUpperCase()} is already linked to another Smart Browsers account.`);
+      const { data: userIdentity, error: userIdentityError } = await db.from("paymentpoint_customer_identities")
+        .select("id, identity_fingerprint")
+        .eq("user_id", context.userId)
+        .eq("identity_type", data.idType)
+        .maybeSingle();
+      if (userIdentityError) throw new Error("Could not check your saved identity.");
+      if (userIdentity && userIdentity.identity_fingerprint !== fingerprint) {
+        const { data: priorRequests, error: priorRequestsError } = await db.from("paymentpoint_dynamic_accounts")
+          .select("id, status")
+          .eq("identity_id", userIdentity.id);
+        if (priorRequestsError) throw new Error("Could not check the previous identity verification request.");
+        if ((priorRequests ?? []).some((row: { status: string }) => row.status !== "failed")) {
+          throw new Error(`A different ${data.idType!.toUpperCase()} is already linked to your account. Contact support if you need to correct it.`);
         }
-        identityId = conflict.id as string;
-      } else {
-        identityId = insertedIdentity.id as string;
+        const { error: replaceIdentityError } = await db.from("paymentpoint_customer_identities")
+          .update({ identity_fingerprint: fingerprint, identity_consent_at: new Date().toISOString(), privacy_notice_version: "paymentpoint-palmpay-kyc-v1" })
+          .eq("id", userIdentity.id);
+        if (replaceIdentityError) throw new Error("This identifier cannot be linked. It may already belong to another Smart Browsers account.");
       }
-    }
 
-    const { error: consentError } = await db.from("paymentpoint_customer_identities")
-      .update({
-        identity_consent_at: new Date().toISOString(),
-        privacy_notice_version: "paymentpoint-opay-kyc-v1",
-      })
-      .eq("id", identityId);
-    if (consentError) throw new Error("Could not record your identity-processing acknowledgement.");
+      identityId = userIdentity?.id as string | undefined ?? null;
+      if (!identityId) {
+        const { data: insertedIdentity, error: insertIdentityError } = await db.from("paymentpoint_customer_identities")
+          .insert({ user_id: context.userId, identity_type: data.idType, identity_fingerprint: fingerprint })
+          .select("id").single();
+        if (insertIdentityError || !insertedIdentity) {
+          const { data: conflict } = await db.from("paymentpoint_customer_identities")
+            .select("id, user_id")
+            .eq("identity_type", data.idType)
+            .eq("identity_fingerprint", fingerprint)
+            .maybeSingle();
+          if (conflict?.user_id !== context.userId) throw new Error(`This ${data.idType!.toUpperCase()} is already linked to another Smart Browsers account.`);
+          identityId = conflict.id as string;
+        } else identityId = insertedIdentity.id as string;
+      }
+      const { error: consentError } = await db.from("paymentpoint_customer_identities")
+        .update({ identity_consent_at: new Date().toISOString(), privacy_notice_version: "paymentpoint-palmpay-kyc-v1" })
+        .eq("id", identityId);
+      if (consentError) throw new Error("Could not record your identity-processing acknowledgement.");
+    }
 
     const { data: accountRequest, error: requestError } = await db.from("paymentpoint_dynamic_accounts")
       .insert({
@@ -358,7 +342,7 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
       virtualAccount = await createVirtualAccount(
         creds,
         { email: profile.email, name: profile.full_name, phone: profile.phone },
-        { idType: data.idType, idNumber: data.idNumber },
+        hasKyc ? { idType: data.idType!, idNumber: data.idNumber! } : undefined,
       );
     } catch (e) {
       const message = e instanceof Error ? e.message : "PaymentPoint could not complete the account request.";
@@ -389,6 +373,9 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
         })
         .eq("id", true);
 
+      if (!hasKyc && finalStatus === "failed" && message.includes("Failed to create reserved account")) {
+        throw new Error("KYC_REQUIRED: Verification is needed. Please use your own BVN or NIN only if you meet PaymentPoint's eligibility requirements.");
+      }
       throw new Error(`PaymentPoint account request ${finalStatus === "review_required" ? "needs review" : "was rejected"}: ${message.slice(0, 320)}`);
     }
 
