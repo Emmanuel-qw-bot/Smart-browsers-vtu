@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+return !accountNumber && /Failed to create (?:dynamic )?reserved account for bank code 20946\./i.test(message);import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 const key = () => {
   const raw = process.env["VTU_CREDENTIALS_ENCRYPTION_KEY"];
@@ -46,7 +46,7 @@ export async function loadCreds(): Promise<{ enabled: boolean; creds: PaymentPoi
   const apiKey = decryptSecret(data.api_key_encrypted);
   const apiSecret = decryptSecret(data.api_secret_encrypted);
   if (!data.business_id || !apiKey || !apiSecret) return { enabled: !!data.enabled, creds: null };
-  return { enabled: !!data.enabled, creds: { businessId: data.business_id, apiKey, apiSecret, bankCodes: data.bank_codes ?? ["20897"] } };
+  return { enabled: !!data.enabled, creds: { businessId: data.business_id, apiKey, apiSecret, bankCodes: data.bank_codes ?? ["20946"] } };
 }
 
 export type VirtualAccount = { accountNumber: string; accountName: string; bankName: string; bankCode: string | null; customerId: string | null };
@@ -89,14 +89,14 @@ function to11Digits(raw: string): string {
 
 /** Only the provider's explicit no-account rejection is safe to retry automatically. */
 export function isConfirmedPaymentPointRejection(message: string, accountNumber: string | null): boolean {
-  return !accountNumber && /Failed to create (?:dynamic )?reserved account for bank code 20897\./i.test(message);
+  return !accountNumber && /Failed to create (?:dynamic )?reserved account for bank code 20946\./i.test(message);
 }
 
 export async function createVirtualAccount(
   creds: PaymentPointCreds,
   customer: { email: string; name: string; phone: string },
-  identity: { idType: PaymentPointIdentityType; idNumber: string; amountNaira: number },
-): Promise<VirtualAccount & { amountNaira: number; providerAccountId: string | null; accountType: "dynamic" }> {
+  identity: { idType: PaymentPointIdentityType; idNumber: string },
+): Promise<VirtualAccount & { amountNaira: 0; providerAccountId: string | null; accountType: "static" }> {
   const phoneNumber = to11Digits(customer.phone);
   if (!/^0\d{10}$/.test(phoneNumber)) {
     throw new PaymentPointAccountCreationError("Enter a valid Nigerian phone number in your profile.", "failed");
@@ -105,21 +105,16 @@ export async function createVirtualAccount(
   if (!/^\d{11}$/.test(idNumber)) {
     throw new PaymentPointAccountCreationError(`Enter a valid 11-digit ${identity.idType.toUpperCase()}.`, "failed");
   }
-  if (!Number.isSafeInteger(identity.amountNaira) || identity.amountNaira <= 0 || identity.amountNaira > 10_000_000) {
-    throw new PaymentPointAccountCreationError("Enter a valid whole-naira funding amount.", "failed");
-  }
 
-  // Only OPay dynamic accounts are currently supported, as confirmed by PaymentPoint.
+  // Only PalmPay dynamic accounts are currently supported, as confirmed by PaymentPoint.
   const requestBody = {
     email: customer.email,
     name: customer.name,
     phoneNumber,
-    bankCode: ["20897"],
+    bankCode: ["20946"],
     businessId: creds.businessId,
     idType: identity.idType,
     idNumber,
-    accountType: "dynamic",
-    amount: identity.amountNaira,
   };
 
   let res: Response;
@@ -155,12 +150,11 @@ export async function createVirtualAccount(
     if (!value || typeof value !== "object") return;
     const record = value as Record<string, unknown>;
     const metadata = { ...inherited };
-    for (const field of ["bankCode", "bank_code", "accountType", "account_type", "amount"]) {
+    for (const field of ["bankCode", "bank_code", "accountType", "account_type"]) {
       if (record[field] !== undefined) {
         metadata[field] = record[field];
-        const valid = field === "amount" ? Number(record[field]) === identity.amountNaira
-          : field === "bankCode" || field === "bank_code" ? String(record[field]) === "20897"
-          : String(record[field]).toLowerCase() === "dynamic";
+        const valid = field === "bankCode" || field === "bank_code" ? String(record[field]) === "20946"
+          : String(record[field]).toLowerCase() === "static";
         if (!valid) metadata["conflict"] = true;
       }
     }
@@ -178,10 +172,9 @@ export async function createVirtualAccount(
     const type = metadata["accountType"] ?? metadata["account_type"];
     const amount = metadata["amount"];
     // Returned metadata is optional; conflicting metadata is never accepted.
-    // Absent metadata is bound to this exclusive OPay/dynamic/amount request.
-    return !metadata["conflict"] && (code === undefined || String(code) === "20897") &&
-      (type === undefined || String(type).toLowerCase() === "dynamic") &&
-      (amount === undefined || Number(amount) === identity.amountNaira);
+    // Absent metadata is bound to this exclusive PalmPay/dynamic/amount request.
+    return !metadata["conflict"] && (code === undefined || String(code) === "20946") &&
+      (type === undefined || String(type).toLowerCase() === "static");
   });
   const dataValue = body["data"];
   const dataRecord = dataValue && typeof dataValue === "object" && !Array.isArray(dataValue)
@@ -202,9 +195,9 @@ export async function createVirtualAccount(
   if (!res.ok || status !== "success" || !account || accounts.length !== 1 || errors.length > 0) {
     const summary = clearlyRejected
       ? explicitNoAccount
-        ? "PaymentPoint confirmed: Failed to create dynamic reserved account for bank code 20897. No account number was returned. You can retry; if this repeats, ask PaymentPoint to check OPay account provisioning."
+        ? "PaymentPoint confirmed: Failed to create dynamic reserved account for bank code 20946. No account number was returned. You can retry; if this repeats, ask PaymentPoint to check PalmPay account provisioning."
         : `PaymentPoint rejected the account request (HTTP ${res.status}). Check your profile and identity details, then retry; contact support if it repeats.`
-      : "PaymentPoint did not confirm one usable OPay account. Contact support before retrying; do not transfer money yet.";
+      : "PaymentPoint did not confirm one usable PalmPay account. Contact support before retrying; do not transfer money yet.";
     throw new PaymentPointAccountCreationError(summary, clearlyRejected ? "failed" : "review_required", providerCustomerId);
   }
 
@@ -215,11 +208,11 @@ export async function createVirtualAccount(
   return {
     accountNumber: numberOf(record),
     accountName: accountName ? String(accountName).trim() : customer.name,
-    bankName: bankName ? String(bankName).trim() : "OPay",
-    bankCode: "20897",
+    bankName: bankName ? String(bankName).trim() : "PalmPay",
+    bankCode: "20946",
     customerId: providerCustomerId,
-    amountNaira: identity.amountNaira,
+    amountNaira: 0,
     providerAccountId: reservedId ? String(reservedId) : null,
-    accountType: "dynamic",
+    accountType: "static",
   };
 }
