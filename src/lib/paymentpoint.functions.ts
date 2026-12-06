@@ -45,13 +45,13 @@ export const releaseReviewedPaymentPointAccountRequest = createServerFn({ method
       .select("id, status, last_error")
       .eq("id", data.accountRequestId)
       .single();
-    if (error || !request) throw new Error("OPay account request was not found.");
+    if (error || !request) throw new Error("PalmPay account request was not found.");
     if (request.status !== "review_required") {
       throw new Error("Only requests awaiting review can be released.");
     }
 
     const now = new Date().toISOString();
-    const note = `Admin confirmed with PaymentPoint that no OPay account was provisioned; request released for retry at ${now}.`;
+    const note = `Admin confirmed with PaymentPoint that no PalmPay account was provisioned; request released for retry at ${now}.`;
     const { error: updateError } = await db.from("paymentpoint_dynamic_accounts")
       .update({
         status: "failed",
@@ -60,7 +60,7 @@ export const releaseReviewedPaymentPointAccountRequest = createServerFn({ method
       })
       .eq("id", data.accountRequestId)
       .eq("status", "review_required");
-    if (updateError) throw new Error("Could not release the reviewed OPay request.");
+    if (updateError) throw new Error("Could not release the reviewed PalmPay request.");
     return { ok: true, message: "Request released. The customer can try again." };
   });
 
@@ -132,7 +132,7 @@ export const testPaymentPointConnection = createServerFn({ method: "POST" })
       if (error) throw new Error(`Credentials loaded, but the status could not be saved: ${error.message}`);
       return {
         connected: true,
-        message: "PaymentPoint credentials are ready. The first customer OPay account request will verify live account creation.",
+        message: "PaymentPoint credentials are ready. The first customer PalmPay account request will verify live account creation.",
       };
     } catch (e) {
       const message = e instanceof Error ? e.message : "PaymentPoint credential check failed.";
@@ -158,7 +158,7 @@ export const getMyFundingAccount = createServerFn({ method: "GET" })
         .limit(1)
         .maybeSingle(),
     ]);
-    if (dynamicError) throw new Error("Could not load your OPay funding account.");
+    if (dynamicError) throw new Error("Could not load your PalmPay funding account.");
     type FundingAccount = {
       id: string; accountNumber: string | null; accountName: string | null;
       bankName: string; bankCode: string; amountKobo: number;
@@ -176,10 +176,10 @@ export const getMyFundingAccount = createServerFn({ method: "GET" })
       status: dynamicAccount.status as string,
       createdAt: dynamicAccount.created_at as string,
       lastError: (dynamicAccount.last_error as string | null) ?? null,
-      accountType: "dynamic" as const,
+      accountType: Number(dynamicAccount.amount_kobo) === 0 ? "static" as const : "dynamic" as const,
     } : null;
 
-    // Preserve read access to any legacy permanent account created before this OPay flow.
+    // Preserve read access to any legacy permanent account created before this PalmPay flow.
     if (!account) {
       const { data: legacy, error: legacyError } = await db.from("customer_virtual_accounts")
         .select("account_number, account_name, bank_name, bank_code, created_at")
@@ -214,8 +214,7 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({
     idType: z.enum(["bvn", "nin"]),
     idNumber: z.string().regex(/^\d{11}$/, "Enter a valid 11-digit BVN or NIN."),
-    amountNaira: z.number().int().positive().max(10_000_000),
-    identityConsent: z.literal(true),
+        identityConsent: z.literal(true),
   }).parse(input))
   .handler(async ({ context, data }) => {
     const {
@@ -237,13 +236,13 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
       throw new Error("Your profile needs a name, email and phone number before generating a funding account.");
     }
 
-    // Only one unpaid/in-progress OPay dynamic account is allowed per customer.
+    // Only one unpaid/in-progress PalmPay dynamic account is allowed per customer.
     const { data: openAccount, error: openError } = await db.from("paymentpoint_dynamic_accounts")
       .select("id, status, account_number, last_error")
       .eq("user_id", context.userId)
       .in("status", ["creating", "issued", "review_required"])
       .maybeSingle();
-    if (openError) throw new Error("Could not check your existing OPay funding request.");
+    if (openError) throw new Error("Could not check your existing PalmPay funding request.");
     const retryableRejection = openAccount?.status === "review_required" &&
       isConfirmedPaymentPointRejection(String(openAccount.last_error ?? ""), openAccount.account_number);
     if (retryableRejection) {
@@ -256,12 +255,12 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
     }
     if (openAccount && !retryableRejection) {
       if (openAccount.status === "issued") {
-        throw new Error("You already have an unpaid OPay account. Transfer the exact amount shown before requesting another.");
+        throw new Error("You already have an unpaid PalmPay account. Use your existing permanent account to fund your wallet.");
       }
       if (openAccount.status === "review_required") {
-        throw new Error("Your previous OPay request needs reconciliation. Contact Smart Browsers support before creating another account.");
+        throw new Error("Your previous PalmPay request needs reconciliation. Contact Smart Browsers support before creating another account.");
       }
-      throw new Error("Your previous OPay request is still processing. Refresh your Wallet page shortly.");
+      throw new Error("Your previous PalmPay request is still processing. Refresh your Wallet page shortly.");
     }
 
     const fingerprint = fingerprintPaymentPointIdentity(data.idType, data.idNumber);
@@ -296,7 +295,7 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
         .update({
           identity_fingerprint: fingerprint,
           identity_consent_at: new Date().toISOString(),
-          privacy_notice_version: "paymentpoint-opay-kyc-v1",
+          privacy_notice_version: "paymentpoint-palmpay-kyc-v1",
         })
         .eq("id", userIdentity.id);
       if (replaceIdentityError) {
@@ -340,7 +339,7 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
       .insert({
         user_id: context.userId,
         identity_id: identityId,
-        amount_kobo: data.amountNaira * 100,
+        amount_kobo: 0,
         status: "creating",
       })
       .select("id").single();
@@ -351,7 +350,7 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
         .in("status", ["creating", "issued", "review_required"])
         .maybeSingle();
       if (active) throw new Error("A funding request is already open. Refresh your Wallet page to view it.");
-      throw new Error(`Could not reserve your OPay funding request: ${requestError?.message ?? "database error"}`);
+      throw new Error(`Could not reserve your PalmPay funding request: ${requestError?.message ?? "database error"}`);
     }
 
     let virtualAccount;
@@ -359,7 +358,7 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
       virtualAccount = await createVirtualAccount(
         creds,
         { email: profile.email, name: profile.full_name, phone: profile.phone },
-        { idType: data.idType, idNumber: data.idNumber, amountNaira: data.amountNaira },
+        { idType: data.idType, idNumber: data.idNumber },
       );
     } catch (e) {
       const message = e instanceof Error ? e.message : "PaymentPoint could not complete the account request.";
@@ -411,7 +410,7 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
       await db.from("paymentpoint_dynamic_accounts")
         .update({ status: "review_required", updated_at: new Date().toISOString() })
         .eq("id", accountRequest.id);
-      throw new Error("PaymentPoint returned an OPay account, but Smart Browsers could not confirm that it was saved. Contact support before requesting another account.");
+      throw new Error("PaymentPoint returned an PalmPay account, but Smart Browsers could not confirm that it was saved. Contact support before requesting another account.");
     }
 
     await db.from("payment_gateway_settings")
@@ -422,5 +421,5 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
       })
       .eq("id", true);
 
-    return { ok: true, amountNaira: virtualAccount.amountNaira };
+    return { ok: true };
   });
