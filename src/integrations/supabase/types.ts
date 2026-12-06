@@ -581,6 +581,115 @@ export type Database = {
         }
         Relationships: []
       }
+      paymentpoint_customer_identities: {
+        Row: {
+          created_at: string
+          id: string
+          identity_consent_at: string
+          identity_fingerprint: string
+          identity_type: string
+          privacy_notice_version: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          identity_consent_at?: string
+          identity_fingerprint: string
+          identity_type: string
+          privacy_notice_version?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          identity_consent_at?: string
+          identity_fingerprint?: string
+          identity_type?: string
+          privacy_notice_version?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paymentpoint_customer_identities_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      paymentpoint_dynamic_accounts: {
+        Row: {
+          account_name: string | null
+          account_number: string | null
+          amount_kobo: number
+          bank_code: string
+          bank_name: string
+          created_at: string
+          id: string
+          identity_id: string
+          last_error: string | null
+          paid_at: string | null
+          provider_account_id: string | null
+          provider_customer_id: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_name?: string | null
+          account_number?: string | null
+          amount_kobo: number
+          bank_code?: string
+          bank_name?: string
+          created_at?: string
+          id?: string
+          identity_id: string
+          last_error?: string | null
+          paid_at?: string | null
+          provider_account_id?: string | null
+          provider_customer_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_name?: string | null
+          account_number?: string | null
+          amount_kobo?: number
+          bank_code?: string
+          bank_name?: string
+          created_at?: string
+          id?: string
+          identity_id?: string
+          last_error?: string | null
+          paid_at?: string | null
+          provider_account_id?: string | null
+          provider_customer_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paymentpoint_dynamic_accounts_identity_id_fkey"
+            columns: ["identity_id"]
+            isOneToOne: false
+            referencedRelation: "paymentpoint_customer_identities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paymentpoint_dynamic_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           account_tier: string
@@ -2004,6 +2113,7 @@ export type Database = {
           id: string
           network: string | null
           network_id: string | null
+          provider_message: string | null
           provider_reference: string | null
           recipient_phone: string | null
           slot_id: string
@@ -2021,6 +2131,7 @@ export type Database = {
           id?: string
           network?: string | null
           network_id?: string | null
+          provider_message?: string | null
           provider_reference?: string | null
           recipient_phone?: string | null
           slot_id: string
@@ -2037,6 +2148,7 @@ export type Database = {
           id?: string
           network?: string | null
           network_id?: string | null
+          provider_message?: string | null
           provider_reference?: string | null
           recipient_phone?: string | null
           slot_id?: string
@@ -2237,7 +2349,7 @@ export type Database = {
         Returns: Json
       }
       arewabundle_apply_webhook: {
-        Args: { _request_id: string; _response: string; _status: string }
+        Args: { _request_id: string; _response?: string; _status: string }
         Returns: Json
       }
       create_vendor_order: {
@@ -2494,6 +2606,15 @@ export type Database = {
           _store: string
         }
         Returns: boolean
+      }
+      vtu_begin_data_purchase: {
+        Args: {
+          _phone: string
+          _product_id: string
+          _request_id: string
+          _user_id: string
+        }
+        Returns: Json
       }
       wallet_post: {
         Args: {
