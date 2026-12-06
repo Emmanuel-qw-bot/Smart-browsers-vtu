@@ -15,8 +15,7 @@ export function FundingAccountCard() {
   const [idType, setIdType] = useState<IdentityType>("nin");
   const [idNumber, setIdNumber] = useState("");
   const [identityConsent, setIdentityConsent] = useState(false);
-  const [amount, setAmount] = useState("5000");
-  const [busy, setBusy] = useState(false);
+    const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
   const [creationError, setCreationError] = useState<string | null>(null);
 
@@ -24,15 +23,13 @@ export function FundingAccountCard() {
     e.preventDefault();
     if (submitting.current) return;
     const cleanId = idNumber.replace(/\D/g, "");
-    const amountNaira = Number(amount);
     if (!identityConsent) { setCreationError("Authorize PaymentPoint to verify your own BVN/NIN."); return; }
     if (!/^\d{11}$/.test(cleanId)) { setCreationError(`Enter your own valid 11-digit ${idType.toUpperCase()}.`); return; }
-    if (!Number.isSafeInteger(amountNaira) || amountNaira <= 0 || amountNaira > 10_000_000) { setCreationError("Enter a valid whole-naira amount."); return; }
     submitting.current = true;
     setBusy(true);
     setCreationError(null);
     try {
-      const request = create({ data: { idType, idNumber: cleanId, amountNaira, identityConsent } });
+      const request = create({ data: { idType, idNumber: cleanId, identityConsent } });
       setIdNumber("");
       await request;
       await qc.invalidateQueries({ queryKey: ["my-funding-account"] });
@@ -40,7 +37,7 @@ export function FundingAccountCard() {
       if (!refreshed.data?.account?.accountNumber || refreshed.data.account.status !== "issued") {
         throw new Error("The account details could not be loaded. Refresh or contact support before transferring.");
       }
-      toast.success("Your OPay funding account is ready.");
+      toast.success("Your permanent PalmPay funding account is ready.");
     } catch (error) {
       const message = error instanceof Error ? error.message : "The account request could not be completed.";
       setCreationError(message);
@@ -71,22 +68,21 @@ export function FundingAccountCard() {
   const retryAllowed = q.data.retryAllowed;
   const activeAccount = account && ["creating", "issued", "review_required"].includes(account.status) && !retryAllowed;
   const canCreate = !activeAccount && q.data.hasCredentials && q.data.enabled;
-  const amountValid = Number.isSafeInteger(Number(amount)) && Number(amount) > 0 && Number(amount) <= 10_000_000;
+  
   return (
     <section className="rounded-2xl border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-bold">Fund with bank transfer</h3>
-        <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground">OPay</span>
+        <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground">PalmPay</span>
       </div>
       {account?.status === "issued" && account.accountNumber && (
         <div className="mt-3 space-y-2 border-t pt-4">
-          <p className="text-sm font-semibold text-primary">Your {account.bankName} account is ready</p>
+          <p className="text-sm font-semibold text-primary">Your permanent {account.bankName} account is ready</p>
           <p className="select-all font-mono text-2xl font-extrabold">{account.accountNumber}</p>
           <p className="break-words text-sm">{account.accountName} · {account.bankName}</p>
-          {account.amountKobo > 0 && <p className="text-lg font-extrabold">Transfer exactly ₦{(account.amountKobo / 100).toLocaleString("en-NG")}</p>}
-          {account.accountType === "dynamic" && <p className="text-xs text-muted-foreground">One-time account for this amount only. Do not send a different amount or reuse it.</p>}
+          <p className="text-sm text-muted-foreground">Transfer any amount to this account anytime to fund your wallet.</p>
           <p className={`text-xs font-semibold ${q.data.enabled ? "text-primary" : "text-destructive"}`}>{q.data.enabled ? "Wallet credit follows a verified payment confirmation." : "Funding is currently off. Do not transfer yet."}</p>
-          <Button type="button" variant="outline" onClick={() => copyAccount(account.accountNumber ?? "")}><Copy />Copy account number</Button>
+          <Button type="button" variant="outline" onClick={() => copyAccount(account.accountNumber ?? "")}><Copy />1-Tap Copy</Button>
         </div>
       )}
       {account?.status === "creating" && <p role="status" className="mt-3 text-sm text-muted-foreground">Your account request is processing. Please wait before requesting another.</p>}
@@ -105,17 +101,14 @@ export function FundingAccountCard() {
           <label className="block text-sm font-semibold">Your {idType.toUpperCase()} (11 digits)
             <input type="password" inputMode="numeric" autoComplete="off" maxLength={11} value={idNumber} disabled={busy} onChange={(e) => { setIdNumber(e.target.value.replace(/\D/g, "").slice(0, 11)); setCreationError(null); }} className="mt-1.5 w-full rounded-xl border bg-background px-3 py-3 text-base" required />
           </label>
-          <label className="block text-sm font-semibold">Amount to add (₦)
-            <input type="number" inputMode="numeric" min={1} max={10000000} step={1} value={amount} disabled={busy} onChange={(e) => setAmount(e.target.value)} className="mt-1.5 w-full rounded-xl border bg-background px-3 py-3 text-base" required />
-          </label>
-          <p className="text-xs leading-relaxed text-muted-foreground">PaymentPoint requires your own BVN or NIN. Smart Browsers does not save the raw number. Under-18 customers must follow the provider’s guardian requirements.</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">One-time KYC is required by PaymentPoint to request your permanent PalmPay account. Smart Browsers does not save the raw number. Under-18 customers must follow the provider’s approved guardian requirements.</p>
           <label className="flex items-start gap-2 text-xs leading-relaxed">
             <input type="checkbox" checked={identityConsent} disabled={busy} onChange={(e) => setIdentityConsent(e.target.checked)} className="mt-0.5" />
             <span>I authorize PaymentPoint to verify my own BVN/NIN for this account request.</span>
           </label>
           {!q.data.hasCredentials && <p className="text-sm text-destructive">Bank transfer funding has not been configured yet.</p>}
-          <Button type="submit" disabled={busy || !canCreate || !identityConsent || idNumber.length !== 11 || !amountValid} className="h-auto min-h-11 w-full whitespace-normal py-3">{busy && <Loader2 className="animate-spin" />}{busy ? "Creating OPay account…" : "Generate OPay funding account"}</Button>
-          <p className="text-xs text-muted-foreground">A new one-time account is generated for each deposit.</p>
+          <Button type="submit" disabled={busy || !canCreate || !identityConsent || idNumber.length !== 11} className="h-auto min-h-11 w-full whitespace-normal py-3">{busy && <Loader2 className="animate-spin" />}{busy ? "Creating PalmPay account…" : "Generate Permanent PalmPay Account"}</Button>
+          <p className="text-xs text-muted-foreground">Your permanent account can receive transfers whenever you need to fund your wallet.</p>
         </form>
       )}
       {creationError && <div role="alert" className="mt-3 border-l-2 border-destructive pl-3 text-sm text-destructive"><p className="font-semibold">Account request not completed</p><p className="mt-1 break-words">{creationError}</p></div>}
