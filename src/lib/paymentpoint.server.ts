@@ -95,27 +95,28 @@ export function isConfirmedPaymentPointRejection(message: string, accountNumber:
 export async function createVirtualAccount(
   creds: PaymentPointCreds,
   customer: { email: string; name: string; phone: string },
-  identity: { idType: PaymentPointIdentityType; idNumber: string },
+  identity?: { idType: PaymentPointIdentityType; idNumber: string },
 ): Promise<VirtualAccount & { amountNaira: 0; providerAccountId: string | null; accountType: "static" }> {
   const phoneNumber = to11Digits(customer.phone);
   if (!/^0\d{10}$/.test(phoneNumber)) {
     throw new PaymentPointAccountCreationError("Enter a valid Nigerian phone number in your profile.", "failed");
   }
-  const idNumber = identity.idNumber.replace(/\D/g, "");
-  if (!/^\d{11}$/.test(idNumber)) {
-    throw new PaymentPointAccountCreationError(`Enter a valid 11-digit ${identity.idType.toUpperCase()}.`, "failed");
-  }
-
-  // Request a permanent PalmPay account without a fixed deposit amount.
-  const requestBody = {
+  // Request a permanent PalmPay account; include KYC only when the customer provides it.
+  const requestBody: Record<string, unknown> = {
     email: customer.email,
     name: customer.name,
     phoneNumber,
     bankCode: ["20946"],
     businessId: creds.businessId,
-    idType: identity.idType,
-    idNumber,
   };
+  if (identity) {
+    const idNumber = identity.idNumber.replace(/\D/g, "");
+    if (!/^\d{11}$/.test(idNumber)) {
+      throw new PaymentPointAccountCreationError(`Enter a valid 11-digit ${identity.idType.toUpperCase()}.`, "failed");
+    }
+    requestBody.idType = identity.idType;
+    requestBody.idNumber = idNumber;
+  }
 
   let res: Response;
   let body: Record<string, unknown>;
