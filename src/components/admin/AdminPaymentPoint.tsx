@@ -40,7 +40,7 @@ export function AdminPaymentPoint() {
     finally { await refresh(); setBusy(null); }
   }
   async function onReleaseRequest(accountRequestId: string) {
-    const confirmed = window.confirm("Only continue after PaymentPoint Support has confirmed that NO OPay account was provisioned for this request. Release it so the customer can retry?");
+    const confirmed = window.confirm("Only continue after PaymentPoint Support has confirmed that NO PalmPay account was provisioned for this request. Release it so the customer can retry?");
     if (!confirmed) return;
     setBusy("test");
     try {
@@ -73,7 +73,7 @@ export function AdminPaymentPoint() {
       <form onSubmit={onSave} className="space-y-4 rounded-2xl border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-bold">PaymentPoint</h3>
-          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${badge}`}>{d.status === "connected" ? "OPay account created" : d.status === "credentials_ready" ? "Credentials ready" : d.status === "error" ? "Credential error" : d.status === "account_review_required" ? "Account provisioning needs review" : d.status === "saved" ? "Saved — check credentials" : "Not configured"}</span>
+          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${badge}`}>{d.status === "connected" ? "PalmPay account created" : d.status === "credentials_ready" ? "Credentials ready" : d.status === "error" ? "Credential error" : d.status === "account_review_required" ? "Account provisioning needs review" : d.status === "saved" ? "Saved — check credentials" : "Not configured"}</span>
         </div>
         {d.lastError && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{d.lastError}</p>}
         <label className="block text-sm font-medium">Business ID
@@ -94,15 +94,15 @@ export function AdminPaymentPoint() {
           <button type="button" onClick={onTest} disabled={busy !== null || !d.hasApiKey || !d.hasApiSecret} className="rounded-xl border px-4 py-3 font-semibold disabled:opacity-50">{busy === "test" ? "Checking…" : "Check credentials"}</button>
         </div>
         <div className="rounded-xl bg-muted p-3 text-sm">
-          <p className="font-semibold">Funding method: OPay dynamic virtual accounts</p>
-          <p className="mt-1 text-xs text-muted-foreground">Each customer selects BVN or NIN and enters a funding amount. The OPay account is amount-specific; the customer must transfer exactly the amount shown.</p>
+          <p className="font-semibold">Funding method: PalmPay dynamic virtual accounts</p>
+          <p className="mt-1 text-xs text-muted-foreground">Each customer selects BVN or NIN and enters a funding amount. The PalmPay account is amount-specific; the customer must transfer exactly the amount shown.</p>
           <p className="mt-3 font-semibold">Webhook URL — paste this in your PaymentPoint dashboard:</p>
           <p className="mt-1 break-all font-mono text-xs">{WEBHOOK_URL}</p>
         </div>
       </form>
       <section className="rounded-2xl border bg-card p-4">
-        <h3 className="font-bold">OPay account requests needing review</h3>
-        {!d.accountRequests?.length ? <p className="mt-2 text-sm text-muted-foreground">No failed or unresolved OPay account requests.</p> : (
+        <h3 className="font-bold">PalmPay account requests needing review</h3>
+        {!d.accountRequests?.length ? <p className="mt-2 text-sm text-muted-foreground">No failed or unresolved PalmPay account requests.</p> : (
           <ul className="mt-3 divide-y text-sm">{d.accountRequests.map((request) => (
             <li key={request.id} className="space-y-2 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
