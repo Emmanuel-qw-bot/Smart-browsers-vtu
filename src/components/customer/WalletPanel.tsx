@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Plus } from "lucide-react";
 import { CATEGORY_LABELS, formatNaira, myTransactionsQuery, myWalletQuery } from "@/lib/wallet";
 
 export function BalanceCard({ showFund = true }: { showFund?: boolean }) {
@@ -19,7 +19,7 @@ export function BalanceCard({ showFund = true }: { showFund?: boolean }) {
       <p className="mt-1.5 font-display text-2xl font-bold">{visible ? balanceText : "****"}</p>
       <p className="mt-1 text-xs opacity-75">Spend on data and airtime. Wallet funds can't be withdrawn.</p>
       {showFund && (
-        <Link to="/app/$section" params={{ section: "wallet" }} className="mt-3 inline-block rounded-xl bg-card px-4 py-2 text-sm font-semibold text-primary-deep">View wallet</Link>
+        <Link to="/app/$section" params={{ section: "wallet" }} className="mt-3 inline-block rounded-xl bg-card px-4 py-2 text-sm font-semibold text-primary-deep"><Plus className="mr-1 inline size-4" aria-hidden="true" />Fund wallet</Link>
       )}
     </div>
   );
