@@ -1,4 +1,4 @@
-return !accountNumber && /Failed to create (?:dynamic )?reserved account for bank code 20946\./i.test(message);import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 const key = () => {
   const raw = process.env["VTU_CREDENTIALS_ENCRYPTION_KEY"];
