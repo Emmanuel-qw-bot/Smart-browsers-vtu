@@ -106,7 +106,7 @@ export async function createVirtualAccount(
     throw new PaymentPointAccountCreationError(`Enter a valid 11-digit ${identity.idType.toUpperCase()}.`, "failed");
   }
 
-  // Only PalmPay dynamic accounts are currently supported, as confirmed by PaymentPoint.
+  // Request a permanent PalmPay account without a fixed deposit amount.
   const requestBody = {
     email: customer.email,
     name: customer.name,
@@ -170,9 +170,8 @@ export async function createVirtualAccount(
   const account = accounts.find(({ metadata }) => {
     const code = metadata["bankCode"] ?? metadata["bank_code"];
     const type = metadata["accountType"] ?? metadata["account_type"];
-    const amount = metadata["amount"];
     // Returned metadata is optional; conflicting metadata is never accepted.
-    // Absent metadata is bound to this exclusive PalmPay/dynamic/amount request.
+    // Absent metadata is bound to this PalmPay permanent-account request.
     return !metadata["conflict"] && (code === undefined || String(code) === "20946") &&
       (type === undefined || String(type).toLowerCase() === "static");
   });
@@ -195,7 +194,7 @@ export async function createVirtualAccount(
   if (!res.ok || status !== "success" || !account || accounts.length !== 1 || errors.length > 0) {
     const summary = clearlyRejected
       ? explicitNoAccount
-        ? "PaymentPoint confirmed: Failed to create dynamic reserved account for bank code 20946. No account number was returned. You can retry; if this repeats, ask PaymentPoint to check PalmPay account provisioning."
+        ? "PaymentPoint confirmed: Failed to create reserved account for bank code 20946. No account number was returned. You can retry after confirming PalmPay account provisioning."
         : `PaymentPoint rejected the account request (HTTP ${res.status}). Check your profile and identity details, then retry; contact support if it repeats.`
       : "PaymentPoint did not confirm one usable PalmPay account. Contact support before retrying; do not transfer money yet.";
     throw new PaymentPointAccountCreationError(summary, clearlyRejected ? "failed" : "review_required", providerCustomerId);
