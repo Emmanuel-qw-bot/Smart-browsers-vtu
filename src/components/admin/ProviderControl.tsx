@@ -119,7 +119,8 @@ function MappingForm({ provider, service, product, adapter, busy, onCancel, onSa
   const selectedAirtimeNetwork = airtimeNetworkOptions.find((n) =>
     n.name.toLowerCase() === (product?.network_name ?? "").trim().toLowerCase()
   );
-  const fields = [
+  type MappingField = { key: string; label: string; value?: string | number | null; required?: boolean; select?: boolean; numeric?: boolean; readOnly?: boolean; bigisubNetwork?: boolean };
+  const fields: MappingField[] = [
     ...(service === "airtime" ? [
       { key: "network_name", label: "Network", value: selectedAirtimeNetwork?.name ?? product?.network_name, required: true, select: true },
       { key: "network_id", label: "Network ID (automatically assigned)", value: selectedAirtimeNetwork?.id ?? product?.network_id, required: true, numeric: true, readOnly: true },
