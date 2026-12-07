@@ -109,7 +109,7 @@ export function CustomerDataPlans() {
         <div className="grid grid-cols-4 gap-2 sm:gap-4">
           {NETWORKS.map((item) => {
             const active = network.toLowerCase() === item.name.toLowerCase();
-            return <button key={item.name} type="button" onClick={() => chooseNetwork(item.name)} aria-pressed={active} className={`flex flex-col items-center gap-1 rounded-xl border-2 p-1.5 transition ${active ? item.active + " shadow-sm" : "border-transparent bg-muted/50 text-muted-foreground opacity-75 hover:opacity-100"}`}>
+            return <button key={item.name} type="button" onClick={() => chooseNetwork(item.name)} aria-pressed={active} className={`flex flex-col items-center gap-0.5 rounded-lg border p-1 transition ${active ? item.active + " shadow-sm" : "border-transparent bg-muted/50 text-muted-foreground opacity-75 hover:opacity-100"}`}>
               <span className={`grid size-9 place-items-center rounded-full border-[3px] bg-white text-base font-black shadow-sm ${active ? item.active : "border-border"}`}>{item.mark}</span>
               <span className="text-xs font-semibold sm:text-sm">{item.name}</span>
             </button>;
@@ -117,16 +117,16 @@ export function CustomerDataPlans() {
         </div>
         <div className="mt-3">
           <label htmlFor="data-recipient-phone" className="sr-only">Recipient Phone Number</label>
-          <div className="flex items-center gap-2 rounded-2xl border-2 border-sky-200 bg-sky-50/70 px-3 py-2.5 focus-within:border-sky-400">
-            <span className="text-2xl text-sky-700">▯</span>
-            <input id="data-recipient-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Phone number" value={recipientPhone} onChange={(e) => setRecipientPhone(e.target.value)} className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:text-muted-foreground sm:text-lg" />
-            <span className="rounded-xl bg-sky-100 px-3 py-2 text-xs font-bold text-sky-800">☎</span>
+          <div className="flex items-center gap-2 rounded-xl border-2 border-sky-200 bg-sky-50/70 px-2.5 py-1.5 focus-within:border-sky-400">
+            <span className="text-base text-sky-700">▯</span>
+            <input id="data-recipient-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Phone number" value={recipientPhone} onChange={(e) => setRecipientPhone(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none placeholder:text-muted-foreground sm:text-base" />
+            <span className="rounded-lg bg-sky-100 px-2 py-1 text-[10px] font-bold text-sky-800">☎</span>
           </div>
         </div>
       </div>
 
       <div className="flex gap-2 overflow-x-auto pb-2" aria-label="Data plan categories">
-        {PLAN_CATEGORIES.map((item) => <button key={item} type="button" onClick={() => { setCategory(item); setSelectedId(null); }} aria-pressed={category === item} className={`shrink-0 rounded-full border-2 px-5 py-3 text-sm font-semibold transition ${category === item ? "border-amber-500 bg-amber-50 text-amber-700" : "border-border bg-muted/40 text-muted-foreground hover:bg-muted"}`}>{item}</button>)}
+        {PLAN_CATEGORIES.map((item) => <button key={item} type="button" onClick={() => { setCategory(item); setSelectedId(null); }} aria-pressed={category === item} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${category === item ? "border-amber-500 bg-amber-50 text-amber-700" : "border-border bg-muted/40 text-muted-foreground hover:bg-muted"}`}>{item}</button>)}
       </div>
 
       {visibleRecents.length > 0 && <section className="space-y-2">
