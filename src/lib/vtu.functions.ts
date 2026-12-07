@@ -712,6 +712,196 @@ export const purchaseData = createServerFn({ method: "POST" })
     requestId: z.string().uuid(),
   }).parse(input))
   .handler(async ({ data, context }) => {
+    const phone = normalizePhone(data.phone);
+    if (!/^0\\d{10}$/.test(phone)) {
+      throw new Error("Enter a valid Nigerian phone number, for example 08012345678.");
+    }
+
+    // Bigisub data purchases use the provider credentials already encrypted
+    // in vtu_providers. This branch is server-only; no provider secret reaches the browser.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: product, error: productError } = await (supabaseAdmin as any)
+      .from("vtu_products")
+      .select("id,provider_id,service,network_name,network_id,plan_name,data_plan_id,selling_price_kobo,active,archived,vtu_providers!inner(id,adapter,enabled,data_enabled,api_token_encrypted,transaction_pin_encrypted)")
+      .eq("id", data.productId)
+      .eq("service", "data")
+      .eq("active", true)
+      .eq("archived", false)
+      .maybeSingle();
+
+    if (productError) throw new Error("Could not verify the selected data plan.");
+    const provider = product?.vtu_providers as {
+      id: string; adapter: string; enabled: boolean; data_enabled: boolean;
+      api_token_encrypted: string | null; transaction_pin_encrypted: string | null;
+    } | null;
+
+    if (product && provider?.adapter === "bigisub") {
+      if (!provider.enabled || !provider.data_enabled) {
+        throw new Error("Bigisub data purchases are not enabled yet. Your wallet has not been charged.");
+      }
+      const networkIds: Record<string, number> = { MTN: 1, GLO: 2, AIRTEL: 3, "9MOBILE": 4 };
+      const expectedNetworkId = networkIds[String(product.network_name).trim().toUpperCase().replace(/\\s+/g, "")];
+      const network = Number(product.network_id);
+      const plan = Number(product.data_plan_id);
+      const amountKobo = Number(product.selling_price_kobo);
+      if (!expectedNetworkId || network !== expectedNetworkId || !Number.isInteger(plan) || plan <= 0 ||
+          !Number.isSafeInteger(amountKobo) || amountKobo <= 0) {
+        throw new Error("The Bigisub plan mapping is incomplete or does not match its network. Your wallet has not been charged.");
+      }
+
+      const token = decryptProviderSecret(provider.api_token_encrypted);
+      const pin = decryptProviderSecret(provider.transaction_pin_encrypted);
+      if (!token || !pin || !/^\\d{4}$/.test(pin)) {
+        throw new Error("Bigisub credentials are incomplete. Your wallet has not been charged.");
+      }
+
+      const purchaseRef = `DATA-${crypto.randomUUID()}`;
+      const attemptInsert = await supabaseAdmin.from("vtu_purchase_attempts").insert({
+        reference: purchaseRef,
+        request_id: data.requestId,
+        user_id: context.userId,
+        service: "data",
+        provider: "bigisub",
+        product_id: product.id,
+        network_name: product.network_name,
+        phone,
+        amount_kobo: amountKobo,
+        status: "initiated",
+      });
+      if (attemptInsert.error) {
+        const { data: existing, error: existingError } = await supabaseAdmin.from("vtu_purchase_attempts")
+          .select("reference,status")
+          .eq("user_id", context.userId)
+          .eq("request_id", data.requestId)
+          .maybeSingle();
+        if (existingError) throw new Error("Could not verify an earlier data purchase. Check your wallet before retrying.");
+        if (existing?.status === "successful") {
+          return { success: true, status: "success" as const, reference: existing.reference, message: "This data purchase was already confirmed and was not sent again." };
+        }
+        if (existing) throw new Error(`PENDING: This purchase already exists and will not be sent again. Reference: ${existing.reference}`);
+        throw new Error("A matching data purchase is already being processed, or its safety record could not be created. Do not retry yet.");
+      }
+
+      const { error: debitError } = await supabaseAdmin.rpc("wallet_post", {
+        _user_id: context.userId,
+        _category: "purchase",
+        _amount_kobo: -amountKobo,
+        _reference: purchaseRef,
+        _description: `Data: ${product.plan_name} to ${phone} (${product.network_name})`,
+      });
+      if (debitError) {
+        await supabaseAdmin.from("vtu_purchase_attempts").update({ status: "debit_failed", updated_at: new Date().toISOString() }).eq("reference", purchaseRef);
+        if (debitError.message?.includes("Insufficient wallet balance")) {
+          throw new Error("Insufficient wallet balance. No Bigisub request was sent.");
+        }
+        throw new Error("Wallet debit failed. No Bigisub request was sent.");
+      }
+
+      const now = new Date().toISOString();
+      const { data: prepared, error: prepareError } = await supabaseAdmin.from("vtu_purchase_attempts")
+        .update({ status: "pending", provider_message: "Submitting Bigisub data purchase.", updated_at: now })
+        .eq("reference", purchaseRef).eq("status", "initiated").select("reference").maybeSingle();
+      if (prepareError || !prepared) {
+        await supabaseAdmin.from("vtu_purchase_attempts").update({ status: "uncertain", provider_message: "Wallet debited but provider submission could not be prepared; manual review required.", updated_at: new Date().toISOString() }).eq("reference", purchaseRef);
+        throw new Error(`PENDING: Your wallet was debited but the provider request was not submitted. Contact support; reference: ${purchaseRef}`);
+      }
+
+      let requestSent = false;
+      const refundBigisubData = async (reason: string) => {
+        const { error: refundError } = await supabaseAdmin.rpc("wallet_post", {
+          _user_id: context.userId,
+          _category: "refund",
+          _amount_kobo: amountKobo,
+          _reference: `refund:${purchaseRef}`,
+          _description: `Refund: Bigisub data purchase failed (${purchaseRef})`,
+        });
+        const posted = refundError ? null : await supabaseAdmin.from("wallet_transactions")
+          .select("user_id,category,amount_kobo").eq("reference", `refund:${purchaseRef}`).maybeSingle();
+        const verified = !refundError && !posted?.error && posted?.data?.user_id === context.userId &&
+          posted?.data?.category === "refund" && Number(posted?.data?.amount_kobo) === amountKobo;
+        if (!verified) {
+          await supabaseAdmin.from("vtu_purchase_attempts").update({
+            status: "refund_failed", provider_message: reason.slice(0, 450), updated_at: new Date().toISOString(),
+          }).eq("reference", purchaseRef);
+          throw new Error(`Refund could not be verified. Contact support with reference ${purchaseRef}.`);
+        }
+        await supabaseAdmin.from("vtu_purchase_attempts").update({
+          status: "refunded", provider_message: `${reason} Customer wallet refund verified.`.slice(0, 500),
+          updated_at: new Date().toISOString(),
+        }).eq("reference", purchaseRef);
+      };
+
+      try {
+        requestSent = true;
+        const response = await fetch("https://api.bigisub.ng/api/v2/vtu/data/purchase/", {
+          method: "POST",
+          redirect: "manual",
+          signal: AbortSignal.timeout(25000),
+          headers: {
+            Authorization: `Token ${token}`,
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            network,
+            plan,
+            phone_number: phone,
+            pin,
+            ported_number: false,
+          }),
+        });
+        const body = await response.json().catch(() => null) as {
+          success?: boolean;
+          data?: { transaction_id?: string; reference?: string; status?: string; message?: string };
+          message?: string;
+        } | null;
+        const providerReference = body?.data?.transaction_id ?? body?.data?.reference ?? null;
+        const providerMessage = body?.message ?? body?.data?.message ?? `Bigisub HTTP ${response.status}`;
+        const updateAttempt = async (status: "successful" | "pending" | "uncertain", message: string) => {
+          await supabaseAdmin.from("vtu_purchase_attempts").update({
+            status,
+            provider_reference: providerReference,
+            provider_message: message.slice(0, 500),
+            updated_at: new Date().toISOString(),
+          }).eq("reference", purchaseRef).in("status", ["pending", "uncertain"]);
+        };
+
+        if (response.ok && body?.success === true && body.data?.status === "successful") {
+          await updateAttempt("successful", providerMessage);
+          return {
+            success: true,
+            status: "success" as const,
+            reference: purchaseRef,
+            providerReference,
+            message: `${product.plan_name} was confirmed successful for ${phone}.`,
+          };
+        }
+        if (body?.data?.status === "processing" || body?.data?.status === "pending") {
+          await updateAttempt("pending", providerMessage);
+          throw new Error(`PENDING: Bigisub is processing your data purchase. Do not retry. Reference: ${providerReference ?? purchaseRef}`);
+        }
+        if (body?.data?.status === "failed" || (!response.ok && response.status >= 400 && response.status < 500)) {
+          await refundBigisubData(providerMessage);
+          throw new Error(`REFUNDED: ${providerMessage}. Your wallet refund was verified. Reference: ${purchaseRef}`);
+        }
+
+        await updateAttempt("uncertain", providerMessage);
+        throw new Error(`PENDING: Bigisub has not confirmed the final result. Do not retry. Reference: ${providerReference ?? purchaseRef}`);
+      } catch (error) {
+        if (error instanceof Error && (error.message.startsWith("PENDING:") || error.message.startsWith("REFUNDED:") || error.message.includes("Refund could not be verified"))) throw error;
+        if (!requestSent) {
+          await refundBigisubData("Bigisub request failed before submission");
+          throw new Error(`REFUNDED: No provider request was sent. Wallet refund verified. Reference: ${purchaseRef}`);
+        }
+        await supabaseAdmin.from("vtu_purchase_attempts").update({
+          status: "uncertain",
+          provider_message: "The provider response was interrupted. Do not submit this purchase again.",
+          updated_at: new Date().toISOString(),
+        }).eq("reference", purchaseRef).in("status", ["pending", "uncertain"]);
+        throw new Error(`PENDING: Bigisub's response could not be confirmed. Your wallet was not automatically refunded. Do not retry; reference: ${purchaseRef}`);
+      }
+    }
+
     if (process.env["AREWABUNDLE_DATA_PURCHASES_ENABLED"] !== "true") {
       throw new Error("Data purchases are completing a final live-delivery safety check. Your wallet has not been charged.");
     }
