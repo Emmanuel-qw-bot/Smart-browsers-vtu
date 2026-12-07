@@ -39,6 +39,20 @@ describe("Bigisub service availability", () => {
     expect(update).toHaveBeenCalledWith({ enabled: true, data_enabled: true, airtime_enabled: false });
   });
 
+  it("requires a verified connection and both saved secrets before enabling Bigisub data", async () => {
+    mocks.from.mockReturnValue({
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: {
+        id: "provider-id", adapter: "bigisub", connection_status: "error",
+        api_token_encrypted: "encrypted-token", transaction_pin_encrypted: "encrypted-pin",
+      }, error: null }) }) }),
+      update: vi.fn(),
+    });
+    await expect(invoke({
+      data: { id: "provider-id", enabled: true, dataEnabled: true, airtimeEnabled: false },
+      context: { userId: "admin", supabase: { rpc: vi.fn().mockResolvedValue({ data: true }) } },
+    })).rejects.toThrow("Test the Bigisub connection");
+  });
+
   it("cannot enable a service while the provider is disabled", async () => {
     await expect(invoke({
       data: { id: "provider-id", enabled: false, dataEnabled: true, airtimeEnabled: false },
