@@ -20,9 +20,9 @@ WHERE p.adapter = 'bigisub'
       AND x.selling_price_kobo IS NOT NULL
       AND x.selling_price_kobo > 0
       AND (
-        (upper(regexp_replace(trim(x.network_name), '\\s+', '', 'g')) = 'MTN' AND x.network_id = 1)
-        OR (upper(regexp_replace(trim(x.network_name), '\\s+', '', 'g')) = 'GLO' AND x.network_id = 2)
-        OR (upper(regexp_replace(trim(x.network_name), '\\s+', '', 'g')) = 'AIRTEL' AND x.network_id = 3)
-        OR (upper(regexp_replace(trim(x.network_name), '\\s+', '', 'g')) IN ('9MOBILE', '9MOB', 'ETISALAT') AND x.network_id = 4)
+        (upper(regexp_replace(trim(x.network_name), '[[:space:]]+', '', 'g')) = 'MTN' AND x.network_id = 1)
+        OR (upper(regexp_replace(trim(x.network_name), '[[:space:]]+', '', 'g')) = 'GLO' AND x.network_id = 2)
+        OR (upper(regexp_replace(trim(x.network_name), '[[:space:]]+', '', 'g')) = 'AIRTEL' AND x.network_id = 3)
+        OR (upper(regexp_replace(trim(x.network_name), '[[:space:]]+', '', 'g')) IN ('9MOBILE', '9MOB', 'ETISALAT') AND x.network_id = 4)
       )
   );
