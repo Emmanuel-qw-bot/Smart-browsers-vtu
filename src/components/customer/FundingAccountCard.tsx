@@ -40,7 +40,9 @@ export function FundingAccountCard() {
       }
       toast.success("Your permanent PalmPay funding account is ready.");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "The account request could not be completed.";
+      const message = error instanceof Error && error.message.includes("KYC_REQUIRED")
+        ? "Verification is needed. Please use your own BVN or NIN only if you meet PaymentPoint's eligibility requirements."
+        : "Failed to create virtual account details. Please try again shortly or contact support.";
       setCreationError(message);
       await qc.invalidateQueries({ queryKey: ["my-funding-account"] });
       await q.refetch();
@@ -65,13 +67,16 @@ export function FundingAccountCard() {
       }
       toast.success("Your permanent PalmPay account is ready!");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "The account request could not be completed.";
-      if (message.includes("KYC_REQUIRED")) {
+      const rawMessage = error instanceof Error ? error.message : "";
+      const message = rawMessage.includes("KYC_REQUIRED")
+        ? "KYC_REQUIRED"
+        : "Failed to create virtual account details. Please try again shortly or contact support.";
+      if (message === "KYC_REQUIRED") {
         setShowKycForm(true);
         toast.info("Verification is needed. Please use the BVN/NIN option if you are eligible.");
       } else {
-        setCreationError(message);
-        toast.error(message);
+        setCreationError("Failed to create virtual account details. Please try again shortly or contact support.");
+        toast.error("Failed to create virtual account details. Please try again shortly or contact support.");
       }
       await qc.invalidateQueries({ queryKey: ["my-funding-account"] });
       await q.refetch();
