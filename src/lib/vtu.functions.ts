@@ -135,8 +135,12 @@ const result = await context.supabase.from("vtu_products").update({ archived: tr
     if (!admin) throw new Error("Administrator permission required.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: provider, error: providerError } = await supabaseAdmin.from("vtu_providers")
-      .select("id,adapter").eq("id", data.id).maybeSingle();
+      .select("id,adapter,connection_status,api_token_encrypted,transaction_pin_encrypted").eq("id", data.id).maybeSingle();
     if (providerError || !provider) throw new Error("Provider was not found.");
+    if (provider.adapter === "bigisub" && data.enabled && data.dataEnabled &&
+        (provider.connection_status !== "authenticated" || !provider.api_token_encrypted || !provider.transaction_pin_encrypted)) {
+      throw new Error("Test the Bigisub connection and save both API token and transaction PIN before enabling data purchases.");
+    }
     if (provider.adapter === "unimplemented" && (data.dataEnabled || data.airtimeEnabled)) {
       throw new Error("This provider adapter is not implemented and cannot accept purchases.");
     }
