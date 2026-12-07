@@ -25,6 +25,8 @@ export const productSchema = z.object({
 }).superRefine((p, ctx) => {
   if (p.service === "data" && (!p.data_plan_id || !p.selling_price_kobo))
     ctx.addIssue({ code: "custom", message: "Data plans require actual provider plan IDs and a selling price." });
+  if (p.service === "data" && !["SME", "Data transfer", "Awoof", "Corporate gifting", "Gifting"].includes(p.plan_type ?? ""))
+    ctx.addIssue({ code: "custom", message: "Choose a valid data plan category." });
   if (p.service === "airtime" && (p.data_plan_id !== null || p.data_size_mb !== null))
     ctx.addIssue({ code: "custom", message: "Airtime cannot use a data plan ID." });
   if (p.min_amount_kobo !== null && p.max_amount_kobo !== null && p.min_amount_kobo > p.max_amount_kobo)
