@@ -713,7 +713,7 @@ export const purchaseData = createServerFn({ method: "POST" })
   }).parse(input))
   .handler(async ({ data, context }) => {
     const phone = normalizePhone(data.phone);
-    if (!/^0\\d{10}$/.test(phone)) {
+    if (!/^0\d{10}$/.test(phone)) {
       throw new Error("Enter a valid Nigerian phone number, for example 08012345678.");
     }
 
@@ -740,7 +740,7 @@ export const purchaseData = createServerFn({ method: "POST" })
         throw new Error("Bigisub data purchases are not enabled yet. Your wallet has not been charged.");
       }
       const networkIds: Record<string, number> = { MTN: 1, GLO: 2, AIRTEL: 3, "9MOBILE": 4 };
-      const expectedNetworkId = networkIds[String(product.network_name).trim().toUpperCase().replace(/\\s+/g, "")];
+      const expectedNetworkId = networkIds[String(product.network_name).trim().toUpperCase().replace(/\s+/g, "")];
       const network = Number(product.network_id);
       const plan = Number(product.data_plan_id);
       const amountKobo = Number(product.selling_price_kobo);
@@ -751,7 +751,7 @@ export const purchaseData = createServerFn({ method: "POST" })
 
       const token = decryptProviderSecret(provider.api_token_encrypted);
       const pin = decryptProviderSecret(provider.transaction_pin_encrypted);
-      if (!token || !pin || !/^\\d{4}$/.test(pin)) {
+      if (!token || !pin || !/^\d{4}$/.test(pin)) {
         throw new Error("Bigisub credentials are incomplete. Your wallet has not been charged.");
       }
 
@@ -858,12 +858,15 @@ export const purchaseData = createServerFn({ method: "POST" })
         const providerReference = body?.data?.transaction_id ?? body?.data?.reference ?? null;
         const providerMessage = body?.message ?? body?.data?.message ?? `Bigisub HTTP ${response.status}`;
         const updateAttempt = async (status: "successful" | "pending" | "uncertain", message: string) => {
-          await supabaseAdmin.from("vtu_purchase_attempts").update({
+          const { data: updated, error: updateError } = await supabaseAdmin.from("vtu_purchase_attempts").update({
             status,
             provider_reference: providerReference,
             provider_message: message.slice(0, 500),
             updated_at: new Date().toISOString(),
-          }).eq("reference", purchaseRef).in("status", ["pending", "uncertain"]);
+          }).eq("reference", purchaseRef).in("status", ["pending", "uncertain"]).select("reference").maybeSingle();
+          if (updateError || !updated) {
+            throw new Error("PENDING: Provider result received but could not be saved. Do not retry; contact support.");
+          }
         };
 
         if (response.ok && body?.success === true && body.data?.status === "successful") {
