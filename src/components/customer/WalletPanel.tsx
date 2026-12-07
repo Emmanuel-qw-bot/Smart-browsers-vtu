@@ -50,6 +50,7 @@ export function BalanceCard({ showFund = true }: { showFund?: boolean }) {
             </button>
           </div>
           <p className="font-mono text-sm font-bold tracking-wide">{fundingAccount.accountNumber}</p>
+          <p className="mt-0.5"><span className="opacity-80">Bank:</span> {fundingAccount.bankName || "PalmPay"}</p>
           <p className="mt-0.5 break-words"><span className="opacity-80">Account name:</span> {fundingAccount.accountName || "—"}</p>
           <p className="mt-0.5 opacity-90">Charges: 0.5%, capped at ₦50</p>
         </div>

@@ -120,8 +120,8 @@ export async function createVirtualAccount(
     if (!/^\d{11}$/.test(idNumber)) {
       throw new PaymentPointAccountCreationError(`Enter a valid 11-digit ${identity.idType.toUpperCase()}.`, "failed");
     }
-    requestBody.idType = identity.idType;
-    requestBody.idNumber = idNumber;
+    requestBody["idType"] = identity.idType;
+    requestBody["idNumber"] = idNumber;
   }
 
   let res: Response;
