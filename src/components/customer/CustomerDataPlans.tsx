@@ -9,6 +9,7 @@ type DataProduct = {
   network_name: string;
   plan_name: string;
   validity: string | null;
+  plan_type: string | null;
   selling_price_kobo: number | null;
 };
 type RecentRecipient = { phone: string; networkName: string | null; service: string };
@@ -20,6 +21,8 @@ function normalizeRecipientPhone(value: string): string {
   return digits;
 }
 
+const PLAN_CATEGORIES = ["All Plans", "SME", "Data transfer", "Awoof", "Corporate gifting", "Gifting"] as const;
+
 const NETWORKS = [
   { name: "MTN", mark: "MTN", active: "border-yellow-400 bg-yellow-50 text-yellow-950", card: "border-yellow-300 bg-gradient-to-br from-yellow-300 via-amber-300 to-yellow-200", button: "bg-yellow-400 text-yellow-950 hover:bg-yellow-300" },
   { name: "Airtel", mark: "A", active: "border-red-400 bg-red-50 text-red-800", card: "border-red-200 bg-gradient-to-br from-red-500 via-rose-500 to-red-400 text-white", button: "bg-red-600 text-white hover:bg-red-500" },
@@ -30,6 +33,7 @@ const NETWORKS = [
 export function CustomerDataPlans() {
   const [products, setProducts] = useState<DataProduct[]>([]);
   const [network, setNetwork] = useState<string>("MTN");
+  const [category, setCategory] = useState<string>("All Plans");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -41,7 +45,7 @@ export function CustomerDataPlans() {
   const qc = useQueryClient();
 
   const selectedNetwork = NETWORKS.find((item) => item.name.toLowerCase() === network.toLowerCase()) ?? NETWORKS[0];
-  const visibleProducts = useMemo(() => products.filter((p) => p.network_name.toLowerCase() === network.toLowerCase()), [products, network]);
+  const visibleProducts = useMemo(() => products.filter((p) => p.network_name.toLowerCase() === network.toLowerCase() && (category === "All Plans" || (p.plan_type ?? "").toLowerCase() === category.toLowerCase())), [products, network, category]);
   const selected = visibleProducts.find((p) => p.id === selectedId);
   const visibleRecents = recents.filter((r) => !r.networkName || r.networkName.toLowerCase() === network.toLowerCase());
   const formatPrice = (kobo: number | null) => kobo === null ? "Price unavailable" : `₦${(kobo / 100).toLocaleString("en-NG")}`;
@@ -121,6 +125,10 @@ export function CustomerDataPlans() {
         </div>
       </div>
 
+      <div className="flex gap-2 overflow-x-auto pb-2" aria-label="Data plan categories">
+        {PLAN_CATEGORIES.map((item) => <button key={item} type="button" onClick={() => { setCategory(item); setSelectedId(null); }} aria-pressed={category === item} className={`shrink-0 rounded-full border-2 px-5 py-3 text-sm font-semibold transition ${category === item ? "border-amber-500 bg-amber-50 text-amber-700" : "border-border bg-muted/40 text-muted-foreground hover:bg-muted"}`}>{item}</button>)}
+      </div>
+
       {visibleRecents.length > 0 && <section className="space-y-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground"><span>◷</span> Recent numbers</h3>
         <div className="flex gap-2 overflow-x-auto pb-2">
@@ -132,7 +140,7 @@ export function CustomerDataPlans() {
 
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <div><h3 className="font-display text-lg font-semibold">{network} data plans</h3><p className="text-sm text-muted-foreground">Choose a bundle to continue.</p></div>
+          <div><h3 className="font-display text-lg font-semibold">{network} data plans</h3><p className="text-sm text-muted-foreground">{category === "All Plans" ? "Choose a bundle to continue." : `Showing ${category} plans. Choose a bundle to continue.`}</p></div>
           {!loading && <span className="text-xs text-muted-foreground">{visibleProducts.length} plans</span>}
         </div>
         {loading && <div className="rounded-2xl border bg-card p-8 text-center text-sm text-muted-foreground">Loading data plans…</div>}
