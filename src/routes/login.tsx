@@ -57,7 +57,7 @@ function LoginPage() {
     <AuthLayout title="Login" subtitle="Welcome back to Smart Browsers."
       footer={<>New here? <Link to="/signup" className="font-semibold text-primary">Create Account</Link></>}>
       <form className="space-y-4" onSubmit={onSubmit} noValidate>
-        <Field label="Email address" type="email" autoComplete="email" placeholder="you@example.com"
+        <Field label="Email address" type="email" autoComplete="username" placeholder="you@example.com"
           value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} />
         <Field label="Password" type="password" autoComplete="current-password"
           value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} error={errors.password} />
