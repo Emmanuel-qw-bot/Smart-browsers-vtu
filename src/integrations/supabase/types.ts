@@ -629,7 +629,7 @@ export type Database = {
           bank_name: string
           created_at: string
           id: string
-          identity_id: string
+          identity_id: string | null
           last_error: string | null
           paid_at: string | null
           provider_account_id: string | null
@@ -647,7 +647,7 @@ export type Database = {
           bank_name?: string
           created_at?: string
           id?: string
-          identity_id: string
+          identity_id?: string | null
           last_error?: string | null
           paid_at?: string | null
           provider_account_id?: string | null
@@ -664,7 +664,7 @@ export type Database = {
           bank_name?: string
           created_at?: string
           id?: string
-          identity_id?: string
+          identity_id?: string | null
           last_error?: string | null
           paid_at?: string | null
           provider_account_id?: string | null
