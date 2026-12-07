@@ -175,7 +175,6 @@ export const getMyFundingAccount = createServerFn({ method: "GET" })
       providerAccountId: dynamicAccount.provider_account_id as string | null,
       status: dynamicAccount.status as string,
       createdAt: dynamicAccount.created_at as string,
-      lastError: (dynamicAccount.last_error as string | null) ?? null,
       accountType: Number(dynamicAccount.amount_kobo) === 0 ? "static" as const : "dynamic" as const,
     } : null;
 
@@ -203,8 +202,8 @@ export const getMyFundingAccount = createServerFn({ method: "GET" })
       live: !!creds,
       enabled,
       hasCredentials: !!creds,
-      retryAllowed: account?.status === "review_required" &&
-        isConfirmedPaymentPointRejection(account.lastError ?? "", account.accountNumber),
+      retryAllowed: dynamicAccount?.status === "review_required" &&
+        isConfirmedPaymentPointRejection(String(dynamicAccount.last_error ?? ""), dynamicAccount.account_number),
       account,
     };
   });
@@ -347,12 +346,13 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
     } catch (e) {
       const message = e instanceof Error ? e.message : "PaymentPoint could not complete the account request.";
       const providerError = e instanceof Error && e.name === "PaymentPointAccountCreationError"
-        ? e as Error & { outcome?: "failed" | "review_required"; providerCustomerId?: string | null }
+        ? e as Error & { outcome?: "failed" | "review_required"; providerCustomerId?: string | null; diagnostic?: string | null; requiresKyc?: boolean }
         : null;
       const finalStatus = providerError?.outcome === "failed" ? "failed" : "review_required";
+      const adminDiagnostic = providerError?.diagnostic ?? `Account creation error: ${message}`;
       const requestUpdate: Record<string, unknown> = {
         status: finalStatus,
-        last_error: message.slice(0, 700),
+        last_error: adminDiagnostic.slice(0, 4000),
         updated_at: new Date().toISOString(),
       };
       if (providerError?.providerCustomerId) {
@@ -369,14 +369,14 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
         .update({
           connection_status: finalStatus === "review_required" ? "account_review_required" : "credentials_ready",
           last_checked_at: new Date().toISOString(),
-          last_error: message.slice(0, 500),
+          last_error: adminDiagnostic.slice(0, 4000),
         })
         .eq("id", true);
 
-      if (!hasKyc && finalStatus === "failed" && message.includes("Failed to create reserved account")) {
+      if (!hasKyc && providerError?.requiresKyc) {
         throw new Error("KYC_REQUIRED: Verification is needed. Please use your own BVN or NIN only if you meet PaymentPoint's eligibility requirements.");
       }
-      throw new Error(`PaymentPoint account request ${finalStatus === "review_required" ? "needs review" : "was rejected"}: ${message.slice(0, 320)}`);
+      throw new Error("Failed to create virtual account details. Please try again shortly or contact support.");
     }
 
     const { data: saved, error: saveError } = await db.from("paymentpoint_dynamic_accounts")
