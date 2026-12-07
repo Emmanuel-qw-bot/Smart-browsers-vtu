@@ -1,13 +1,36 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Eye, EyeOff, Plus } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { Copy, Eye, EyeOff, Plus } from "lucide-react";
+import { toast } from "sonner";
 import { CATEGORY_LABELS, formatNaira, myTransactionsQuery, myWalletQuery } from "@/lib/wallet";
+import { getMyFundingAccount } from "@/lib/paymentpoint.functions";
 
 export function BalanceCard({ showFund = true }: { showFund?: boolean }) {
   const { data, isLoading, error } = useQuery(myWalletQuery);
+  const getFundingAccount = useServerFn(getMyFundingAccount);
+  const { data: fundingData } = useQuery({
+    queryKey: ["my-funding-account"],
+    queryFn: () => getFundingAccount(),
+    retry: false,
+    refetchInterval: 10000,
+  });
   const [visible, setVisible] = useState(false);
   const balanceText = isLoading ? "…" : error ? "₦ —" : formatNaira(data ?? 0);
+  const fundingAccount = fundingData?.account;
+  const accountIssued = fundingAccount?.status === "issued" && !!fundingAccount.accountNumber;
+
+  async function copyAccountNumber() {
+    if (!fundingAccount?.accountNumber) return;
+    try {
+      await navigator.clipboard.writeText(fundingAccount.accountNumber);
+      toast.success("Account number copied");
+    } catch {
+      toast.error("Could not copy the number. Please copy it manually.");
+    }
+  }
+
   return (
     <div className="wallet-heartbeat wallet-shine relative overflow-hidden rounded-3xl bg-brand p-4 text-primary-foreground shadow-brand">
       <div className="flex items-center justify-between gap-3">
@@ -16,11 +39,23 @@ export function BalanceCard({ showFund = true }: { showFund?: boolean }) {
           {visible ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
         </button>
       </div>
-      <p className="mt-1.5 font-display text-2xl font-bold">{visible ? balanceText : "****"}</p>
-      <p className="mt-1 text-xs opacity-75">Spend on data and airtime. Wallet funds can't be withdrawn.</p>
-      {showFund && (
+      <p className="mt-0.5 font-display text-2xl font-bold">{visible ? balanceText : "****"}</p>
+      <p className="mt-0.5 text-xs opacity-75">Wallet funds can't be withdrawn.</p>
+      {accountIssued ? (
+        <div className="mt-2 rounded-xl bg-white/10 px-3 py-2 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="opacity-80">Account number</span>
+            <button type="button" onClick={copyAccountNumber} className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 font-semibold hover:bg-white/10" aria-label="Copy account number">
+              <Copy className="size-3.5" /> Copy
+            </button>
+          </div>
+          <p className="font-mono text-sm font-bold tracking-wide">{fundingAccount.accountNumber}</p>
+          <p className="mt-0.5 break-words"><span className="opacity-80">Account name:</span> {fundingAccount.accountName || "—"}</p>
+          <p className="mt-0.5 opacity-90">Charges: 0.5%, capped at ₦50</p>
+        </div>
+      ) : showFund ? (
         <Link to="/app/$section" params={{ section: "wallet" }} className="mt-3 inline-block rounded-xl bg-card px-4 py-2 text-sm font-semibold text-primary-deep"><Plus className="mr-1 inline size-4" aria-hidden="true" />Fund wallet</Link>
-      )}
+      ) : null}
     </div>
   );
 }
