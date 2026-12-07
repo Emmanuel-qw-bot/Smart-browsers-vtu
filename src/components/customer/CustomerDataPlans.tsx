@@ -24,10 +24,10 @@ function normalizeRecipientPhone(value: string): string {
 const PLAN_CATEGORIES = ["All Plans", "SME", "Data transfer", "Awoof", "Corporate gifting", "Gifting"] as const;
 
 const NETWORKS = [
-  { name: "MTN", mark: "MTN", active: "border-yellow-400 bg-yellow-50 text-yellow-950", card: "border-yellow-300 bg-gradient-to-br from-yellow-300 via-amber-300 to-yellow-200", button: "bg-yellow-400 text-yellow-950 hover:bg-yellow-300" },
-  { name: "Airtel", mark: "A", active: "border-red-400 bg-red-50 text-red-800", card: "border-red-200 bg-gradient-to-br from-red-500 via-rose-500 to-red-400 text-white", button: "bg-red-600 text-white hover:bg-red-500" },
-  { name: "Glo", mark: "Glo", active: "border-green-400 bg-green-50 text-green-900", card: "border-green-200 bg-gradient-to-br from-green-500 via-emerald-500 to-green-400 text-white", button: "bg-green-600 text-white hover:bg-green-500" },
-  { name: "9mobile", mark: "9", active: "border-lime-400 bg-lime-50 text-lime-900", card: "border-lime-200 bg-gradient-to-br from-lime-400 via-lime-300 to-green-200 text-lime-950", button: "bg-lime-500 text-lime-950 hover:bg-lime-400" },
+  { name: "MTN", mark: "MTN", logo: "https://res.cloudinary.com/paybeta/image/upload/v1713709773/Provider/VTU/800px-New-mtn-logo_wpn9qq.jpg", active: "border-yellow-400 bg-yellow-50 text-yellow-950", card: "border-yellow-300 bg-gradient-to-br from-yellow-300 via-amber-300 to-yellow-200", button: "bg-yellow-400 text-yellow-950 hover:bg-yellow-300" },
+  { name: "Airtel", mark: "A", logo: "https://res.cloudinary.com/paybeta/image/upload/v1713709747/Provider/VTU/airtel_qkjpk1.png", active: "border-red-400 bg-red-50 text-red-800", card: "border-red-200 bg-gradient-to-br from-red-500 via-rose-500 to-red-400 text-white", button: "bg-red-600 text-white hover:bg-red-500" },
+  { name: "Glo", mark: "Glo", logo: "https://res.cloudinary.com/paybeta/image/upload/v1713709647/Provider/VTU/glo_fpaf7m.svg", active: "border-green-400 bg-green-50 text-green-900", card: "border-green-200 bg-gradient-to-br from-green-500 via-emerald-500 to-green-400 text-white", button: "bg-green-600 text-white hover:bg-green-500" },
+  { name: "9mobile", mark: "9", logo: "https://res.cloudinary.com/paybeta/image/upload/v1713709763/Provider/VTU/9mobile_iswfnh.svg", active: "border-lime-400 bg-lime-50 text-lime-900", card: "border-lime-200 bg-gradient-to-br from-lime-400 via-lime-300 to-green-200 text-lime-950", button: "bg-lime-500 text-lime-950 hover:bg-lime-400" },
 ] as const;
 
 export function CustomerDataPlans() {
@@ -110,7 +110,7 @@ export function CustomerDataPlans() {
           {NETWORKS.map((item) => {
             const active = network.toLowerCase() === item.name.toLowerCase();
             return <button key={item.name} type="button" onClick={() => chooseNetwork(item.name)} aria-pressed={active} className={`flex flex-col items-center gap-0.5 rounded-lg border p-1 transition ${active ? item.active + " shadow-sm" : "border-transparent bg-muted/50 text-muted-foreground opacity-75 hover:opacity-100"}`}>
-              <span className={`grid size-9 place-items-center rounded-full border-[3px] bg-white text-base font-black shadow-sm ${active ? item.active : "border-border"}`}>{item.mark}</span>
+              <span className={`grid size-9 place-items-center rounded-full border-[3px] bg-white text-base font-black shadow-sm ${active ? item.active : "border-border"}`}><img src={item.logo} alt={`${item.name} logo`} className="h-5 w-5 object-contain sm:h-6 sm:w-6" /></span>
               <span className="text-xs font-semibold sm:text-sm">{item.name}</span>
             </button>;
           })}
@@ -133,7 +133,7 @@ export function CustomerDataPlans() {
         <h3 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground"><span>◷</span> Recent numbers</h3>
         <div className="flex gap-2 overflow-x-auto pb-2">
           {visibleRecents.map((recent, index) => <button key={`${recent.phone}-${index}`} type="button" onClick={() => setRecipientPhone(recent.phone)} className="flex shrink-0 items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2.5 text-sm font-semibold text-foreground hover:border-sky-400">
-            <span className={`grid size-8 place-items-center rounded-full bg-white text-[10px] font-black ${selectedNetwork.active}`}>{selectedNetwork.mark}</span>{recent.phone}
+            <span className={`grid size-6 place-items-center rounded-full bg-white ${selectedNetwork.active}`}><img src={selectedNetwork.logo} alt="" className="h-4 w-4 object-contain" /></span>{recent.phone}
           </button>)}
         </div>
       </section>}
@@ -151,7 +151,7 @@ export function CustomerDataPlans() {
             const active = product.id === selectedId;
             return <button key={product.id} type="button" aria-pressed={active} onClick={() => setSelectedId(product.id)} className={`overflow-hidden rounded-2xl border text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${active ? "ring-2 ring-offset-2 ring-primary" : ""}`}>
               <div className={`min-h-16 p-2 sm:p-2.5 ${selectedNetwork.card}`}>
-                <span className="inline-grid size-7 place-items-center rounded-lg border border-white/60 bg-white/90 text-xs font-black text-slate-900 shadow-sm">{selectedNetwork.mark}</span>
+                <span className="inline-grid size-6 place-items-center rounded-lg border border-white/60 bg-white/90 shadow-sm"><img src={selectedNetwork.logo} alt={`${selectedNetwork.name} logo`} className="h-4 w-4 object-contain" /></span>
                 <p className="mt-1.5 break-words font-display text-base font-black tracking-tight sm:text-lg">{product.plan_name}</p>
                 <p className="text-[11px] font-medium opacity-90">{product.validity || "Validity not specified"}</p>
               </div>
