@@ -117,7 +117,39 @@ const result = await context.supabase.from("vtu_products").update({ archived: tr
         return { removed: true };
           });
 
-          export const saveProviderCredentials = createServerFn({ method: "POST" })
+          export const setProviderServiceAvailability = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({
+    id: z.string().uuid(),
+    enabled: z.boolean(),
+    dataEnabled: z.boolean(),
+    airtimeEnabled: z.boolean(),
+  }).refine((v) => v.enabled || (!v.dataEnabled && !v.airtimeEnabled), {
+    message: "A provider must be enabled before its services can be enabled.",
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: admin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!admin) throw new Error("Administrator permission required.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: provider, error: providerError } = await supabaseAdmin.from("vtu_providers")
+      .select("id,adapter").eq("id", data.id).maybeSingle();
+    if (providerError || !provider) throw new Error("Provider was not found.");
+    if (provider.adapter === "unimplemented" && (data.dataEnabled || data.airtimeEnabled)) {
+      throw new Error("This provider adapter is not implemented and cannot accept purchases.");
+    }
+    const { error } = await supabaseAdmin.from("vtu_providers").update({
+      enabled: data.enabled,
+      data_enabled: data.enabled && data.dataEnabled,
+      airtime_enabled: data.enabled && data.airtimeEnabled,
+    }).eq("id", data.id);
+    if (error) throw new Error("Could not update provider service availability.");
+    return { saved: true };
+  });
+
+export const saveProviderCredentials = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({
     id: z.string().uuid(),
