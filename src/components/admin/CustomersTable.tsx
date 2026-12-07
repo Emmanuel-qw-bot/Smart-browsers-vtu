@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, History } from "lucide-react";
+import { ChevronDown, ChevronUp, History, ShieldCheck, ShieldOff, Trash2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { setCustomerAdminRole, permanentlyDeleteCustomer } from "@/lib/customer-admin.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { FormMessage } from "@/components/auth/AuthLayout";
 
@@ -38,24 +40,43 @@ function CustomerProfileHistory({ userId }: { userId: string }) {
 /** Real customer list. Database policies only return rows to admins. */
 export function CustomersTable() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const qc = useQueryClient();
   const { data, error, isLoading } = useQuery({
     queryKey: ["admin", "customers"],
     queryFn: async () => {
       const since = new Date(Date.now()-24*60*60*1000).toISOString();
-      const [list,total,newToday] = await Promise.all([
+      const [list,total,newToday,admins] = await Promise.all([
         supabase.from("profiles").select("id, full_name, username, email, phone, invite_code, registration_source, email_verified, phone_verified, created_at").order("created_at",{ascending:false}).limit(200),
         supabase.from("profiles").select("id",{count:"exact",head:true}),
         supabase.from("profiles").select("id",{count:"exact",head:true}).gte("created_at",since),
+        supabase.from("user_roles").select("user_id").eq("role","admin"),
       ]);
       if (list.error) throw list.error;
       if (total.error) throw total.error;
       if (newToday.error) throw newToday.error;
-      return {data:list.data??[],total:total.count??0,newToday:newToday.count??0};
+      if (admins.error) throw admins.error;
+      return {data:list.data??[],total:total.count??0,newToday:newToday.count??0,adminIds:(admins.data??[]).map((r:any)=>r.user_id as string)};
     },
   });
   if (isLoading) return <div className="h-40 animate-pulse rounded-2xl bg-card" />;
   if (error || !data) return <FormMessage>Couldn't load customers.</FormMessage>;
   const customers=data.data??[];
+  async function toggleAdmin(customer:any, enabled:boolean) {
+    if (!window.confirm(enabled ? `Give ${customer.email} administrator access? They will be able to manage the platform.` : `Remove administrator access from ${customer.email}?`)) return;
+    setBusyId(customer.id);
+    try { await setCustomerAdminRole({ data: { targetUserId: customer.id, enabled } }); await qc.invalidateQueries({queryKey:["admin","customers"]}); window.alert(enabled ? "Administrator access granted." : "Administrator access removed."); }
+    catch (e) { window.alert(e instanceof Error ? e.message : "Could not update administrator access."); }
+    finally { setBusyId(null); }
+  }
+  async function deleteCustomer(customer:any) {
+    const typed = window.prompt(`PERMANENT ACCOUNT DELETION\nEnter this customer's email to confirm: ${customer.email}`);
+    if (!typed) return;
+    setBusyId(customer.id);
+    try { await permanentlyDeleteCustomer({ data: { targetUserId: customer.id, confirmEmail: typed } }); await qc.invalidateQueries({queryKey:["admin","customers"]}); window.alert("Customer account permanently deleted."); }
+    catch (e) { window.alert(e instanceof Error ? e.message : "Account deletion failed."); }
+    finally { setBusyId(null); }
+  }
   return <div className="space-y-4">
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       <div className="rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">Total registered</p><p className="mt-1 text-2xl font-bold">{data.total.toLocaleString()}</p></div>
@@ -64,13 +85,13 @@ export function CustomersTable() {
     </div>
     {customers.length===0 ? <div className="rounded-2xl bg-card p-8 text-center text-sm text-muted-foreground">No customers have registered yet.</div> :
     <div className="overflow-x-auto rounded-2xl bg-card shadow-soft"><table className="w-full min-w-[820px] text-left text-sm">
-      <thead className="bg-muted text-xs text-muted-foreground"><tr>{["Full name","Username","Email","Phone","Referral code","Source","Email verified","Phone verified","Joined","History"].map((h,i)=><th key={i} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
-      <tbody>{customers.map((c) => <FragmentRow key={c.id} customer={c} expanded={expandedId===c.id} onToggle={()=>setExpandedId(expandedId===c.id?null:c.id)} />)}</tbody>
+      <thead className="bg-muted text-xs text-muted-foreground"><tr>{["Full name","Username","Email","Phone","Referral code","Source","Email verified","Phone verified","Joined","History","Admin controls"].map((h,i)=><th key={i} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
+      <tbody>{customers.map((c) => <FragmentRow key={c.id} customer={c} isAdmin={data.adminIds.includes(c.id)} busy={busyId===c.id} expanded={expandedId===c.id} onToggle={()=>setExpandedId(expandedId===c.id?null:c.id)} onAdminToggle={(enabled)=>toggleAdmin(c,enabled)} onDelete={()=>deleteCustomer(c)} />)}</tbody>
     </table></div>}
   </div>;
 }
 
-function FragmentRow({ customer: c, expanded, onToggle }: { customer: any; expanded: boolean; onToggle: () => void }) {
+function FragmentRow({ customer: c, isAdmin, busy, expanded, onToggle, onAdminToggle, onDelete }: { customer: any; isAdmin:boolean; busy:boolean; expanded: boolean; onToggle: () => void; onAdminToggle:(enabled:boolean)=>void; onDelete:()=>void }) {
   return <>
     <tr className="border-t">
       <td className="px-4 py-3 font-medium">{c.full_name}</td><td className="px-4 py-3">@{c.username}</td>
@@ -79,7 +100,8 @@ function FragmentRow({ customer: c, expanded, onToggle }: { customer: any; expan
       <td className="px-4 py-3">{c.email_verified?"✓":"—"}</td><td className="px-4 py-3">{c.phone_verified?"✓":"—"}</td>
       <td className="px-4 py-3">{new Date(c.created_at).toLocaleDateString("en-NG")}</td>
       <td className="px-4 py-3"><button type="button" onClick={onToggle} className="inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-semibold hover:bg-muted"><History className="size-3.5"/> View {expanded?<ChevronUp className="size-3.5"/>:<ChevronDown className="size-3.5"/>}</button></td>
+      <td className="px-4 py-3"><div className="flex min-w-[190px] flex-col gap-1.5"><button type="button" disabled={busy} onClick={()=>onAdminToggle(!isAdmin)} className="inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-semibold disabled:opacity-50">{isAdmin?<ShieldOff className="size-3.5"/>:<ShieldCheck className="size-3.5"/>}{isAdmin?"Remove admin":"Make admin"}</button><button type="button" disabled={busy||isAdmin} onClick={onDelete} className="inline-flex items-center gap-1 rounded-lg border border-destructive/40 px-2 py-1.5 text-xs font-semibold text-destructive disabled:opacity-40"><Trash2 className="size-3.5"/>Delete account</button></div></td>
     </tr>
-    {expanded && <tr className="border-t bg-muted/30"><td colSpan={10}><CustomerProfileHistory userId={c.id}/></td></tr>}
+    {expanded && <tr className="border-t bg-muted/30"><td colSpan={11}><CustomerProfileHistory userId={c.id}/></td></tr>}
   </>;
 }
