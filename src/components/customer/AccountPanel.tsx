@@ -45,7 +45,7 @@ export function AccountPanel() {
       const { data, error } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle();
       if (error || !data) { setLoadError("We couldn't load your profile."); return; }
       setProfile(data);
-      setEdit({ fullName: data.full_name, username: data.username, phone: data.phone.replace(/^\\+234/, "0") });
+      setEdit({ fullName: data.full_name, username: data.username, phone: data.phone.replace(/^\+234/, "0") });
       const { data: name } = await (supabase as any).rpc("invite_code_referrer_label", { _code: data.invite_code });
       if (name) setReferralName(String(name));
     })();
@@ -72,7 +72,7 @@ export function AccountPanel() {
       return;
     }
     setProfile(data);
-    setEdit({ fullName: data.full_name, username: data.username, phone: data.phone.replace(/^\\+234/, "0") });
+    setEdit({ fullName: data.full_name, username: data.username, phone: data.phone.replace(/^\+234/, "0") });
     toast.success("Personal details updated");
   }
 
