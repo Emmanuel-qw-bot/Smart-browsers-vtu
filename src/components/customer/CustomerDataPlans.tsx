@@ -110,7 +110,7 @@ export function CustomerDataPlans() {
           {NETWORKS.map((item) => {
             const active = network.toLowerCase() === item.name.toLowerCase();
             return <button key={item.name} type="button" onClick={() => chooseNetwork(item.name)} aria-pressed={active} className={`flex flex-col items-center gap-0.5 rounded-lg border p-1 transition ${active ? item.active + " shadow-sm" : "border-transparent bg-muted/50 text-muted-foreground opacity-75 hover:opacity-100"}`}>
-              <span className={`grid size-9 place-items-center rounded-full border-[3px] bg-white text-base font-black shadow-sm ${active ? item.active : "border-border"}`}><img src={item.logo} alt={`${item.name} logo`} className="h-5 w-5 object-contain sm:h-6 sm:w-6" /></span>
+              <span className={`grid size-5 place-items-center rounded-full border bg-white shadow-sm sm:size-6 ${active ? item.active : "border-border"}`}><img src={item.logo} alt={`${item.name} logo`} className="h-5 w-5 object-contain sm:h-6 sm:w-6" /></span>
               <span className="text-xs font-semibold sm:text-sm">{item.name}</span>
             </button>;
           })}
