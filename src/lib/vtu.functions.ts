@@ -908,15 +908,10 @@ export const purchaseData = createServerFn({ method: "POST" })
     if (process.env["AREWABUNDLE_DATA_PURCHASES_ENABLED"] !== "true") {
       throw new Error("Data purchases are completing a final live-delivery safety check. Your wallet has not been charged.");
     }
-    const phone = normalizePhone(data.phone);
-    if (!/^0\d{10}$/.test(phone)) {
-      throw new Error("Enter a valid Nigerian phone number, for example 08012345678.");
-    }
     if (!process.env["LOVABLE_API_KEY"] || !process.env["UDC_AREWABUNDLE_ACCOUNT_API_KEY"]) {
       throw new Error("Provider connection is unavailable. Your wallet has not been charged.");
     }
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rawStart, error: startError } = await (supabaseAdmin as any).rpc("vtu_begin_data_purchase", {
       _user_id: context.userId,
       _request_id: data.requestId,
