@@ -13,6 +13,13 @@ describe("VTU provider safety", () => {
     expect(productSchema.safeParse({ ...mapping, data_plan_id: null }).success).toBe(false);
     expect(productSchema.parse(mapping).data_plan_id).toBe(42);
   });
+  it("does not require a manually entered MB size for a data plan", () => {
+    expect(productSchema.safeParse({ ...mapping, data_size_mb: null }).success).toBe(true);
+  });
+  it("accepts only the five supported data plan categories", () => {
+    expect(productSchema.safeParse({ ...mapping, plan_type: "Awoof" }).success).toBe(true);
+    expect(productSchema.safeParse({ ...mapping, plan_type: "Bonus bundle" }).success).toBe(false);
+  });
   it("rejects inverted airtime limits", () => {
     expect(productSchema.safeParse({ ...mapping, service: "airtime", data_plan_id: null, data_size_mb: null, min_amount_kobo: 20000, max_amount_kobo: 10000 }).success).toBe(false);
   });
