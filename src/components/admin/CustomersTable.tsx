@@ -1,9 +1,43 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { ChevronDown, ChevronUp, History } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { FormMessage } from "@/components/auth/AuthLayout";
 
+function CustomerProfileHistory({ userId }: { userId: string }) {
+  const history = useQuery({
+    queryKey: ["admin", "customer-profile-history", userId],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("profile_change_history")
+        .select("id,changed_at,changed_by,changed_fields,old_values,new_values")
+        .eq("profile_user_id", userId).order("changed_at", { ascending: false }).limit(50);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  if (history.isLoading) return <p className="p-4 text-sm text-muted-foreground">Loading profile history…</p>;
+  if (history.error) return <p className="p-4 text-sm text-destructive">Could not load history. Confirm the migration is applied and admin access is active.</p>;
+  if (!history.data?.length) return <p className="p-4 text-sm text-muted-foreground">No personal-detail changes recorded yet.</p>;
+  return <div className="space-y-3 p-4">{history.data.map((entry: any) => (
+    <div key={entry.id} className="rounded-xl border bg-background p-3">
+      <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+        <span>{new Date(entry.changed_at).toLocaleString("en-NG")}</span>
+        <span>Changed by: {entry.changed_by === userId ? "Customer" : entry.changed_by ? "Administrator" : "System"}</span>
+      </div>
+      <div className="mt-2 space-y-2">{(entry.changed_fields as string[]).map((field) => (
+        <div key={field} className="grid gap-1 text-sm sm:grid-cols-[110px_1fr_1fr]">
+          <strong className="capitalize">{field.replace("_", " ")}</strong>
+          <span className="break-all text-muted-foreground"><b>Former:</b> {String(entry.old_values[field] ?? "—")}</span>
+          <span className="break-all"><b>Changed to:</b> {String(entry.new_values[field] ?? "—")}</span>
+        </div>
+      ))}</div>
+    </div>
+  ))}</div>;
+}
+
 /** Real customer list. Database policies only return rows to admins. */
 export function CustomersTable() {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const { data, error, isLoading } = useQuery({
     queryKey: ["admin", "customers"],
     queryFn: async () => {
@@ -19,36 +53,33 @@ export function CustomersTable() {
       return {data:list.data??[],total:total.count??0,newToday:newToday.count??0};
     },
   });
-
   if (isLoading) return <div className="h-40 animate-pulse rounded-2xl bg-card" />;
   if (error || !data) return <FormMessage>Couldn't load customers.</FormMessage>;
-  const customers=data?.data??[];
-
-  return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3"><div className="rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">Total registered</p><p className="mt-1 text-2xl font-bold">{data.total.toLocaleString()}</p></div><div className="rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">Joined in last 24 hours</p><p className="mt-1 text-2xl font-bold">{data.newToday.toLocaleString()}</p></div><div className="rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">Latest shown</p><p className="mt-1 text-2xl font-bold">{customers.length}</p></div></div>
-    {customers.length===0?<div className="rounded-2xl bg-card p-8 text-center text-sm text-muted-foreground">No customers have registered yet.</div>:<div className="overflow-x-auto rounded-2xl bg-card shadow-soft">
-      <table className="w-full min-w-[720px] text-left text-sm">
-        <thead className="bg-muted text-xs text-muted-foreground">
-          <tr>{["Full name", "Username", "Email", "Phone", "Referral code", "Source", "Email verified", "Phone verified", "Joined"].map((h, i) => <th key={i} className="px-4 py-3 font-medium">{h}</th>)}</tr>
-        </thead>
-        <tbody>
-          {customers.map((c) => (
-            <tr key={c.id} className="border-t">
-              <td className="px-4 py-3 font-medium">{c.full_name}</td>
-              <td className="px-4 py-3">@{c.username}</td>
-              <td className="px-4 py-3">{c.email}</td>
-              <td className="px-4 py-3">{c.phone}</td>
-              <td className="px-4 py-3 font-mono text-xs">{c.invite_code}</td>
-              <td className="px-4 py-3 capitalize">{c.registration_source.replace("_", " ")}</td>
-              <td className="px-4 py-3">{c.email_verified ? "✓" : "—"}</td>
-              <td className="px-4 py-3">{c.phone_verified ? "✓" : "—"}</td>
-              <td className="px-4 py-3">{new Date(c.created_at).toLocaleDateString("en-NG")}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>}
+  const customers=data.data??[];
+  return <div className="space-y-4">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">Total registered</p><p className="mt-1 text-2xl font-bold">{data.total.toLocaleString()}</p></div>
+      <div className="rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">Joined in last 24 hours</p><p className="mt-1 text-2xl font-bold">{data.newToday.toLocaleString()}</p></div>
+      <div className="rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">Latest shown</p><p className="mt-1 text-2xl font-bold">{customers.length}</p></div>
     </div>
-  );
+    {customers.length===0 ? <div className="rounded-2xl bg-card p-8 text-center text-sm text-muted-foreground">No customers have registered yet.</div> :
+    <div className="overflow-x-auto rounded-2xl bg-card shadow-soft"><table className="w-full min-w-[820px] text-left text-sm">
+      <thead className="bg-muted text-xs text-muted-foreground"><tr>{["Full name","Username","Email","Phone","Referral code","Source","Email verified","Phone verified","Joined","History"].map((h,i)=><th key={i} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
+      <tbody>{customers.map((c) => <FragmentRow key={c.id} customer={c} expanded={expandedId===c.id} onToggle={()=>setExpandedId(expandedId===c.id?null:c.id)} />)}</tbody>
+    </table></div>}
+  </div>;
+}
+
+function FragmentRow({ customer: c, expanded, onToggle }: { customer: any; expanded: boolean; onToggle: () => void }) {
+  return <>
+    <tr className="border-t">
+      <td className="px-4 py-3 font-medium">{c.full_name}</td><td className="px-4 py-3">@{c.username}</td>
+      <td className="px-4 py-3">{c.email}</td><td className="px-4 py-3">{c.phone}</td>
+      <td className="px-4 py-3 font-mono text-xs">{c.invite_code}</td><td className="px-4 py-3 capitalize">{c.registration_source.replace("_"," ")}</td>
+      <td className="px-4 py-3">{c.email_verified?"✓":"—"}</td><td className="px-4 py-3">{c.phone_verified?"✓":"—"}</td>
+      <td className="px-4 py-3">{new Date(c.created_at).toLocaleDateString("en-NG")}</td>
+      <td className="px-4 py-3"><button type="button" onClick={onToggle} className="inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-semibold hover:bg-muted"><History className="size-3.5"/> View {expanded?<ChevronUp className="size-3.5"/>:<ChevronDown className="size-3.5"/>}</button></td>
+    </tr>
+    {expanded && <tr className="border-t bg-muted/30"><td colSpan={10}><CustomerProfileHistory userId={c.id}/></td></tr>}
+  </>;
 }
