@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatNaira, nairaToKobo } from "@/lib/wallet";
-import { addProvider, archiveProduct, deleteProvider, getProviderControl, saveProduct, saveProviderCredentials, testProviderConnection } from "@/lib/vtu.functions";
+import { addProvider, archiveProduct, deleteProvider, getProviderControl, saveProduct, saveProviderCredentials, setProviderServiceAvailability, testProviderConnection } from "@/lib/vtu.functions";
 import type { z } from "zod";
 import { productSchema } from "@/lib/vtu-schemas";
 import type { Tables } from "@/integrations/supabase/types";
@@ -59,6 +59,7 @@ export function ProviderControl() {
     {!data.providers.length && <p className="text-sm text-muted-foreground">No provider settings saved. Add a provider to configure its plans.</p>}
     {data.providers.map((p) => <section key={p.id} className="space-y-4 border-b pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-xl font-semibold">{p.name}</h2><Button variant="outline" disabled={busy || p.adapter === "unimplemented"} onClick={() => void run(async () => { const result = await test({ data: { id: p.id } }); setNotice(result.message); })}><RefreshCw />Test connection</Button></div>
+      <ProviderAvailability provider={p} busy={busy} onSave={(values) => void run(async () => { await setProviderServiceAvailability({ data: { id: p.id, ...values } }); toast.success("Provider service availability saved"); })} />
       {p.adapter === "bigisub" && <div className="rounded-xl border p-4 space-y-3">
         <h3 className="font-semibold">Bigisub secure credentials</h3>
         <p className="text-xs text-muted-foreground">Saved values are encrypted. Leave a field blank to keep its current value. Enter new values only when setting or replacing credentials.</p>
@@ -77,14 +78,33 @@ export function ProviderControl() {
       </div>)}
     </section>)}
     {notice && <p role="status" className="border-l-4 border-primary p-3 text-sm">{notice}</p>}
-    {editing && <MappingForm key={editing.product?.id ?? `${editing.provider}-${editing.service}`} {...editing} busy={busy} onCancel={() => setEditing(null)} onSave={(values) => void run(async () => { await save({ data: values }); setEditing(null); toast.success("Mapping saved"); })} />}
+    {editing && <MappingForm key={editing.product?.id ?? `${editing.provider}-${editing.service}`}  {...editing} adapter={data.providers.find((p) => p.id === editing.provider)?.adapter ?? "unimplemented"} busy={busy} onCancel={() => setEditing(null)} onSave={(values) => void run(async () => { await save({ data: values }); setEditing(null); toast.success("Mapping saved"); })} />}
     <div className="text-sm text-muted-foreground">Plan validation is not documented by Arewabundle. A saved mapping is not a successful purchase test.</div>
     <section><h3 className="mb-2 font-semibold">Configuration activity</h3><ul className="space-y-2 text-xs text-muted-foreground">{data.audit.map((a) => <li key={a.id}>{new Date(a.created_at).toLocaleString("en-NG")} · {a.action} · {a.entity_type === "vtu_products" ? "Product mapping" : "Provider settings"}</li>)}</ul></section>
   </div>;
 }
 
+type ProviderAvailabilityProps = {
+  provider: { id: string; adapter: string; enabled: boolean; data_enabled: boolean; airtime_enabled: boolean };
+  busy: boolean;
+  onSave: (values: { enabled: boolean; dataEnabled: boolean; airtimeEnabled: boolean }) => void;
+};
+function ProviderAvailability({ provider, busy, onSave }: ProviderAvailabilityProps) {
+  const [enabled, setEnabled] = useState(provider.enabled);
+  const [dataEnabled, setDataEnabled] = useState(provider.data_enabled);
+  const [airtimeEnabled, setAirtimeEnabled] = useState(provider.airtime_enabled);
+  return <form className="space-y-3 rounded-xl border p-4" onSubmit={(e) => { e.preventDefault(); onSave({ enabled, dataEnabled, airtimeEnabled }); }}>
+    <h3 className="font-semibold">Customer purchase activation</h3>
+    <p className="text-xs text-muted-foreground">A saved plan is not shown to customers until its provider and matching service are enabled. Connection testing does not automatically enable purchases.</p>
+    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> Enable provider</label>
+    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dataEnabled} disabled={!enabled || provider.adapter === "unimplemented"} onChange={(e) => setDataEnabled(e.target.checked)} /> Enable data purchases</label>
+    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={airtimeEnabled} disabled={!enabled || provider.adapter === "unimplemented"} onChange={(e) => setAirtimeEnabled(e.target.checked)} /> Enable airtime purchases</label>
+    <Button type="submit" size="sm" disabled={busy}>Save availability</Button>
+  </form>;
+}
+
 type SaveInput = z.input<typeof productSchema>;
-function MappingForm({ provider, service, product, busy, onCancel, onSave }: { provider: string; service: "data" | "airtime"; product?: Tables<"vtu_products">; busy: boolean; onCancel: () => void; onSave: (value: SaveInput) => void }) {
+function MappingForm({ provider, service, product, adapter, busy, onCancel, onSave }: { provider: string; service: "data" | "airtime"; product?: Tables<"vtu_products">; adapter: string; busy: boolean; onCancel: () => void; onSave: (value: SaveInput) => void }) {
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -103,6 +123,9 @@ function MappingForm({ provider, service, product, busy, onCancel, onSave }: { p
     ...(service === "airtime" ? [
       { key: "network_name", label: "Network", value: selectedAirtimeNetwork?.name ?? product?.network_name, required: true, select: true },
       { key: "network_id", label: "Network ID (automatically assigned)", value: selectedAirtimeNetwork?.id ?? product?.network_id, required: true, numeric: true, readOnly: true },
+    ] : adapter === "bigisub" ? [
+      { key: "network_name", label: "Network", value: product?.network_name, required: true, select: true, bigisubNetwork: true },
+      { key: "network_id", label: "Bigisub network ID (automatic)", value: product?.network_id, required: true, numeric: true, readOnly: true },
     ] : [
       { key: "network_name", label: "Network name", value: product?.network_name, required: true },
       { key: "network_id", label: "Provider network ID", value: product?.network_id, required: true, numeric: true },
@@ -121,5 +144,5 @@ function MappingForm({ provider, service, product, busy, onCancel, onSave }: { p
       { key: "markup", label: "Customer markup (%)", value: product?.markup_percent ?? 0 },
     ]),
   ];
-  return <form onSubmit={submit} className="space-y-4 border-t pt-5"><h3 className="font-semibold">{product ? "Edit" : "Add"} {service === "data" ? "data plan" : "airtime network"}</h3><div className="grid gap-3 sm:grid-cols-2">{fields.map((f) => <label key={f.key} className="text-sm">{f.label}{f.select ? <select name={f.key} defaultValue={f.value ?? ""} required={f.required} className="mt-1 h-9 w-full rounded-md border bg-background px-3" onChange={(e) => { const idInput = e.currentTarget.form?.elements.namedItem("network_id") as HTMLInputElement | null; if (idInput) idInput.value = String(airtimeNetworkOptions.find((n) => n.name === e.target.value)?.id ?? ""); const planInput = e.currentTarget.form?.elements.namedItem("plan_name") as HTMLInputElement | null; if (planInput) planInput.value = e.target.value; }}><option value="">Select network</option>{airtimeNetworkOptions.map((n) => <option key={n.name} value={n.name}>{n.name}</option>)}</select> : <Input name={f.key} defaultValue={f.value ?? ""} required={f.required} type={f.numeric ? "number" : "text"} min={f.numeric ? 1 : undefined} maxLength={100} readOnly={f.readOnly} />}</label>)}</div><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={product?.active ?? false} />Mapping active (purchases remain gated)</label><div className="flex gap-2"><Button disabled={busy}>Save mapping</Button><Button type="button" variant="outline" onClick={onCancel}>Cancel</Button></div></form>;
+  return <form onSubmit={submit} className="space-y-4 border-t pt-5"><h3 className="font-semibold">{product ? "Edit" : "Add"} {service === "data" ? "data plan" : "airtime network"}</h3><div className="grid gap-3 sm:grid-cols-2">{fields.map((f) => <label key={f.key} className="text-sm">{f.label}{f.select ? <select name={f.key} defaultValue={f.value ?? ""} required={f.required} className="mt-1 h-9 w-full rounded-md border bg-background px-3" onChange={(e) => { const idInput = e.currentTarget.form?.elements.namedItem("network_id") as HTMLInputElement | null; const choices = f.bigisubNetwork ? [{name:"MTN",id:1},{name:"Glo",id:2},{name:"Airtel",id:3},{name:"9mobile",id:4}] : airtimeNetworkOptions; if (idInput) idInput.value = String(choices.find((n) => n.name === e.target.value)?.id ?? ""); if (service === "airtime") { const planInput = e.currentTarget.form?.elements.namedItem("plan_name") as HTMLInputElement | null; if (planInput) planInput.value = e.target.value; } }}><option value="">Select network</option>{(f.bigisubNetwork ? [{name:"MTN",id:1},{name:"Glo",id:2},{name:"Airtel",id:3},{name:"9mobile",id:4}] : airtimeNetworkOptions).map((n) => <option key={n.name} value={n.name}>{n.name}</option>)}</select> : <Input name={f.key} defaultValue={f.value ?? ""} required={f.required} type={f.numeric ? "number" : "text"} min={f.numeric ? 1 : undefined} maxLength={100} readOnly={f.readOnly} />}</label>)}</div><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={product?.active ?? false} />Mapping active (purchases remain gated)</label><div className="flex gap-2"><Button disabled={busy}>Save mapping</Button><Button type="button" variant="outline" onClick={onCancel}>Cancel</Button></div></form>;
 }
