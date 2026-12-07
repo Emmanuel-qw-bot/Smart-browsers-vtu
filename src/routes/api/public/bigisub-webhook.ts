@@ -56,13 +56,20 @@ export const Route = createFileRoute("/api/public/bigisub-webhook")({
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: attempt, error: lookupError } = await supabaseAdmin.from("vtu_purchase_attempts")
-          .select("reference,user_id,amount_kobo,status,provider_reference")
+          .select("reference,user_id,amount_kobo,status,provider_reference,phone")
           .eq("provider", "bigisub")
           .eq("service", "data")
           .eq("provider_reference", event.data.reference)
           .maybeSingle();
         if (lookupError) return new Response("Could not look up purchase; retry", { status: 503 });
         if (!attempt) return new Response("No matching data purchase; retry", { status: 503 });
+        const callbackAmountKobo = Math.round(Number(event.data.amount) * 100);
+        const callbackPhone = event.data.recipient.replace(/\\D/g, "");
+        if (!Number.isSafeInteger(callbackAmountKobo) ||
+            callbackAmountKobo !== Number(attempt.amount_kobo) ||
+            callbackPhone !== String(attempt.phone).replace(/\\D/g, "")) {
+          return new Response("Settlement does not match saved purchase; review required", { status: 409 });
+        }
 
         const now = new Date().toISOString();
         if (event.data.status === "successful") {
