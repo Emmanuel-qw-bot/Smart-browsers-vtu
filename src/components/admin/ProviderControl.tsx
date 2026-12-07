@@ -103,6 +103,15 @@ function ProviderAvailability({ provider, busy, onSave }: ProviderAvailabilityPr
   </form>;
 }
 
+const DATA_PLAN_CATEGORIES = ["SME", "Data transfer", "Awoof", "Corporate gifting", "Gifting"] as const;
+function inferDataSizeMb(planName: string): number | null {
+  const match = planName.match(/(?:^|[^\\d])(\\d+(?:\\.\\d+)?)\\s*(GB|MB)\\b/i);
+  if (!match) return null;
+  const quantity = Number(match[1]);
+  const mb = Math.round(quantity * (match[2].toUpperCase() === "GB" ? 1024 : 1));
+  return Number.isSafeInteger(mb) && mb > 0 && mb <= 1_000_000 ? mb : null;
+}
+
 type SaveInput = z.input<typeof productSchema>;
 function MappingForm({ provider, service, product, adapter, busy, onCancel, onSave }: { provider: string; service: "data" | "airtime"; product?: Tables<"vtu_products">; adapter: string; busy: boolean; onCancel: () => void; onSave: (value: SaveInput) => void }) {
   function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -110,7 +119,7 @@ function MappingForm({ provider, service, product, adapter, busy, onCancel, onSa
     const f = new FormData(e.currentTarget);
     const text = (key: string) => String(f.get(key) ?? "").trim();
     const money = (key: string) => { const value = text(key); if (!value) return null; const kobo = nairaToKobo(value); if (kobo === null) throw new Error("Enter valid amounts between ₦0.01 and ₦100,000."); return kobo; };
-    try { onSave({ id: product?.id, provider_id: provider, service, network_name: text("network_name"), network_id: Number(text("network_id")), plan_name: text("plan_name"), data_plan_id: service === "data" ? Number(text("data_plan_id")) : null, data_size_mb: service === "data" ? Number(text("data_size_mb")) : null, plan_type: text("plan_type") || null, validity: text("validity") || null, cost_kobo: money("cost"), selling_price_kobo: service === "data" ? money("price") : null, min_amount_kobo: money("min"), max_amount_kobo: money("max"), markup_percent: Number(text("markup")), active: f.get("active") === "on" }); }
+    try { onSave({ id: product?.id, provider_id: provider, service, network_name: text("network_name"), network_id: Number(text("network_id")), plan_name: text("plan_name"), data_plan_id: service === "data" ? Number(text("data_plan_id")) : null, data_size_mb: service === "data" ? inferDataSizeMb(text("plan_name")) : null, plan_type: service === "data" ? text("plan_type") : null, validity: text("validity") || null, cost_kobo: money("cost"), selling_price_kobo: service === "data" ? money("price") : null, min_amount_kobo: money("min"), max_amount_kobo: money("max"), markup_percent: Number(text("markup")), active: f.get("active") === "on" }); }
     catch (error) { toast.error(error instanceof Error ? error.message : "Invalid mapping."); }
   }
   const airtimeNetworkOptions = [
@@ -119,7 +128,7 @@ function MappingForm({ provider, service, product, adapter, busy, onCancel, onSa
   const selectedAirtimeNetwork = airtimeNetworkOptions.find((n) =>
     n.name.toLowerCase() === (product?.network_name ?? "").trim().toLowerCase()
   );
-  type MappingField = { key: string; label: string; value?: string | number | null; required?: boolean; select?: boolean; numeric?: boolean; readOnly?: boolean; bigisubNetwork?: boolean };
+  type MappingField = { key: string; label: string; value?: string | number | null; required?: boolean; select?: boolean; numeric?: boolean; readOnly?: boolean; bigisubNetwork?: boolean; category?: boolean };
   const fields: MappingField[] = [
     ...(service === "airtime" ? [
       { key: "network_name", label: "Network", value: selectedAirtimeNetwork?.name ?? product?.network_name, required: true, select: true },
@@ -134,8 +143,7 @@ function MappingForm({ provider, service, product, adapter, busy, onCancel, onSa
     { key: "plan_name", label: service === "data" ? "Customer plan name" : "Network display name", value: service === "airtime" ? (selectedAirtimeNetwork?.name ?? product?.plan_name) : product?.plan_name, required: true },
     ...(service === "data" ? [
       { key: "data_plan_id", label: "Provider data_plan ID", value: product?.data_plan_id, required: true, numeric: true },
-      { key: "data_size_mb", label: "Exact data size per recipient (MB)", value: (product as any)?.data_size_mb, required: true, numeric: true },
-      { key: "plan_type", label: "Plan type", value: product?.plan_type },
+      { key: "plan_type", label: "Plan category", value: product?.plan_type, required: true, select: true, category: true },
       { key: "validity", label: "Validity period", value: product?.validity },
       { key: "price", label: "Customer selling price (₦)", value: product?.selling_price_kobo ? product.selling_price_kobo / 100 : "", required: true },
       { key: "cost", label: "Confirmed provider cost (₦, optional)", value: product?.cost_kobo ? product.cost_kobo / 100 : "" },
@@ -145,5 +153,5 @@ function MappingForm({ provider, service, product, adapter, busy, onCancel, onSa
       { key: "markup", label: "Customer markup (%)", value: product?.markup_percent ?? 0 },
     ]),
   ];
-  return <form onSubmit={submit} className="space-y-4 border-t pt-5"><h3 className="font-semibold">{product ? "Edit" : "Add"} {service === "data" ? "data plan" : "airtime network"}</h3><div className="grid gap-3 sm:grid-cols-2">{fields.map((f) => <label key={f.key} className="text-sm">{f.label}{f.select ? <select name={f.key} defaultValue={f.value ?? ""} required={f.required} className="mt-1 h-9 w-full rounded-md border bg-background px-3" onChange={(e) => { const idInput = e.currentTarget.form?.elements.namedItem("network_id") as HTMLInputElement | null; const choices = f.bigisubNetwork ? [{name:"MTN",id:1},{name:"Glo",id:2},{name:"Airtel",id:3},{name:"9mobile",id:4}] : airtimeNetworkOptions; if (idInput) idInput.value = String(choices.find((n) => n.name === e.target.value)?.id ?? ""); if (service === "airtime") { const planInput = e.currentTarget.form?.elements.namedItem("plan_name") as HTMLInputElement | null; if (planInput) planInput.value = e.target.value; } }}><option value="">Select network</option>{(f.bigisubNetwork ? [{name:"MTN",id:1},{name:"Glo",id:2},{name:"Airtel",id:3},{name:"9mobile",id:4}] : airtimeNetworkOptions).map((n) => <option key={n.name} value={n.name}>{n.name}</option>)}</select> : <Input name={f.key} defaultValue={f.value ?? ""} required={f.required} type={f.numeric ? "number" : "text"} min={f.numeric ? 1 : undefined} maxLength={100} readOnly={f.readOnly} />}</label>)}</div><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={product?.active ?? false} />Mapping active (purchases remain gated)</label><div className="flex gap-2"><Button disabled={busy}>Save mapping</Button><Button type="button" variant="outline" onClick={onCancel}>Cancel</Button></div></form>;
+  return <form onSubmit={submit} className="space-y-4 border-t pt-5"><h3 className="font-semibold">{product ? "Edit" : "Add"} {service === "data" ? "data plan" : "airtime network"}</h3><div className="grid gap-3 sm:grid-cols-2">{fields.map((f) => <label key={f.key} className="text-sm">{f.label}{f.select ? <select name={f.key} defaultValue={f.value ?? ""} required={f.required} className="mt-1 h-9 w-full rounded-md border bg-background px-3" onChange={(e) => { const idInput = e.currentTarget.form?.elements.namedItem("network_id") as HTMLInputElement | null; const choices = f.bigisubNetwork ? [{name:"MTN",id:1},{name:"Glo",id:2},{name:"Airtel",id:3},{name:"9mobile",id:4}] : airtimeNetworkOptions; if (idInput) idInput.value = String(choices.find((n) => n.name === e.target.value)?.id ?? ""); if (service === "airtime") { const planInput = e.currentTarget.form?.elements.namedItem("plan_name") as HTMLInputElement | null; if (planInput) planInput.value = e.target.value; } }}><option value="">Select network</option>{(f.category ? ["SME","Data transfer","Awoof","Corporate gifting","Gifting"].map((name) => ({name})) : f.bigisubNetwork ? [{name:"MTN",id:1},{name:"Glo",id:2},{name:"Airtel",id:3},{name:"9mobile",id:4}] : airtimeNetworkOptions).map((n) => <option key={n.name} value={n.name}>{n.name}</option>)}</select> : <Input name={f.key} defaultValue={f.value ?? ""} required={f.required} type={f.numeric ? "number" : "text"} min={f.numeric ? 1 : undefined} maxLength={100} readOnly={f.readOnly} />}</label>)}</div><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={product?.active ?? false} />Mapping active (purchases remain gated)</label><div className="flex gap-2"><Button disabled={busy}>Save mapping</Button><Button type="button" variant="outline" onClick={onCancel}>Cancel</Button></div></form>;
 }
