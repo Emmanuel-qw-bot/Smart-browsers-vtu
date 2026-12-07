@@ -64,10 +64,10 @@ export const Route = createFileRoute("/api/public/bigisub-webhook")({
         if (lookupError) return new Response("Could not look up purchase; retry", { status: 503 });
         if (!attempt) return new Response("No matching data purchase; retry", { status: 503 });
         const callbackAmountKobo = Math.round(Number(event.data.amount) * 100);
-        const callbackPhone = event.data.recipient.replace(/\\D/g, "");
+        const callbackPhone = event.data.recipient.replace(/\D/g, "");
         if (!Number.isSafeInteger(callbackAmountKobo) ||
             callbackAmountKobo !== Number(attempt.amount_kobo) ||
-            callbackPhone !== String(attempt.phone).replace(/\\D/g, "")) {
+            callbackPhone !== String(attempt.phone).replace(/\D/g, "")) {
           return new Response("Settlement does not match saved purchase; review required", { status: 409 });
         }
 
