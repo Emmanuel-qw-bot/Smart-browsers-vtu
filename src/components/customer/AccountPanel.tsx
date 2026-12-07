@@ -30,7 +30,7 @@ export function AccountPanel() {
   const [referralName, setReferralName] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
   const [loadError, setLoadError] = useState("");
-  const [edit, setEdit] = useState({ fullName: "", phone: "" });
+  const [edit, setEdit] = useState({ fullName: "", username: "", phone: "" });
   const [saving, setSaving] = useState(false);
   const [pw, setPw] = useState({ current: "", password: "", confirmPassword: "" });
   const [pwErrors, setPwErrors] = useState<FormErrors>({});
@@ -45,7 +45,7 @@ export function AccountPanel() {
       const { data, error } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle();
       if (error || !data) { setLoadError("We couldn't load your profile."); return; }
       setProfile(data);
-      setEdit({ fullName: data.full_name, phone: data.phone.replace(/^\+234/, "0") });
+      setEdit({ fullName: data.full_name, username: data.username, phone: data.phone.replace(/^\\+234/, "0") });
       const { data: name } = await (supabase as any).rpc("invite_code_referrer_label", { _code: data.invite_code });
       if (name) setReferralName(String(name));
     })();
@@ -56,17 +56,24 @@ export function AccountPanel() {
     if (!profile) return;
     const phone = normalizeNigerianPhone(edit.phone);
     const name = edit.fullName.trim();
+    const username = edit.username.trim().toLowerCase();
     if (name.length < 2 || name.length > 100) { toast.error("Enter your full name"); return; }
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) { toast.error("Username must be 3–20 letters, numbers or underscores"); return; }
     if (!phone) { toast.error("Enter a valid Nigerian phone number"); return; }
     setSaving(true);
-    const { data, error } = await supabase.from("profiles").update({ full_name: name, phone }).eq("id", profile.id).select().single();
+    const { data, error } = await supabase.from("profiles").update({ full_name: name, username, phone }).eq("id", profile.id).select().single();
     setSaving(false);
     if (error) {
-      toast.error(error.code === "23505" ? "That phone number is already registered to another account." : "Couldn't save your changes");
+      const message = error.code === "23505"
+        ? (error.message?.toLowerCase().includes("username") || error.details?.toLowerCase().includes("username")
+          ? "That username is already taken." : "That phone number is already registered to another account.")
+        : "Couldn't save your changes";
+      toast.error(message);
       return;
     }
     setProfile(data);
-    toast.success("Profile updated");
+    setEdit({ fullName: data.full_name, username: data.username, phone: data.phone.replace(/^\\+234/, "0") });
+    toast.success("Personal details updated");
   }
 
   async function changePassword(e: FormEvent) {
@@ -145,6 +152,8 @@ export function AccountPanel() {
       <form onSubmit={saveProfile} className="space-y-3 rounded-2xl border bg-card p-5 shadow-soft">
         <h3 className="font-display text-lg font-semibold">Personal details</h3>
         <Field label="Full name" value={edit.fullName} onChange={(e) => setEdit({ ...edit, fullName: e.target.value })} />
+        <Field label="Username" value={edit.username} onChange={(e) => setEdit({ ...edit, username: e.target.value })} />
+        <p className="text-xs text-muted-foreground">3–20 characters: letters, numbers and underscores. Your username must be unique.</p>
         <Field label="Phone number" type="tel" value={edit.phone} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} />
         <SubmitButton loading={saving}>Save changes</SubmitButton>
       </form>
