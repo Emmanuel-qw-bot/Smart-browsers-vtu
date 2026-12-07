@@ -28,7 +28,7 @@ describe("Bigisub service availability", () => {
     mocks.from.mockImplementation((table: string) => {
       if (table !== "vtu_providers") throw new Error("Unexpected table");
       return {
-        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "provider-id", adapter: "bigisub" }, error: null }) }) }),
+        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "provider-id", adapter: "bigisub", connection_status: "authenticated", api_token_encrypted: "encrypted-token", transaction_pin_encrypted: "encrypted-pin" }, error: null }) }) }),
         update,
       };
     });
