@@ -105,13 +105,12 @@ function ProviderAvailability({ provider, busy, onSave }: ProviderAvailabilityPr
 
 const DATA_PLAN_CATEGORIES = ["SME", "Data transfer", "Awoof", "Corporate gifting", "Gifting"] as const;
 function inferDataSizeMb(planName: string): number | null {
-  const match = planName.match(/(?:^|[^\\d])(\\d+(?:\\.\\d+)?)\\s*(GB|MB)\\b/i);
+  const match = planName.match(/(?:^|[^\d])(\d+(?:\.\d+)?)\s*(GB|MB)\b/i);
   if (!match) return null;
   const quantity = Number(match[1]);
   const mb = Math.round(quantity * (match[2].toUpperCase() === "GB" ? 1024 : 1));
   return Number.isSafeInteger(mb) && mb > 0 && mb <= 1_000_000 ? mb : null;
 }
-
 type SaveInput = z.input<typeof productSchema>;
 function MappingForm({ provider, service, product, adapter, busy, onCancel, onSave }: { provider: string; service: "data" | "airtime"; product?: Tables<"vtu_products">; adapter: string; busy: boolean; onCancel: () => void; onSave: (value: SaveInput) => void }) {
   function submit(e: React.FormEvent<HTMLFormElement>) {
