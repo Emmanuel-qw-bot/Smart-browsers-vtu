@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Copy, Loader2, RefreshCw } from "lucide-react";
+import { Copy, Eye, EyeOff, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { createMyFundingAccount, getMyFundingAccount } from "@/lib/paymentpoint.functions";
@@ -14,6 +14,7 @@ export function FundingAccountCard() {
   const create = useServerFn(createMyFundingAccount);
   const [idType, setIdType] = useState<IdentityType>("nin");
   const [idNumber, setIdNumber] = useState("");
+  const [showIdentityNumber, setShowIdentityNumber] = useState(false);
   const [identityConsent, setIdentityConsent] = useState(false);
     const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
@@ -145,7 +146,12 @@ export function FundingAccountCard() {
             </div>
           </fieldset>
           <label className="block text-sm font-semibold">Your {idType.toUpperCase()} (11 digits)
-            <input type="password" inputMode="numeric" autoComplete="off" maxLength={11} value={idNumber} disabled={busy} onChange={(e) => { setIdNumber(e.target.value.replace(/\D/g, "").slice(0, 11)); setCreationError(null); }} className="mt-1.5 w-full rounded-xl border bg-background px-3 py-3 text-base" required />
+            <span className="relative mt-1.5 block">
+              <input type={showIdentityNumber ? "text" : "password"} inputMode="numeric" autoComplete="off" maxLength={11} value={idNumber} disabled={busy} onChange={(e) => { setIdNumber(e.target.value.replace(/\D/g, "").slice(0, 11)); setCreationError(null); }} className="w-full rounded-xl border bg-background px-3 py-3 pr-12 text-base" required />
+              <button type="button" onClick={() => setShowIdentityNumber((visible) => !visible)} disabled={busy} aria-label={showIdentityNumber ? "Hide identity number" : "Show identity number"} aria-pressed={showIdentityNumber} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                {showIdentityNumber ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </button>
+            </span>
           </label>
           <p className="text-xs leading-relaxed text-muted-foreground">Only provide your own BVN/NIN if PaymentPoint confirms you are eligible to complete this verification. Do not use another person’s identity details. Smart Browsers does not save the raw number.</p>
           <label className="flex items-start gap-2 text-xs leading-relaxed">
