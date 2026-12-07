@@ -23,6 +23,7 @@ import { Route as AuthenticatedAdminSectionRouteImport } from './routes/_authent
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppSectionRouteImport } from './routes/_authenticated/app.$section'
 import { Route as ApiPublicArewabundleWebhookRouteImport } from './routes/api/public/arewabundle-webhook'
+import { Route as ApiPublicBigisubWebhookRouteImport } from './routes/api/public/bigisub-webhook'
 import { Route as ApiPublicPaymentpointWebhookRouteImport } from './routes/api/public/paymentpoint-webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -96,6 +97,11 @@ const ApiPublicArewabundleWebhookRoute =
     path: '/api/public/arewabundle-webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicBigisubWebhookRoute = ApiPublicBigisubWebhookRouteImport.update({
+  id: '/api/public/bigisub-webhook',
+  path: '/api/public/bigisub-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPaymentpointWebhookRoute =
   ApiPublicPaymentpointWebhookRouteImport.update({
     id: '/api/public/paymentpoint-webhook',
@@ -115,6 +121,7 @@ export interface FileRoutesByFullPath {
   '/admin/$section': typeof AuthenticatedAdminSectionRoute
   '/app/$section': typeof AuthenticatedAppSectionRoute
   '/api/public/arewabundle-webhook': typeof ApiPublicArewabundleWebhookRoute
+  '/api/public/bigisub-webhook': typeof ApiPublicBigisubWebhookRoute
   '/api/public/paymentpoint-webhook': typeof ApiPublicPaymentpointWebhookRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/app/': typeof AuthenticatedAppIndexRoute
@@ -129,6 +136,7 @@ export interface FileRoutesByTo {
   '/admin/$section': typeof AuthenticatedAdminSectionRoute
   '/app/$section': typeof AuthenticatedAppSectionRoute
   '/api/public/arewabundle-webhook': typeof ApiPublicArewabundleWebhookRoute
+  '/api/public/bigisub-webhook': typeof ApiPublicBigisubWebhookRoute
   '/api/public/paymentpoint-webhook': typeof ApiPublicPaymentpointWebhookRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/app': typeof AuthenticatedAppIndexRoute
@@ -147,6 +155,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/$section': typeof AuthenticatedAdminSectionRoute
   '/_authenticated/app/$section': typeof AuthenticatedAppSectionRoute
   '/api/public/arewabundle-webhook': typeof ApiPublicArewabundleWebhookRoute
+  '/api/public/bigisub-webhook': typeof ApiPublicBigisubWebhookRoute
   '/api/public/paymentpoint-webhook': typeof ApiPublicPaymentpointWebhookRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
@@ -165,6 +174,7 @@ export interface FileRouteTypes {
     | '/admin/$section'
     | '/app/$section'
     | '/api/public/arewabundle-webhook'
+    | '/api/public/bigisub-webhook'
     | '/api/public/paymentpoint-webhook'
     | '/admin/'
     | '/app/'
@@ -179,6 +189,7 @@ export interface FileRouteTypes {
     | '/admin/$section'
     | '/app/$section'
     | '/api/public/arewabundle-webhook'
+    | '/api/public/bigisub-webhook'
     | '/api/public/paymentpoint-webhook'
     | '/admin'
     | '/app'
@@ -196,6 +207,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/$section'
     | '/_authenticated/app/$section'
     | '/api/public/arewabundle-webhook'
+    | '/api/public/bigisub-webhook'
     | '/api/public/paymentpoint-webhook'
     | '/_authenticated/admin/'
     | '/_authenticated/app/'
@@ -210,6 +222,7 @@ export interface RootRouteChildren {
   SignupRoute: typeof SignupRoute
   DropCodeRoute: typeof DropCodeRoute
   ApiPublicArewabundleWebhookRoute: typeof ApiPublicArewabundleWebhookRoute
+  ApiPublicBigisubWebhookRoute: typeof ApiPublicBigisubWebhookRoute
   ApiPublicPaymentpointWebhookRoute: typeof ApiPublicPaymentpointWebhookRoute
 }
 
@@ -313,6 +326,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicArewabundleWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/bigisub-webhook': {
+      id: '/api/public/bigisub-webhook'
+      path: '/api/public/bigisub-webhook'
+      fullPath: '/api/public/bigisub-webhook'
+      preLoaderRoute: typeof ApiPublicBigisubWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/paymentpoint-webhook': {
       id: '/api/public/paymentpoint-webhook'
       path: '/api/public/paymentpoint-webhook'
@@ -371,6 +391,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignupRoute: SignupRoute,
   DropCodeRoute: DropCodeRoute,
   ApiPublicArewabundleWebhookRoute: ApiPublicArewabundleWebhookRoute,
+  ApiPublicBigisubWebhookRoute: ApiPublicBigisubWebhookRoute,
   ApiPublicPaymentpointWebhookRoute: ApiPublicPaymentpointWebhookRoute,
 }
 export const routeTree = rootRouteImport
