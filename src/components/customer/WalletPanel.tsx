@@ -44,13 +44,15 @@ export function BalanceCard({ showFund = true }: { showFund?: boolean }) {
       {accountIssued ? (
         <div className="mt-2 rounded-xl bg-white/10 px-3 py-2 text-xs">
           <div className="flex items-center justify-between gap-2">
-            <span className="opacity-80">Account number</span>
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="shrink-0 opacity-80">Account number:</span>
+              <span className="truncate font-mono text-sm font-bold tracking-wide">{fundingAccount.accountNumber}</span>
+            </div>
             <button type="button" onClick={copyAccountNumber} className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 font-semibold hover:bg-white/10" aria-label="Copy account number">
               <Copy className="size-3.5" /> Copy
             </button>
           </div>
-          <p className="font-mono text-sm font-bold tracking-wide">{fundingAccount.accountNumber}</p>
-          <p className="mt-0.5"><span className="opacity-80">Bank:</span> {fundingAccount.bankName || "PalmPay"}</p>
+          <p className="mt-1"><span className="opacity-80">Bank name:</span> {fundingAccount.bankName || "PalmPay"}</p>
           <p className="mt-0.5 break-words"><span className="opacity-80">Account name:</span> {fundingAccount.accountName || "—"}</p>
           <p className="mt-0.5 opacity-90">Charges: 0.5%, capped at ₦50</p>
         </div>
