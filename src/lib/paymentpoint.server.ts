@@ -55,16 +55,22 @@ export type PaymentPointIdentityType = "bvn" | "nin";
 export class PaymentPointAccountCreationError extends Error {
   readonly outcome: "failed" | "review_required";
   readonly providerCustomerId: string | null;
+  readonly diagnostic: string | null;
+  readonly requiresKyc: boolean;
 
   constructor(
     message: string,
     outcome: "failed" | "review_required",
     providerCustomerId: string | null = null,
+    diagnostic: string | null = null,
+    requiresKyc = false,
   ) {
     super(message);
     this.name = "PaymentPointAccountCreationError";
     this.outcome = outcome;
     this.providerCustomerId = providerCustomerId;
+    this.diagnostic = diagnostic;
+    this.requiresKyc = requiresKyc;
   }
 }
 
@@ -193,12 +199,15 @@ export async function createVirtualAccount(
   );
 
   if (!res.ok || status !== "success" || !account || accounts.length !== 1 || errors.length > 0) {
-    const summary = clearlyRejected
-      ? explicitNoAccount
-        ? "PaymentPoint confirmed: Failed to create reserved account for bank code 20946. No account number was returned. You can retry after confirming PalmPay account provisioning."
-        : `PaymentPoint rejected the account request (HTTP ${res.status}). Check your profile and identity details, then retry; contact support if it repeats.`
-      : "PaymentPoint did not confirm one usable PalmPay account. Contact support before retrying; do not transfer money yet.";
-    throw new PaymentPointAccountCreationError(summary, clearlyRejected ? "failed" : "review_required", providerCustomerId);
+    const diagnostic = `HTTP ${res.status}; provider response: ${JSON.stringify(body)}`.slice(0, 4000);
+    const customerMessage = "Failed to create virtual account details. Please try again shortly or contact support.";
+    throw new PaymentPointAccountCreationError(
+      customerMessage,
+      clearlyRejected ? "failed" : "review_required",
+      providerCustomerId,
+      diagnostic,
+      clearlyRejected && explicitNoAccount,
+    );
   }
 
   const record = account.record;
