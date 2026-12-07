@@ -329,7 +329,7 @@ export const getCustomerProducts = createServerFn({ method: "GET" })
   .handler(async () => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: products, error } = await supabaseAdmin.from("vtu_products")
-      .select("id,provider_id,service,network_name,network_id,plan_name,validity,selling_price_kobo,min_amount_kobo,max_amount_kobo")
+      .select("id,provider_id,service,network_name,network_id,plan_name,plan_type,validity,selling_price_kobo,min_amount_kobo,max_amount_kobo")
       .eq("active", true).eq("archived", false).order("selling_price_kobo", { ascending: true });
     if (error) throw new Error("Could not load products.");
     const providerIds=[...new Set((products??[]).map(p=>p.provider_id))];
