@@ -307,7 +307,7 @@ export const getRecentPurchaseRecipients = createServerFn({ method: "GET" })
     const { data, error } = await supabaseAdmin
       .from("vtu_purchase_attempts")
       .select("phone,network_name,service,created_at")
-      .eq("user_id", context.userId)
+      .or(`user_id.eq.${context.userId},recipient_user_id.eq.${context.userId}`)
       .eq("status", "successful")
       .in("service", ["data", "airtime"])
       .order("created_at", { ascending: false })
