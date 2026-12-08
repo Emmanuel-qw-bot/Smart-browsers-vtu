@@ -108,7 +108,7 @@ function inferDataSizeMb(planName: string): number | null {
   const match = planName.match(/(?:^|[^\d])(\d+(?:\.\d+)?)\s*(GB|MB)\b/i);
   if (!match) return null;
   const quantity = Number(match[1]);
-  const mb = Math.round(quantity * (match[2].toUpperCase() === "GB" ? 1024 : 1));
+  const mb = Math.round(quantity * (match[2]?.toUpperCase() === "GB" ? 1024 : 1));
   return Number.isSafeInteger(mb) && mb > 0 && mb <= 1_000_000 ? mb : null;
 }
 type SaveInput = z.input<typeof productSchema>;
@@ -127,23 +127,23 @@ function MappingForm({ provider, service, product, adapter, busy, onCancel, onSa
   const selectedAirtimeNetwork = airtimeNetworkOptions.find((n) =>
     n.name.toLowerCase() === (product?.network_name ?? "").trim().toLowerCase()
   );
-  type MappingField = { key: string; label: string; value?: string | number | null; required?: boolean; select?: boolean; numeric?: boolean; readOnly?: boolean; bigisubNetwork?: boolean; category?: boolean };
+  type MappingField = { key: string; label: string; value: string | number | null; required?: boolean; select?: boolean; numeric?: boolean; readOnly?: boolean; bigisubNetwork?: boolean; category?: boolean };
   const fields: MappingField[] = [
     ...(service === "airtime" ? [
-      { key: "network_name", label: "Network", value: selectedAirtimeNetwork?.name ?? product?.network_name, required: true, select: true },
-      { key: "network_id", label: "Network ID (automatically assigned)", value: selectedAirtimeNetwork?.id ?? product?.network_id, required: true, numeric: true, readOnly: true },
+      { key: "network_name", label: "Network", value: selectedAirtimeNetwork?.name ?? product?.network_name ?? null, required: true, select: true },
+      { key: "network_id", label: "Network ID (automatically assigned)", value: selectedAirtimeNetwork?.id ?? product?.network_id ?? null, required: true, numeric: true, readOnly: true },
     ] : adapter === "bigisub" ? [
-      { key: "network_name", label: "Network", value: product?.network_name, required: true, select: true, bigisubNetwork: true },
-      { key: "network_id", label: "Bigisub network ID (automatic)", value: product?.network_id, required: true, numeric: true, readOnly: true },
+      { key: "network_name", label: "Network", value: product?.network_name ?? null, required: true, select: true, bigisubNetwork: true },
+      { key: "network_id", label: "Bigisub network ID (automatic)", value: product?.network_id ?? null, required: true, numeric: true, readOnly: true },
     ] : [
-      { key: "network_name", label: "Network name", value: product?.network_name, required: true },
-      { key: "network_id", label: "Provider network ID", value: product?.network_id, required: true, numeric: true },
+      { key: "network_name", label: "Network name", value: product?.network_name ?? null, required: true },
+      { key: "network_id", label: "Provider network ID", value: product?.network_id ?? null, required: true, numeric: true },
     ]),
-    { key: "plan_name", label: service === "data" ? "Customer plan name" : "Network display name", value: service === "airtime" ? (selectedAirtimeNetwork?.name ?? product?.plan_name) : product?.plan_name, required: true },
+    { key: "plan_name", label: service === "data" ? "Customer plan name" : "Network display name", value: (service === "airtime" ? (selectedAirtimeNetwork?.name ?? product?.plan_name) : product?.plan_name) ?? null, required: true },
     ...(service === "data" ? [
-      { key: "data_plan_id", label: "Provider data_plan ID", value: product?.data_plan_id, required: true, numeric: true },
-      { key: "plan_type", label: "Plan category", value: product?.plan_type, required: true, select: true, category: true },
-      { key: "validity", label: "Validity period", value: product?.validity },
+      { key: "data_plan_id", label: "Provider data_plan ID", value: product?.data_plan_id ?? null, required: true, numeric: true },
+      { key: "plan_type", label: "Plan category", value: product?.plan_type ?? null, required: true, select: true, category: true },
+      { key: "validity", label: "Validity period", value: product?.validity ?? null },
       { key: "price", label: "Customer selling price (₦)", value: product?.selling_price_kobo ? product.selling_price_kobo / 100 : "", required: true },
       { key: "cost", label: "Confirmed provider cost (₦, optional)", value: product?.cost_kobo ? product.cost_kobo / 100 : "" },
     ] : [
