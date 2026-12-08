@@ -31,64 +31,6 @@ export const fundDataDrop = createServerFn({ method: "POST" })
     };
   });
 
-/**
- * Activate only after checking the live Arewabundle wallet against the full
- * provider cost of every slot. The SQL RPC revalidates the exact mapped plan.
- */
-export const activateDataDrop = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ campaignId: z.string().uuid() }).parse(input))
-  .handler(async ({ data, context }) => {
-    if (process.env["AREWABUNDLE_DATA_DROP_DELIVERY_ENABLED"] !== "true") {
-      throw new Error("Data Drop delivery is safety-gated until the Arewabundle response and callback flow pass a controlled test.");
-    }
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: campaign, error: campaignError } = await (supabaseAdmin as any)
-      .from("data_drop_campaigns")
-      .select("id,creator_id,status,product_id,max_claims")
-      .eq("id", data.campaignId)
-      .eq("creator_id", context.userId)
-      .maybeSingle();
-    if (campaignError || !campaign) throw new Error("Could not find your Data Drop.");
-    if (campaign.status === "active") return { success: true, status: "active", already_active: true };
-    if (campaign.status !== "funded" || !campaign.product_id) {
-      throw new Error("Fund your Data Drop before activating it.");
-    }
-
-    const { data: product, error: productError } = await (supabaseAdmin as any)
-      .from("vtu_products")
-      .select("cost_kobo")
-      .eq("id", campaign.product_id)
-      .maybeSingle();
-    if (productError || !product || !Number(product.cost_kobo)) {
-      throw new Error("The mapped Arewabundle plan has no verified provider cost. Ask the admin to check its mapping.");
-    }
-
-    const { authenticateArewabundle } = await import("./arewabundle-account.server");
-    const account = await authenticateArewabundle();
-    if (account.balanceNaira === null) {
-      throw new Error("Arewabundle did not provide a readable wallet balance. The Data Drop has not been activated.");
-    }
-    const providerBalanceKobo = Math.floor(account.balanceNaira * 100);
-    const requiredKobo = Number(product.cost_kobo) * Number(campaign.max_claims);
-    if (!Number.isSafeInteger(requiredKobo) || providerBalanceKobo < requiredKobo) {
-      throw new Error("Arewabundle wallet balance is insufficient for all recipient deliveries. Top up the provider account before activating.");
-    }
-
-    const { data: result, error } = await (supabaseAdmin as any).rpc("data_drop_activate_campaign", {
-      _campaign_id: data.campaignId,
-      _creator_id: context.userId,
-      _provider_balance_kobo: providerBalanceKobo,
-    });
-    if (error) throw new Error(error.message || "Could not activate this Data Drop.");
-    return result as { success: boolean; status: string; expires_at: string; already_active: boolean };
-  });
-
-/**
- * Confirms the recipient's reserved slot, then sends exactly one provider
- * request. Data Drop delivery is prepaid by the creator: never debit the
- * recipient or charge the creator a second time.
- */
 export const claimAndDeliverDataDrop = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({
