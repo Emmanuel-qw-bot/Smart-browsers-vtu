@@ -227,6 +227,7 @@ export const claimAndDeliverDataDrop = createServerFn({ method: "POST" })
         // Keep the creator as the financial owner: the settlement RPC verifies
         // this against campaign.creator_id before it can return a failed slot.
         user_id: campaign.creator_id,
+        recipient_user_id: context.userId,
         service: "data",
         provider: "arewabundle",
         product_id: product.id,
