@@ -690,6 +690,37 @@ export type Database = {
           },
         ]
       }
+      profile_change_history: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          changed_fields: string[]
+          id: string
+          new_values: NonNullable<Json>
+          old_values: NonNullable<Json>
+          profile_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          changed_fields: string[]
+          id?: string
+          new_values: NonNullable<Json>
+          old_values: NonNullable<Json>
+          profile_user_id: string
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          changed_fields?: string[]
+          id?: string
+          new_values?: NonNullable<Json>
+          old_values?: NonNullable<Json>
+          profile_user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           account_tier: string
