@@ -22,7 +22,29 @@ export function DataDropCreator(){
  const eachMb=valid?totalMb/slots:0;
  const campaigns=useQuery({queryKey:["my-data-drop-campaigns"],queryFn:async()=>{const {data,error}=await (supabase as any).from("data_drop_campaigns").select("id,code,title,network,total_mb,per_claim_mb,max_claims,claimed_count,status,expires_at,created_at,total_charge_kobo").order("created_at",{ascending:false}).limit(30);if(error)throw error;return (data??[]) as Campaign[]}});
  const reservations=useQuery({queryKey:["my-data-drop-reservations"],queryFn:async()=>{const {data,error}=await supabase.from("data_drop_reservations").select("campaign_id,status,expires_at").eq("status","reserved").gt("expires_at",new Date().toISOString());if(error)throw error;return data??[]},refetchInterval:15000});
- async function fundCampaign(id:string){setBusy(true);setError("");setNotice("");try{const q=await quoteAction({data:{campaignId:id}});const naira=(Number(q.total_charge_kobo)/100).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});const each=(Number(q.unit_price_kobo)/100).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});if(!window.confirm(`Fund this Data Drop?\n\n${q.plan_name} · ${q.network}\n${q.per_claim_mb}MB × ${q.max_claims} recipients\nEach slot: ₦${each}\nTotal wallet deduction: ₦${naira}\n\nThis is charged once. The funds are reserved and the link will remain unpublished until provider delivery is verified.`)){setBusy(false);return;}const result=await fundAction({data:{campaignId:id}});setNotice(result.message);await qc.invalidateQueries({queryKey:["my-data-drop-campaigns"]});}catch(e){setError(e instanceof Error?e.message:"Could not fund this Data Drop.");}finally{setBusy(false);}}
+ async function fundCampaign(id:string){
+  setBusy(true);setError("");setNotice("");
+  try{
+   const q=await quoteAction({data:{campaignId:id}});
+   const naira=(Number(q.total_charge_kobo)/100).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+   const each=(Number(q.unit_price_kobo)/100).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+   if(!window.confirm(`Fund and activate this Data Drop?\n\n${q.plan_name} · ${q.network}\n${q.per_claim_mb}MB × ${q.max_claims} recipients\nEach slot: ₦${each}\nTotal wallet deduction: ₦${naira}\n\nThe creator is charged once. Smart Browsers will then verify provider balance and activate the share link.`)){return;}
+   const funded=await fundAction({data:{campaignId:id}});
+   setNotice(funded.message||"Wallet funding completed. Verifying provider balance and activating your link…");
+   await qc.invalidateQueries({queryKey:["my-data-drop-campaigns"]});
+   try{
+    const activated=await activateAction({data:{campaignId:id}});
+    setNotice(activated.already_active?"Your Data Drop link is already active.": "Funding succeeded and your 24-hour Data Drop link is now active. Copy the link below to share it.");
+   }catch(activationError){
+    const reason=activationError instanceof Error?activationError.message:"Provider activation could not be completed.";
+    setError(`Your wallet funding was recorded, but the link is not active yet. No recipient can claim it until provider verification succeeds. ${reason}`);
+   }
+   await qc.invalidateQueries({queryKey:["my-data-drop-campaigns"]});
+  }catch(e){
+   setError(e instanceof Error?e.message:"Could not fund this Data Drop.");
+   await qc.invalidateQueries({queryKey:["my-data-drop-campaigns"]});
+  }finally{setBusy(false);}
+ }
  async function createDraft(){if(!valid)return;setBusy(true);setError("");setNotice("");const {error:e}=await supabase.rpc("data_drop_create_draft",{_network:network,_total_mb:totalMb,_max_claims:slots,_title:title} as any);setBusy(false);if(e){setError(e.message);return;}setNotice("Draft created. Review the exact provider plan price and fund it when ready.");await qc.invalidateQueries({queryKey:["my-data-drop-campaigns"]});}
  async function activateCampaign(id:string){setBusy(true);setError("");setNotice("");try{if(!window.confirm("Activate this funded Data Drop now? Smart Browsers will verify the live Arewabundle balance for all remaining deliveries. The public link will go live for 24 hours.")){return;}const result=await activateAction({data:{campaignId:id}});setNotice(result.already_active?"This Data Drop is already active.": "Data Drop activated! Your 24-hour share link is now live.");await qc.invalidateQueries({queryKey:["my-data-drop-campaigns"]});}catch(e){setError(e instanceof Error?e.message:"Could not activate this Data Drop.");}finally{setBusy(false);}}
  const fmt=(s:string)=>new Date(s).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"});
