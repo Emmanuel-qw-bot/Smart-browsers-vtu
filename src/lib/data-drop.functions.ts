@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { createDecipheriv } from "node:crypto";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -193,7 +194,6 @@ export const claimAndDeliverDataDrop = createServerFn({ method: "POST" })
           if (!value) throw new Error("Bigisub API token or transaction PIN is missing.");
           const [ivHex, tagHex, encryptedHex] = value.split(":");
           if (!ivHex || !tagHex || !encryptedHex) throw new Error("Stored Bigisub credential format is invalid.");
-          const { createDecipheriv } = await import("node:crypto");
           const decipher = createDecipheriv("aes-256-gcm", Buffer.from(rawKey,"hex"), Buffer.from(ivHex,"hex"));
           decipher.setAuthTag(Buffer.from(tagHex,"hex"));
           return Buffer.concat([decipher.update(Buffer.from(encryptedHex,"hex")),decipher.final()]).toString("utf8");
