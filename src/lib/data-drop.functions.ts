@@ -28,6 +28,38 @@ export const fundDataDrop = createServerFn({ method: "POST" })
       throw new Error("Arewabundle webhook reconciliation is not configured. Your wallet has not been charged.");
     }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Preflight provider capacity BEFORE the creator's wallet is debited.
+    const { data: campaign, error: campaignError } = await (supabaseAdmin as any)
+      .from("data_drop_campaigns")
+      .select("id,creator_id,status,product_id,max_claims")
+      .eq("id", data.campaignId)
+      .eq("creator_id", context.userId)
+      .maybeSingle();
+    if (campaignError || !campaign) throw new Error("Could not verify this Data Drop. Your wallet has not been charged.");
+    if (campaign.status === "funded" || campaign.status === "active") {
+      return { success: true, already_funded: true, status: campaign.status, message: "This Data Drop is already funded. Checking its activation status." };
+    }
+    if (campaign.status !== "draft" || !campaign.product_id) {
+      throw new Error("This Data Drop is not ready for funding. Your wallet has not been charged.");
+    }
+    const { data: product, error: productError } = await (supabaseAdmin as any)
+      .from("vtu_products")
+      .select("cost_kobo,active,archived,provider_id,vtu_providers!inner(adapter,enabled,data_enabled)")
+      .eq("id", campaign.product_id)
+      .maybeSingle();
+    const provider = product?.vtu_providers as { adapter: string; enabled: boolean; data_enabled: boolean } | null;
+    if (productError || !product || !provider || provider.adapter !== "arewabundle" ||
+        !provider.enabled || !provider.data_enabled || !product.active || product.archived ||
+        !Number.isSafeInteger(Number(product.cost_kobo)) || Number(product.cost_kobo) <= 0) {
+      throw new Error("The exact Arewabundle plan is not active or has no verified provider cost. Your wallet has not been charged.");
+    }
+    const { authenticateArewabundle } = await import("./arewabundle-account.server");
+    const account = await authenticateArewabundle();
+    const requiredKobo = Number(product.cost_kobo) * Number(campaign.max_claims);
+    if (account.balanceNaira === null || !Number.isSafeInteger(requiredKobo) ||
+        Math.floor(account.balanceNaira * 100) < requiredKobo) {
+      throw new Error("Arewabundle balance cannot cover every recipient delivery. Top up the provider wallet first. Your wallet has not been charged.");
+    }
     const { data: result, error } = await (supabaseAdmin as any).rpc("data_drop_fund_campaign", {
       _campaign_id: data.campaignId,
       _creator_id: context.userId,
