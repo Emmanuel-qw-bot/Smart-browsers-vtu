@@ -41,11 +41,41 @@ export const Route = createFileRoute("/api/public/arewabundle-webhook")({
         }
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data, error } = await (supabaseAdmin as any).rpc("arewabundle_apply_webhook", {
-          _request_id: parsed["request-id"],
-          _status: parsed.status,
-          _response: parsed.response,
-        });
+        let data: unknown;
+        let error: { message?: string } | null = null;
+        if (parsed.status === "fail") {
+          const { data: attempt, error: lookupError } = await (supabaseAdmin as any)
+            .from("vtu_purchase_attempts")
+            .select("data_drop_campaign_id")
+            .eq("reference", parsed["request-id"])
+            .eq("provider", "arewabundle")
+            .maybeSingle();
+          if (lookupError) error = lookupError;
+          else if (attempt?.data_drop_campaign_id) {
+            const result = await (supabaseAdmin as any).rpc("data_drop_refund_failed_slot", {
+              _request_id: parsed["request-id"],
+              _response: parsed.response,
+            });
+            data = result.data;
+            error = result.error;
+          } else {
+            const result = await (supabaseAdmin as any).rpc("arewabundle_apply_webhook", {
+              _request_id: parsed["request-id"],
+              _status: parsed.status,
+              _response: parsed.response,
+            });
+            data = result.data;
+            error = result.error;
+          }
+        } else {
+          const result = await (supabaseAdmin as any).rpc("arewabundle_apply_webhook", {
+            _request_id: parsed["request-id"],
+            _status: parsed.status,
+            _response: parsed.response,
+          });
+          data = result.data;
+          error = result.error;
+        }
 
         if (error) {
           // Return a retryable response if the database could not safely apply
