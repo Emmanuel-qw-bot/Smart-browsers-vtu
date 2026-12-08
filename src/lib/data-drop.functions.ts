@@ -183,9 +183,9 @@ export const claimAndDeliverDataDrop = createServerFn({ method: "POST" })
       .insert({
         reference,
         request_id: requestId,
-        // Attribute the delivery to the recipient for their normal data-purchase records.
-        // The creator paid once when funding the campaign; do not debit either user here.
-        user_id: context.userId,
+        // Keep the creator as the financial owner: the settlement RPC verifies
+        // this against campaign.creator_id before it can return a failed slot.
+        user_id: campaign.creator_id,
         service: "data",
         provider: "arewabundle",
         product_id: product.id,
