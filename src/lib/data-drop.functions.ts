@@ -18,6 +18,15 @@ export const fundDataDrop = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({ campaignId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
+    // Never debit a creator for a campaign while recipient delivery is disabled
+    // or asynchronous provider reconciliation is not configured.
+    if (process.env["AREWABUNDLE_DATA_DROP_DELIVERY_ENABLED"] !== "true") {
+      throw new Error("Data Drop delivery is not enabled yet. Your wallet has not been charged.");
+    }
+    const webhookSecret = process.env["AREWABUNDLE_WEBHOOK_SECRET"];
+    if (!webhookSecret || webhookSecret.length < 32) {
+      throw new Error("Arewabundle webhook reconciliation is not configured. Your wallet has not been charged.");
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: result, error } = await (supabaseAdmin as any).rpc("data_drop_fund_campaign", {
       _campaign_id: data.campaignId,
