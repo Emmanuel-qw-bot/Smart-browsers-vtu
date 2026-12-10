@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getCustomerProducts, getRecentPurchaseRecipients, purchaseAirtime, purchaseData } from "@/lib/vtu.functions";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
+import { PurchaseSuccessDialog, type PurchaseReceipt } from "@/components/customer/PurchaseSuccessDialog";
 
 type Product = {
   id: string;
@@ -43,6 +44,7 @@ export function CustomerProducts({ service }: { service: "data" | "airtime" }) {
   const [confirmation, setConfirmation] = useState<"data" | "airtime" | null>(null);
   const [requestId, setRequestId] = useState<string | null>(null);
   const [recents, setRecents] = useState<RecentRecipient[]>([]);
+  const [successReceipt, setSuccessReceipt] = useState<PurchaseReceipt | null>(null);
   const qc = useQueryClient();
   const activeNetwork = NETWORKS.find((n) => n.name.toLowerCase() === networkName.toLowerCase()) ?? NETWORKS[0];
   const formatPrice = (kobo: number | null) => kobo === null ? "Price unavailable" : `₦${(kobo / 100).toLocaleString("en-NG")}`;
@@ -73,12 +75,12 @@ export function CustomerProducts({ service }: { service: "data" | "airtime" }) {
       if (confirmation === "data" && selectedDataPlan) {
         if (!purchasesAvailable) { toast.error("Data purchases are still being tested. Your wallet has not been charged."); return; }
         const result = await purchaseData({ data: { productId: selectedDataPlan.id, phone: dataRecipient.trim(), requestId: requestId ?? crypto.randomUUID() } });
-        toast.success(result.message);
+        setSuccessReceipt({ service: "data", network: selectedDataPlan.network_name, item: selectedDataPlan.plan_name, phone: dataRecipient.trim(), amountNaira: Number(selectedDataPlan.selling_price_kobo ?? 0) / 100, reference: result.reference, completedAt: new Date().toISOString() });
         setDataRecipient("");
         setSelectedDataPlan(null);
       } else if (confirmation === "airtime") {
         const res = await purchaseAirtime({ data: { networkId, networkName, phone: phone.trim(), amountNaira: parseInt(amount, 10), requestId: requestId ?? crypto.randomUUID() } });
-        toast.success(res.message);
+        setSuccessReceipt({ service: "airtime", network: networkName, item: "Airtime", phone: phone.trim(), amountNaira: Number(amount), reference: res.reference, completedAt: new Date().toISOString() });
         setPhone("");
       }
       setConfirmation(null);
@@ -142,6 +144,7 @@ export function CustomerProducts({ service }: { service: "data" | "airtime" }) {
       )}
       {loading && <p className="text-sm text-muted-foreground">Loading available products…</p>}
       {error && <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">{error}</p>}
+      <PurchaseSuccessDialog receipt={successReceipt} onClose={() => setSuccessReceipt(null)} />
       {confirmation && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="presentation"><div role="dialog" aria-modal="true" aria-labelledby="purchase-confirm-title" className="w-full max-w-md space-y-4 rounded-2xl border bg-card p-5 shadow-2xl">
         <h2 id="purchase-confirm-title" className="text-lg font-bold">Confirm your purchase</h2>
         <div className="space-y-2 rounded-xl bg-muted/50 p-4 text-sm"><p>Network: <strong>{confirmation === "data" ? selectedDataPlan?.network_name : networkName}</strong></p>{confirmation === "data" ? <p>Plan: <strong>{selectedDataPlan?.plan_name}</strong></p> : <p>Airtime: <strong>₦{parseInt(amount || "0", 10).toLocaleString("en-NG")}</strong></p>}<p>Recipient: <strong>{confirmation === "data" ? dataRecipient : phone}</strong></p><p>Amount: <strong>{confirmation === "data" ? formatPrice(selectedDataPlan?.selling_price_kobo ?? null) : `₦${parseInt(amount || "0", 10).toLocaleString("en-NG")}`}</strong></p></div>
