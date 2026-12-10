@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getCustomerProducts, getRecentPurchaseRecipients, purchaseData } from "@/lib/vtu.functions";
+import { PurchaseSuccessDialog, type PurchaseReceipt } from "@/components/customer/PurchaseSuccessDialog";
 
 type DataProduct = {
   id: string;
@@ -42,6 +43,7 @@ export function CustomerDataPlans() {
   const [submitting, setSubmitting] = useState(false);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [requestId, setRequestId] = useState<string | null>(null);
+  const [successReceipt, setSuccessReceipt] = useState<PurchaseReceipt | null>(null);
   const qc = useQueryClient();
 
   const selectedNetwork = NETWORKS.find((item) => item.name.toLowerCase() === network.toLowerCase()) ?? NETWORKS[0];
@@ -88,7 +90,7 @@ export function CustomerDataPlans() {
     setSubmitting(true);
     try {
       const res = await purchaseData({ data: { productId: selected.id, phone: recipientPhone.trim(), requestId: requestId ?? crypto.randomUUID() } });
-      toast.success(res.message);
+      setSuccessReceipt({ service: "data", network: selected.network_name, item: selected.plan_name, phone: recipientPhone.trim(), amountNaira: Number(selected.selling_price_kobo ?? 0) / 100, reference: res.reference, completedAt: new Date().toISOString() });
       setRecipientPhone("");
       setConfirmationOpen(false);
       setRequestId(null);
@@ -169,6 +171,7 @@ export function CustomerDataPlans() {
         <button type="button" disabled={submitting || !recipientPhone} onClick={handlePurchase} className={`h-12 w-full rounded-xl px-4 text-sm font-bold shadow transition disabled:cursor-not-allowed disabled:opacity-50 ${selectedNetwork.button}`}>Buy Now</button>
       </div>}
 
+      <PurchaseSuccessDialog receipt={successReceipt} onClose={() => setSuccessReceipt(null)} />
       {confirmationOpen && selected && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" role="presentation">
         <div role="dialog" aria-modal="true" aria-labelledby="data-purchase-confirm-title" className="w-full max-w-md space-y-4 rounded-2xl border bg-card p-5 shadow-2xl">
           <h2 id="data-purchase-confirm-title" className="text-lg font-bold">Confirm your data purchase</h2>
