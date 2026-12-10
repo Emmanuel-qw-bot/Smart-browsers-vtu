@@ -9,6 +9,11 @@ describe("Arewabundle account authentication", () => {
     expect(readArewabundleAccount({ AccessToken: "test-token", balance: "0.00", username: "private" }))
       .toEqual({ accessToken: "test-token", balanceNaira: 0 });
   });
+  it("parses comma-formatted balances returned by Arewabundle", () => {
+    expect(readArewabundleAccount({ AccessToken: "test-token", balance: "5,100.00" }).balanceNaira).toBe(5100);
+    expect(readArewabundleAccount({ AccessToken: "test-token", balance: " 1,234,567.89 " }).balanceNaira).toBe(1234567.89);
+    expect(readArewabundleAccount({ AccessToken: "test-token", balance: 5100 }).balanceNaira).toBe(5100);
+  });
   it("never treats a missing balance as a zero balance", () => {
     expect(readArewabundleAccount({ AccessToken: "test-token" }).balanceNaira).toBeNull();
     expect(readArewabundleAccount({ AccessToken: "test-token", balance: "" }).balanceNaira).toBeNull();
