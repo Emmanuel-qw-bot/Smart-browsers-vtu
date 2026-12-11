@@ -111,7 +111,7 @@ BEGIN
      WHERE r.campaign_id = v_campaign.id
        AND r.status = 'claimed'
        AND (r.user_id = v_user
-         OR public.data_drop_normalize_ng_phone(r.phone) = v_profile_phone)
+         OR public.data_drop_normalize_ng_phone(r.phone) = v_requested_phone)
   ) THEN
     RAISE EXCEPTION 'This account or phone number has already claimed from this Data Drop.';
   END IF;
