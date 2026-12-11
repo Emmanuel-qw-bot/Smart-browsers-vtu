@@ -119,7 +119,7 @@ BEGIN
   UPDATE public.data_drop_reservations
      SET status = 'claimed',
          user_id = v_user,
-         phone = v_profile_phone,
+         phone = v_requested_phone,
          claimed_at = now()
    WHERE id = v_res.id
      AND status = 'reserved';
