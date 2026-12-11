@@ -44,6 +44,7 @@ export const claimAndDeliverDataDrop = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({
     reservationId: z.string().uuid(),
     reservationToken: z.string().uuid(),
+    phone: z.string().optional(),
   }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -55,7 +56,9 @@ export const claimAndDeliverDataDrop = createServerFn({ method: "POST" })
         before.reservation_token !== data.reservationToken) throw new Error("This reservation could not be verified.");
     if (before.status === "reserved") {
       const { error } = await (context.supabase as any).rpc("data_drop_confirm_reservation", {
-        _reservation_id: data.reservationId, _token: data.reservationToken,
+        _reservation_id: data.reservationId,
+        _token: data.reservationToken,
+        _phone: data.phone ? to11Digits(data.phone) : null,
       });
       if (error) throw new Error(error.message || "Could not confirm your reserved slot.");
     } else if (before.status !== "claimed" || before.user_id !== context.userId) {
