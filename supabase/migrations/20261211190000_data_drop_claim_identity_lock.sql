@@ -143,7 +143,6 @@ $$;
 
 -- Remove the obsolete two-argument signature so callers cannot use the
 -- older, weaker function contract.
-REVOKE ALL ON FUNCTION public.data_drop_confirm_reservation(uuid, text) FROM PUBLIC;
 DROP FUNCTION IF EXISTS public.data_drop_confirm_reservation(uuid, text);
 
 REVOKE ALL ON FUNCTION public.data_drop_confirm_reservation(uuid, text, text) FROM PUBLIC;
