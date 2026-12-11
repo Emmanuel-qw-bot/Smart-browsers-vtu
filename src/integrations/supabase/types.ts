@@ -2527,6 +2527,22 @@ export type Database = {
         }[]
       }
       data_drop_reserve: { Args: { _code: string }; Returns: Json }
+      data_drop_reserve_audited: {
+        Args: { _code: string; _visitor_hash?: string | null }
+        Returns: Json
+      }
+      data_drop_admin_reservation_activity: {
+        Args: { _hours?: number }
+        Returns: {
+          campaign_id: string
+          campaign_code: string
+          visitor_hash: string
+          reservation_count: number
+          active_holds: number
+          first_reserved_at: string
+          last_reserved_at: string
+        }[]
+      }
       generate_invite_code: {
         Args: Record<PropertyKey, never>
         Returns: string
