@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createDecipheriv } from "node:crypto";
+import { createDecipheriv, createHmac } from "node:crypto";
+import { isIP } from "node:net";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -10,6 +12,47 @@ function to11Digits(raw: string): string {
   if (digits.length === 10) return "0" + digits;
   return digits;
 }
+
+/**
+ * Reserve a Data Drop slot for a visitor before sign-in.
+ * Vercel supplies the trusted client IP headers; only an HMAC of the IP and
+ * coarse browser headers is sent to the database for abuse monitoring.
+ */
+export const reserveDataDropSlot = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ code: z.string().trim().min(1).max(32) }).parse(input))
+  .handler(async ({ data }) => {
+    const request = getRequest();
+    const rawIp = request?.headers.get("x-real-ip")
+      ?? request?.headers.get("x-vercel-forwarded-for");
+    const ip = rawIp?.trim() ?? "";
+    const secret = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+    if (!secret) throw new Error("Data Drop reservation service is not configured.");
+
+    let visitorHash: string | null = null;
+    if (ip && isIP(ip)) {
+      const userAgent = (request?.headers.get("user-agent") ?? "").slice(0, 256);
+      const language = (request?.headers.get("accept-language") ?? "").slice(0, 128);
+      visitorHash = createHmac("sha256", secret)
+        .update(ip + "|" + userAgent + "|" + language)
+        .digest("hex");
+    }
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: reservation, error } = await (supabaseAdmin as any).rpc(
+      "data_drop_reserve_audited",
+      { _code: data.code, _visitor_hash: visitorHash },
+    );
+    if (error) throw new Error(error.message || "Could not reserve a Data Drop slot.");
+    return reservation as {
+      reservation_id: string;
+      reservation_token: string;
+      expires_at: string;
+      claim_mb: number;
+      network: string;
+      campaign_expires_at: string;
+      remaining_slots?: number;
+    };
+  });
 
 export const getDataDropFundingQuote = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
