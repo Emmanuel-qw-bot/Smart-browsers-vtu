@@ -141,7 +141,7 @@ function DataDropClaimPage() {
     }
   }
 
-  const clock = (n: number) => \`\${String(Math.floor(n / 60)).padStart(2, "0")}:\${String(n % 60).padStart(2, "0")}\`;
+  const clock = (n: number) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-900 px-4 py-8">
@@ -163,7 +163,7 @@ function DataDropClaimPage() {
         <div className="space-y-5 p-5 sm:p-6">
           {claim ? (
             <div className="py-3 text-center">
-              <div className={\`mx-auto grid size-16 place-items-center rounded-full \${claim.status === "delivered" ? "bg-emerald-100 text-emerald-700" : claim.status === "failed" || claim.status === "refunded" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700"}\`}>
+              <div className={`mx-auto grid size-16 place-items-center rounded-full ${claim.status === "delivered" ? "bg-emerald-100 text-emerald-700" : claim.status === "failed" || claim.status === "refunded" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700"}`}>
                 {claim.status === "delivered" ? <CheckCircle2 className="size-9"/> : claim.status === "failed" || claim.status === "refunded" ? <AlertCircle className="size-9"/> : <Loader2 className="size-9 animate-spin"/>}
               </div>
               <h2 className="mt-4 text-xl font-extrabold">{claim.status === "delivered" ? "Data delivered!" : claim.status === "failed" || claim.status === "refunded" ? "Delivery could not be completed" : "Delivery is being checked"}</h2>
