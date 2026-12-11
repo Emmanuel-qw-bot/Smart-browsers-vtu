@@ -2438,24 +2438,8 @@ export type Database = {
         }
       }
       data_drop_confirm_reservation: {
-        Args: { _reservation_id: string; _token: string }
-        Returns: {
-          campaign_id: string
-          claimed_at: string | null
-          expires_at: string
-          id: string
-          phone: string | null
-          reservation_token: string
-          reserved_at: string
-          status: string
-          user_id: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "data_drop_reservations"
-          isOneToOne: true
-          isSetofReturn: false
-        }
+        Args: { _reservation_id: string; _token: string; _phone?: string | null }
+        Returns: Json
       }
       data_drop_create_draft: {
         Args: {
