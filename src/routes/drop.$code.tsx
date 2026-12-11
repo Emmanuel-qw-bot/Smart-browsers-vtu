@@ -242,6 +242,7 @@ function DataDropClaimPage() {
                     <label className="mb-1.5 block text-left text-xs font-bold text-muted-foreground">
                       Recipient {drop.data?.network || "MTN"} Phone Number:
                     </label>
+                    <p className="mb-2 text-left text-xs text-muted-foreground">For giveaway security, this number must match the phone number on your Smart Browsers account.</p>
                     <div className="relative">
                       <Phone className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                       <input
