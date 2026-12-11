@@ -22,14 +22,8 @@ BEGIN
 END;
 $$;
 
--- A different textual format of the same phone number must not create another
--- claim on the same campaign.
-CREATE UNIQUE INDEX IF NOT EXISTS data_drop_one_normalized_phone_claim_per_link
-  ON public.data_drop_reservations (
-    campaign_id,
-    public.data_drop_normalize_ng_phone(phone)
-  )
-  WHERE status = 'claimed' AND phone IS NOT NULL;
+-- Confirmations lock the campaign row before checking normalized phone and
+-- account identity, serializing concurrent claims without rewriting history.
 
 -- The server currently sends _phone. Make that argument part of the database
 -- contract and reject any number that differs from the signed-in profile.
