@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { claimAndDeliverDataDrop, getDataDropDeliveryStatus, reserveDataDropSlot } from "@/lib/data-drop.functions";
+import { claimAndDeliverDataDrop, getDataDropDeliveryStatus } from "@/lib/data-drop.functions";
 import { Clock3, Gift, ShieldCheck, CheckCircle2, Loader2, AlertCircle, Phone } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -102,17 +102,14 @@ function DataDropClaimPage() {
   async function reserveSlot() {
     setBusy(true);
     setError("");
-    try {
-      const next = await reserveDataDropSlot({ data: { code: code.trim() } });
-      setReservation(next as Reservation);
-      sessionStorage.setItem("sbr-data-drop-reservation", JSON.stringify({ code, reservation: next }));
-      const { data: user } = await supabase.auth.getUser();
-      setSignedIn(!!user.user);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not reserve a Data Drop slot.");
-    } finally {
-      setBusy(false);
-    }
+    const { data, error: rpcError } = await supabase.rpc("data_drop_reserve", { _code: code.trim() } as any);
+    setBusy(false);
+    if (rpcError) { setError(rpcError.message); return; }
+    const next = data as Reservation;
+    setReservation(next);
+    sessionStorage.setItem("sbr-data-drop-reservation", JSON.stringify({ code, reservation: next }));
+    const { data: user } = await supabase.auth.getUser();
+    setSignedIn(!!user.user);
   }
 
   async function handleClaim(e: React.FormEvent) {
