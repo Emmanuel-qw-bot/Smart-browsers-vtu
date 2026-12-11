@@ -1,6 +1,6 @@
 -- Data Drop anti-abuse hardening.
--- Bind every claim to the authenticated account's own phone number and compare
--- Nigerian phone numbers in canonical 080XXXXXXXX format.
+-- Bind claims to the authenticated account and normalize recipient phones
+-- to canonical 080XXXXXXXX format. Recipient phone choice remains supported.
 CREATE OR REPLACE FUNCTION public.data_drop_normalize_ng_phone(_phone text)
 RETURNS text
 LANGUAGE plpgsql
@@ -59,17 +59,20 @@ BEGIN
     FROM public.profiles
    WHERE id = v_user;
 
-  IF v_profile_phone IS NULL THEN
-    RAISE EXCEPTION 'Add a valid Nigerian phone number to your account before claiming.';
+  IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = v_user) THEN
+    RAISE EXCEPTION 'Your account profile could not be verified.';
   END IF;
 
+  -- Keep the recipient-phone choice available on the claim page. The account
+  -- is limited to one claim, and the normalized phone is independently limited
+  -- to one claim per campaign.
   v_requested_phone := CASE
     WHEN _phone IS NULL OR trim(_phone) = '' THEN v_profile_phone
     ELSE public.data_drop_normalize_ng_phone(_phone)
   END;
 
-  IF v_requested_phone IS NULL OR v_requested_phone <> v_profile_phone THEN
-    RAISE EXCEPTION 'The recipient number must match the phone number on your account.';
+  IF v_requested_phone IS NULL THEN
+    RAISE EXCEPTION 'Enter a valid Nigerian recipient phone number.';
   END IF;
 
   SELECT *
