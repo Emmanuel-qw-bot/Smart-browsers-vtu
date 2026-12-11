@@ -28,35 +28,72 @@ function decryptProviderSecret(value: string | null): string | null {
 
 export const getProviderControl = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-    .handler(async ({ context }) => {
-        const { data: admin, error } = await context.supabase.rpc("has_role", {
-              _user_id: context.userId,
-                    _role: "admin",
-                        });
-                            if (error || !admin) throw new Error("Administrator permission required.");
-                            const [providers, products, audit] = await Promise.all([
-                                      context.supabase.from("vtu_providers").select("id, name, adapter, enabled, data_enabled, airtime_enabled, connection_status, last_authenticated_at, last_checked_at, last_error, created_at").order("created_at"),
-                                            context.supabase.from("vtu_products").select("*").eq("archived", false).order("created_at"),
-                                                  context.supabase.from("vtu_configuration_audit").select("*").order("created_at", { ascending: false }).limit(30),
-                                                      ]);
-                                                          if (providers.error || products.error || audit.error) throw new Error("Could not load provider settings.");
+  .handler(async ({ context }) => {
+    const { data: admin, error: roleError } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (roleError || !admin) throw new Error("Administrator permission required.");
+
+    const [providers, products, audit] = await Promise.all([
+      context.supabase.from("vtu_providers")
+        .select("id,name,adapter,enabled,data_enabled,airtime_enabled,connection_status,last_authenticated_at,last_checked_at,last_error,api_token_encrypted,created_at")
+        .order("created_at"),
+      context.supabase.from("vtu_products").select("*").eq("archived", false).order("created_at"),
+      context.supabase.from("vtu_configuration_audit").select("*").order("created_at", { ascending: false }).limit(30),
+    ]);
+    if (providers.error || products.error || audit.error) throw new Error("Could not load provider settings.");
+
     const { authenticateArewabundle } = await import("./arewabundle-account.server");
     const liveProviders = await Promise.all(providers.data.map(async (provider) => {
-      const projected = { ...provider, balance_naira: null as number | null, balance_checked_at: null as string | null };
-      if (provider.adapter !== "arewabundle") return projected;
-      try {
-        const account = await authenticateArewabundle();
-        const checkedAt = new Date().toISOString();
-        return { ...projected, connection_status: "authenticated", last_error: null,
-          balance_naira: account.balanceNaira, balance_checked_at: checkedAt,
-          last_checked_at: checkedAt, last_authenticated_at: checkedAt };
-      } catch {
-        return { ...projected, connection_status: "error", last_error: "Live Arewabundle check failed. Test connection for details." };
+      const projected = {
+        id: provider.id, name: provider.name, adapter: provider.adapter,
+        enabled: provider.enabled, data_enabled: provider.data_enabled,
+        airtime_enabled: provider.airtime_enabled, connection_status: provider.connection_status,
+        last_authenticated_at: provider.last_authenticated_at, last_checked_at: provider.last_checked_at,
+        last_error: provider.last_error, created_at: provider.created_at,
+        balance_naira: null as number | null, balance_checked_at: null as string | null,
+      };
+      if (provider.adapter === "arewabundle") {
+        try {
+          const account = await authenticateArewabundle();
+          const checkedAt = new Date().toISOString();
+          return { ...projected, connection_status: "authenticated", last_error: null,
+            balance_naira: account.balanceNaira, balance_checked_at: checkedAt,
+            last_checked_at: checkedAt, last_authenticated_at: checkedAt };
+        } catch {
+          return { ...projected, connection_status: "error", last_error: "Live Arewabundle check failed. Test connection for details." };
+        }
       }
+      if (provider.adapter === "bigisub") {
+        try {
+          const token = decryptProviderSecret(provider.api_token_encrypted ?? null);
+          if (token) {
+            const response = await fetch("https://api.bigisub.ng/api/v2/financial/wallet/balance/", {
+              method: "GET", redirect: "manual", signal: AbortSignal.timeout(8000),
+              headers: { Authorization: `Token ${token}`, Accept: "application/json" },
+            });
+            const body = await response.json().catch(() => null) as {
+              success?: boolean; data?: { balance?: number | string };
+            } | null;
+            const balance = Number(body?.data?.balance);
+            if (response.ok && body?.success === true && body.data?.balance !== undefined && Number.isFinite(balance)) {
+              const checkedAt = new Date().toISOString();
+              return { ...projected, connection_status: "authenticated", last_error: null,
+                balance_naira: balance, balance_checked_at: checkedAt,
+                last_checked_at: checkedAt, last_authenticated_at: checkedAt };
+            }
+            return { ...projected, connection_status: "error", last_error: "Live Bigisub wallet check failed. Test connection for details." };
+          }
+        } catch {
+          return { ...projected, connection_status: "error", last_error: "Live Bigisub wallet check failed. Test connection for details." };
+        }
+      }
+      return projected;
     }));
     return { providers: liveProviders, products: products.data, audit: audit.data };
-                                                                });
-                                                                export const addProvider = createServerFn({ method: "POST" })
+  });
+export const addProvider = createServerFn({ method: "POST" })
                                                                   .middleware([requireSupabaseAuth])
                                                                     .inputValidator((input) => providerSchema.parse(input))
                                                                       .handler(async ({ data, context }) => {
