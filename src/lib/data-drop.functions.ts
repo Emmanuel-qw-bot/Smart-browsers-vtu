@@ -3,6 +3,14 @@ import { createDecipheriv } from "node:crypto";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+function to11Digits(raw: string): string {
+  const digits = (raw || "").replace(/\D/g, "");
+  if (digits.startsWith("0") && digits.length === 11) return digits;
+  if (digits.startsWith("234") && digits.length === 13) return "0" + digits.slice(3);
+  if (digits.length === 10) return "0" + digits;
+  return digits;
+}
+
 export const getDataDropFundingQuote = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({ campaignId: z.string().uuid() }).parse(input))
@@ -62,6 +70,11 @@ export const claimAndDeliverDataDrop = createServerFn({ method: "POST" })
       throw new Error("Your reservation could not be confirmed. Contact support before trying another claim.");
     }
 
+    const deliveryPhone = to11Digits(reservation.phone);
+    if (!/^0\d{10}$/.test(deliveryPhone)) {
+      throw new Error("The reserved phone number is invalid. Update your account phone number and contact support.");
+    }
+
     const { data: campaign, error: campaignError } = await (supabaseAdmin as any)
       .from("data_drop_campaigns")
       .select("id,creator_id,network,per_claim_mb,status,expires_at,product_id,unit_price_kobo")
@@ -102,7 +115,7 @@ export const claimAndDeliverDataDrop = createServerFn({ method: "POST" })
     const { error: insertError } = await (supabaseAdmin as any).from("vtu_purchase_attempts").insert({
       reference, request_id: crypto.randomUUID(), user_id: campaign.creator_id, recipient_user_id: context.userId,
       service: "data", provider: provider.adapter, product_id: product.id, network_name: campaign.network,
-      phone: reservation.phone, amount_kobo: Number(campaign.unit_price_kobo), status: "pending",
+      phone: deliveryPhone, amount_kobo: Number(campaign.unit_price_kobo), status: "pending",
       provider_message: "Prepaid Data Drop delivery initialized.", data_drop_campaign_id: campaign.id,
       data_drop_reservation_id: reservation.id,
     });
@@ -151,7 +164,7 @@ export const claimAndDeliverDataDrop = createServerFn({ method: "POST" })
         const response = await fetch("https://api.bigisub.ng/api/v2/vtu/data/purchase/", {
           method:"POST", redirect:"manual", signal:AbortSignal.timeout(25000),
           headers:{ Authorization:`Token ${token}`, "Content-Type":"application/json", Accept:"application/json" },
-          body:JSON.stringify({ network, plan, phone_number:reservation.phone, pin, ported_number:false }),
+          body:JSON.stringify({ network, plan, phone_number:deliveryPhone, pin, ported_number:false }),
         });
         const body = await response.json().catch(()=>null) as {success?:boolean;data?:{transaction_id?:string;reference?:string;status?:string;message?:string};message?:string}|null;
         const status = String(body?.data?.status ?? "").toLowerCase();
@@ -174,7 +187,7 @@ export const claimAndDeliverDataDrop = createServerFn({ method: "POST" })
       const response = await fetch("https://api.arewabundle.com.ng/api/data", {
         method:"POST", redirect:"manual", signal:AbortSignal.timeout(25000),
         headers:{Authorization:`Token ${account.accessToken}`,"Content-Type":"application/json",Accept:"application/json"},
-        body:JSON.stringify({network:product.network_id,phone:reservation.phone,data_plan:product.data_plan_id,bypass:false,"request-id":reference}),
+        body:JSON.stringify({network:product.network_id,phone:deliveryPhone,data_plan:product.data_plan_id,bypass:false,"request-id":reference}),
       });
       const body = await response.json().catch(()=>null) as {status?:string;message?:string;response?:string}|null;
       const message = body?.message ?? body?.response ?? `Arewabundle HTTP ${response.status}`;
