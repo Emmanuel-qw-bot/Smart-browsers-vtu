@@ -137,13 +137,15 @@
 .wallet-heartbeat { animation: wallet-heartbeat 4s ease-in-out infinite; transform-origin: center; }
 .wallet-shine::after { content: ""; position: absolute; inset: -30% auto -30% -40%; width: 42%; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255,255,255,.26), rgba(255,255,255,.5), transparent); animation: wallet-shimmer 2.7s ease-in-out infinite; }
 .wallet-shine > * { position: relative; z-index: 1; }
+@keyframes campaign-clock-hand { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.campaign-clock polyline { transform-box: view-box; transform-origin: 12px 12px; animation: campaign-clock-hand 2.6s linear infinite; }
 @utility animate-rise { animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }
 @utility handwrite {
   stroke-dasharray: 1400; stroke-dashoffset: 1400; fill-opacity: 0;
   animation: draw 2s ease-in-out forwards, fill-in .6s ease 1.8s forwards;
 }
 @media (prefers-reduced-motion: reduce) {
-  .handwrite, .animate-rise, .wallet-heartbeat, .wallet-shine::after { animation: none !important; stroke-dashoffset: 0; fill-opacity: 1; opacity: 1; }
+  .handwrite, .animate-rise, .wallet-heartbeat, .wallet-shine::after, .campaign-clock polyline { animation: none !important; stroke-dashoffset: 0; fill-opacity: 1; opacity: 1; }
 }
 
 
