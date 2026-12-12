@@ -195,8 +195,7 @@ export const claimAndDeliverDataDrop = createServerFn({ method: "POST" })
       const body = await response.json().catch(()=>null) as {status?:string;message?:string;response?:string}|null;
       const message = body?.message ?? body?.response ?? `Arewabundle HTTP ${response.status}`;
       if (response.ok && body?.status === "success") {
-        const {data:settled,error:settleError}=await (supabaseAdmin as any).rpc("arewabundle_apply_webhook",{_request_id:reference,_status:"success",_response:message.slice(0,500)});
-        if(settleError || !(settled as {matched?:boolean})?.matched) throw new Error("Arewabundle success could not be reconciled. Contact support with reference "+reference);
+        await markSuccessful(message, reference);
         return {success:true,status:"delivered",claim_mb:campaign.per_claim_mb,network:campaign.network,message:`Delivered ${campaign.per_claim_mb}MB to your phone.`,reference};
       }
       if (body?.status === "fail") {
