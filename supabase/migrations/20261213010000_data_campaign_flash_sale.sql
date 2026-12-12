@@ -23,6 +23,11 @@ CREATE TABLE IF NOT EXISTS public.data_campaign_purchases (
   reference text NOT NULL UNIQUE,
   provider_id uuid NOT NULL REFERENCES public.vtu_providers(id) ON DELETE RESTRICT,
   product_id uuid NOT NULL REFERENCES public.vtu_products(id) ON DELETE RESTRICT,
+  provider_adapter text NOT NULL CHECK (provider_adapter IN ('arewabundle','bigisub')),
+  network_id integer NOT NULL CHECK (network_id > 0),
+  data_plan_id integer NOT NULL CHECK (data_plan_id > 0),
+  plan_name text NOT NULL,
+  plan_size_mb integer NOT NULL CHECK (plan_size_mb BETWEEN 1 AND 1000000),
   phone text NOT NULL CHECK (phone ~ '^0[789][01][0-9]{8}$'),
   network_name text NOT NULL,
   amount_kobo bigint NOT NULL CHECK (amount_kobo > 0),
@@ -117,9 +122,10 @@ BEGIN
       'success', true, 'already_initialized', true,
       'purchase_id', v_existing.id, 'reference', v_existing.reference,
       'network', v_existing.network_name, 'provider_id', v_existing.provider_id,
-      'product_id', v_existing.product_id, 'plan_size_mb', (
-        SELECT plan_size_mb FROM public.data_campaigns WHERE id = v_existing.campaign_id
-      ), 'status', v_existing.status
+      'product_id', v_existing.product_id, 'provider_adapter', v_existing.provider_adapter,
+      'network_id', v_existing.network_id, 'data_plan_id', v_existing.data_plan_id,
+      'plan_name', v_existing.plan_name, 'plan_size_mb', v_existing.plan_size_mb,
+      'status', v_existing.status
     );
   END IF;
 
@@ -172,11 +178,13 @@ BEGIN
 
   INSERT INTO public.data_campaign_purchases (
     id, campaign_id, user_id, request_id, reference, provider_id, product_id,
+    provider_adapter, network_id, data_plan_id, plan_name, plan_size_mb,
     phone, network_name, amount_kobo, status
   ) VALUES (
     v_purchase_id, v_campaign.id, v_user, _request_id, v_reference,
-    v_provider.id, v_product.id, v_phone, v_campaign.network_name,
-    v_campaign.promo_price_kobo, 'pending'
+    v_provider.id, v_product.id, v_provider.adapter, v_product.network_id,
+    v_product.data_plan_id, v_product.plan_name, v_product.data_size_mb,
+    v_phone, v_campaign.network_name, v_campaign.promo_price_kobo, 'pending'
   );
 
   UPDATE public.data_campaigns
@@ -187,7 +195,9 @@ BEGIN
     'success', true, 'already_initialized', false,
     'purchase_id', v_purchase_id, 'reference', v_reference,
     'network', v_campaign.network_name, 'provider_id', v_provider.id,
-    'product_id', v_product.id, 'plan_size_mb', v_campaign.plan_size_mb,
+    'product_id', v_product.id, 'provider_adapter', v_provider.adapter,
+    'network_id', v_product.network_id, 'data_plan_id', v_product.data_plan_id,
+    'plan_name', v_product.plan_name, 'plan_size_mb', v_campaign.plan_size_mb,
     'status', 'pending'
   );
 END;
