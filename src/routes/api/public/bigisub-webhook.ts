@@ -73,9 +73,15 @@ export const Route = createFileRoute("/api/public/bigisub-webhook")({
           if (campaignLookupError) return new Response("Could not look up campaign purchase; retry", { status: 503 });
           if (!campaignPurchase) return new Response("No matching data purchase; retry", { status: 503 });
           const campaignCallbackAmount = Number(event.data.amount);
-          const campaignCallbackPhone = event.data.recipient.replace(/\\D/g, "");
+          const normalizeNigerianPhone = (value: string) => {
+            let digits = value.replace(/\\D/g, "");
+            if (digits.startsWith("234") && digits.length === 13) digits = "0" + digits.slice(3);
+            if (digits.length === 10) digits = "0" + digits;
+            return digits;
+          };
+          const campaignCallbackPhone = normalizeNigerianPhone(event.data.recipient);
           if (!Number.isFinite(campaignCallbackAmount) || campaignCallbackAmount <= 0 ||
-              campaignCallbackPhone !== String(campaignPurchase.phone).replace(/\\D/g, "")) {
+              campaignCallbackPhone !== normalizeNigerianPhone(String(campaignPurchase.phone))) {
             return new Response("Campaign settlement does not match saved purchase; review required", { status: 409 });
           }
           if (event.data.status === "successful") {
