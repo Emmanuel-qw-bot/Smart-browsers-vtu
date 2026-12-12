@@ -30,6 +30,7 @@ export function DataCampaignBanner() {
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
+  const [requestKey, setRequestKey] = useState<{ id: string; campaignId: string; phone: string } | null>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
@@ -49,15 +50,20 @@ export function DataCampaignBanner() {
     if (!campaign || busy) return;
     setBusy(true);
     try {
+      const requestId = requestKey && requestKey.campaignId === campaign.id && requestKey.phone === phone
+        ? requestKey.id
+        : crypto.randomUUID();
+      setRequestKey({ id: requestId, campaignId: campaign.id, phone });
       const result = await purchase({
         data: {
           campaignId: campaign.id,
           phone,
-          requestId: crypto.randomUUID(),
+          requestId,
         },
       });
       if (result.status === "delivered") {
         toast.success(result.message);
+        setRequestKey(null);
         setOpen(false);
         setPhone("");
       } else if (result.status === "pending") {
@@ -65,6 +71,7 @@ export function DataCampaignBanner() {
         setOpen(false);
       } else {
         toast.error(result.message);
+        setRequestKey(null);
       }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["active-data-campaign"] }),
