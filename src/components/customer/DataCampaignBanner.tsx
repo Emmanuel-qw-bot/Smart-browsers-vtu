@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Clock3, Flame, Gift, Loader2, Smartphone } from "lucide-react";
+import { Flame, Gift, Loader2, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -102,7 +102,7 @@ export function DataCampaignBanner() {
           <Flame className="size-4" /> DATA FLASH SALE
         </div>
         <div className="flex items-center gap-1 text-xs text-white/85">
-          <Clock3 className="campaign-clock size-4" /> {remainingTime(campaign.ends_at, now)}
+          <svg className="campaign-clock size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path className="campaign-clock-hand" d="M12 6v6l4 2" /></svg> {remainingTime(campaign.ends_at, now)}
         </div>
       </div>
       <div className="relative mt-3 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
