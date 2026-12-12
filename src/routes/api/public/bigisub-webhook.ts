@@ -62,7 +62,42 @@ export const Route = createFileRoute("/api/public/bigisub-webhook")({
           .eq("provider_reference", event.data.reference)
           .maybeSingle();
         if (lookupError) return new Response("Could not look up purchase; retry", { status: 503 });
-        if (!attempt) return new Response("No matching data purchase; retry", { status: 503 });
+        if (!attempt) {
+          // Data Flash Sale purchases use their own ledger and settlement RPCs.
+          // Match only the provider reference saved from the original Bigisub response.
+          const { data: campaignPurchase, error: campaignLookupError } = await (supabaseAdmin as any)
+            .from("data_campaign_purchases")
+            .select("id,phone,status,amount_kobo,provider_reference")
+            .eq("provider_reference", event.data.reference)
+            .maybeSingle();
+          if (campaignLookupError) return new Response("Could not look up campaign purchase; retry", { status: 503 });
+          if (!campaignPurchase) return new Response("No matching data purchase; retry", { status: 503 });
+          const campaignCallbackAmount = Number(event.data.amount);
+          const campaignCallbackPhone = event.data.recipient.replace(/\\D/g, "");
+          if (!Number.isFinite(campaignCallbackAmount) || campaignCallbackAmount <= 0 ||
+              campaignCallbackPhone !== String(campaignPurchase.phone).replace(/\\D/g, "")) {
+            return new Response("Campaign settlement does not match saved purchase; review required", { status: 409 });
+          }
+          if (event.data.status === "successful") {
+            const { data: settled, error: settleError } = await (supabaseAdmin as any).rpc("data_campaign_finalize_success", {
+              _purchase_id: campaignPurchase.id,
+              _provider_txn: event.data.reference,
+              _message: "Bigisub signed settlement webhook confirmed successful campaign delivery.",
+            });
+            if (settleError || settled?.success !== true) {
+              return new Response("Could not save campaign success; administrator review required", { status: 503 });
+            }
+            return Response.json({ received: true, campaign_processed: true });
+          }
+          const { data: refunded, error: refundError } = await (supabaseAdmin as any).rpc("data_campaign_refund_purchase", {
+            _purchase_id: campaignPurchase.id,
+            _message: "Bigisub signed settlement webhook confirmed failed campaign delivery.",
+          });
+          if (refundError || refunded?.success !== true) {
+            return new Response("Campaign refund could not be verified; retry", { status: 503 });
+          }
+          return Response.json({ received: true, campaign_refunded: true });
+        }
         const callbackAmount = Number(event.data.amount);
         const callbackPhone = event.data.recipient.replace(/\D/g, "");
         if (!Number.isFinite(callbackAmount) || callbackAmount <= 0 ||
