@@ -94,14 +94,14 @@ export function DataCampaignBanner() {
   }
 
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-emerald-300/40 bg-gradient-to-br from-emerald-600 via-green-600 to-teal-700 p-4 text-white shadow-lg sm:p-5">
+    <section className="wallet-heartbeat wallet-shine relative overflow-hidden rounded-3xl border border-emerald-300/40 bg-gradient-to-br from-emerald-600 via-green-600 to-teal-700 p-4 text-white shadow-lg sm:p-5">
       <div className="pointer-events-none absolute -right-10 -top-10 size-44 rounded-full bg-lime-200/15 blur-3xl" />
       <div className="relative flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold tracking-wide">
           <Flame className="size-4" /> DATA FLASH SALE
         </div>
         <div className="flex items-center gap-1 text-xs text-white/85">
-          <Clock3 className="size-4" /> {remainingTime(campaign.ends_at, now)}
+          <Clock3 className="campaign-clock size-4" /> {remainingTime(campaign.ends_at, now)}
         </div>
       </div>
       <div className="relative mt-3 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
