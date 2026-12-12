@@ -116,13 +116,13 @@ export const saveAdminCampaign = createServerFn({ method: "POST" })
       throw new Error("An active campaign must have an expiry time in the future.");
     }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: provider, error: providerError } = await supabaseAdmin.from("vtu_providers")
+    const { data: provider, error: providerError } = await (supabaseAdmin as any).from("vtu_providers")
       .select("id,adapter,enabled,data_enabled").eq("id", data.providerId).maybeSingle();
     if (providerError || !provider || !provider.enabled || !provider.data_enabled ||
         !["arewabundle", "bigisub"].includes(provider.adapter)) {
       throw new Error("Choose an enabled Arewabundle or Bigisub provider with data purchases enabled.");
     }
-    const { data: matchingProducts, error: productError } = await supabaseAdmin.from("vtu_products")
+    const { data: matchingProducts, error: productError } = await (supabaseAdmin as any).from("vtu_products")
       .select("id")
       .eq("provider_id", data.providerId)
       .eq("service", "data")
@@ -147,8 +147,8 @@ export const saveAdminCampaign = createServerFn({ method: "POST" })
       updated_at: new Date().toISOString(),
     };
     const result = data.id
-      ? await supabaseAdmin.from("data_campaigns").update(values).eq("id", data.id).select("*").single()
-      : await supabaseAdmin.from("data_campaigns").insert(values).select("*").single();
+      ? await (supabaseAdmin as any).from("data_campaigns").update(values).eq("id", data.id).select("*").single()
+      : await (supabaseAdmin as any).from("data_campaigns").insert(values).select("*").single();
     if (result.error) throw new Error("Could not save the data campaign. Check that total slots are not below already claimed slots.");
     return result.data;
   });
@@ -180,7 +180,7 @@ export const purchaseCampaignData = createServerFn({ method: "POST" })
 
     // A retry with the same request ID must never dispatch a second provider request.
     if (initialized.already_initialized) {
-      const { data: prior, error: priorError } = await supabaseAdmin.from("data_campaign_purchases")
+      const { data: prior, error: priorError } = await (supabaseAdmin as any).from("data_campaign_purchases")
         .select("status,provider_reference,provider_message")
         .eq("id", purchaseId).eq("user_id", context.userId).maybeSingle();
       if (priorError || !prior) throw new Error("This purchase is already recorded. Contact support before retrying.");
@@ -193,15 +193,15 @@ export const purchaseCampaignData = createServerFn({ method: "POST" })
       return { success: false, status: "pending", message: "This purchase is already processing. Please do not submit it again.", reference, network, plan_size_mb: planSizeMb };
     }
 
-    const { data: provider, error: providerError } = await supabaseAdmin.from("vtu_providers")
+    const { data: provider, error: providerError } = await (supabaseAdmin as any).from("vtu_providers")
       .select("id,adapter,enabled,data_enabled,api_token_encrypted,transaction_pin_encrypted")
       .eq("id", initialized.provider_id).maybeSingle();
-    const { data: product, error: productError } = await supabaseAdmin.from("vtu_products")
+    const { data: product, error: productError } = await (supabaseAdmin as any).from("vtu_products")
       .select("id,provider_id,service,network_name,network_id,data_plan_id,data_size_mb,active,archived")
       .eq("id", initialized.product_id).maybeSingle();
 
     const setUncertain = async (message: string, providerReference?: string | null) => {
-      const { error } = await supabaseAdmin.from("data_campaign_purchases").update({
+      const { error } = await (supabaseAdmin as any).from("data_campaign_purchases").update({
         status: "uncertain",
         provider_reference: providerReference ?? null,
         provider_message: message.slice(0, 500),
