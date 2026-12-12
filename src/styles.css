@@ -136,7 +136,10 @@
 @keyframes wallet-shimmer { 0% { transform: translateX(-160%) skewX(-22deg); opacity: 0; } 8% { opacity: .5; } 28% { opacity: .24; } 42%, 100% { transform: translateX(260%) skewX(-22deg); opacity: 0; } }
 .wallet-heartbeat { animation: wallet-heartbeat 4s ease-in-out infinite; transform-origin: center; }
 .wallet-shine::after { content: ""; position: absolute; inset: -30% auto -30% -40%; width: 42%; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255,255,255,.26), rgba(255,255,255,.5), transparent); animation: wallet-shimmer 2.7s ease-in-out infinite; }
-.wallet-shine > *:not(.absolute) { position: relative; z-index: 1; }
+.wallet-shine > *:not(.campaign-banner-orb) { position: relative; z-index: 1; }
+.campaign-banner-frame { display: flex; width: 100%; justify-content: center; }
+.campaign-banner-compact { zoom: .75; width: 100%; }
+.campaign-banner-orb { position: absolute !important; z-index: 0; }
 @keyframes campaign-clock-hand { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 .campaign-clock polyline { transform-box: view-box; transform-origin: 12px 12px; animation: campaign-clock-hand 2.6s linear infinite; }
 @utility animate-rise { animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }
