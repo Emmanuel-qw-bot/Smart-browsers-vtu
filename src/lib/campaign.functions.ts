@@ -117,9 +117,10 @@ export const saveAdminCampaign = createServerFn({ method: "POST" })
     }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: provider, error: providerError } = await (supabaseAdmin as any).from("vtu_providers")
-      .select("id,adapter,enabled,data_enabled").eq("id", data.providerId).maybeSingle();
+      .select("id,adapter,enabled,data_enabled,connection_status").eq("id", data.providerId).maybeSingle();
     if (providerError || !provider || !provider.enabled || !provider.data_enabled ||
-        !["arewabundle", "bigisub"].includes(provider.adapter)) {
+        !["arewabundle", "bigisub"].includes(provider.adapter) ||
+        (provider.adapter === "bigisub" && provider.connection_status !== "authenticated")) {
       throw new Error("Choose an enabled Arewabundle or Bigisub provider with data purchases enabled.");
     }
     const { data: matchingProducts, error: productError } = await (supabaseAdmin as any).from("vtu_products")
@@ -194,7 +195,7 @@ export const purchaseCampaignData = createServerFn({ method: "POST" })
     }
 
     const { data: provider, error: providerError } = await (supabaseAdmin as any).from("vtu_providers")
-      .select("id,adapter,enabled,data_enabled,api_token_encrypted,transaction_pin_encrypted")
+      .select("id,adapter,enabled,data_enabled,connection_status,api_token_encrypted,transaction_pin_encrypted")
       .eq("id", initialized.provider_id).maybeSingle();
     const providerAdapter = String(initialized.provider_adapter ?? "");
     const networkIdSnapshot = Number(initialized.network_id);
@@ -236,6 +237,7 @@ export const purchaseCampaignData = createServerFn({ method: "POST" })
 
     if (providerError || !provider || !provider.enabled || !provider.data_enabled ||
         provider.adapter !== providerAdapter ||
+        (provider.adapter === "bigisub" && provider.connection_status !== "authenticated") ||
         !Number.isInteger(networkIdSnapshot) || networkIdSnapshot <= 0 ||
         !Number.isInteger(planIdSnapshot) || planIdSnapshot <= 0) {
       const refunded = await refund("Campaign provider or exact plan mapping is no longer available; no provider request was sent.");
