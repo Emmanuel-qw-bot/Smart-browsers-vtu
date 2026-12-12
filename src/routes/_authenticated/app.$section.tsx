@@ -20,6 +20,7 @@ import { CustomerSquadRecharge } from "@/components/customer/CustomerSquadRechar
 import { CustomerMiniShop } from "@/components/customer/CustomerMiniShop";
 import { FundingAccountCard } from "@/components/customer/FundingAccountCard";
 import { FeaturedMarketDeals } from "@/components/customer/FeaturedMarketDeals";
+import { DataCampaignBanner } from "@/components/customer/DataCampaignBanner";
 import { VendorSubscriptions } from "@/components/customer/VendorSubscriptions";
 import { CustomerDataLockVault } from "@/components/customer/CustomerDataLockVault";
 import { SocialDataWallet } from "@/components/customer/SocialDataWallet";
@@ -125,6 +126,7 @@ function SectionPage() {
     <div className="mx-auto w-full max-w-5xl space-y-5 animate-rise">
       <DashboardWelcome />
       <BalanceCard />
+      <DataCampaignBanner />
       
       <FeaturedMarketDeals />
       <CustomerAnnouncementPopup />
