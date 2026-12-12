@@ -48,7 +48,7 @@ async function requireAdmin(context: { supabase: any; userId: string }) {
 export const getActiveCampaign = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data, error } = await context.supabase
+    const { data, error } = await (context.supabase as any)
       .from("data_campaigns")
       .select("id,is_active,network_name,plan_name,plan_size_mb,provider_id,promo_price_kobo,normal_price_kobo,total_slots,claimed_slots,ends_at")
       .eq("is_active", true)
@@ -65,14 +65,14 @@ export const getAdminCampaignData = createServerFn({ method: "GET" })
     await requireAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [campaigns, providers, products, purchases] = await Promise.all([
-      supabaseAdmin.from("data_campaigns").select("*").order("created_at", { ascending: false }).limit(30),
-      supabaseAdmin.from("vtu_providers")
+      (supabaseAdmin as any).from("data_campaigns").select("*").order("created_at", { ascending: false }).limit(30),
+      (supabaseAdmin as any).from("vtu_providers")
         .select("id,name,adapter,enabled,data_enabled,connection_status,api_token_encrypted,transaction_pin_encrypted")
         .order("name"),
-      supabaseAdmin.from("vtu_products")
+      (supabaseAdmin as any).from("vtu_products")
         .select("id,provider_id,service,network_name,network_id,plan_name,data_plan_id,data_size_mb,selling_price_kobo,active,archived")
         .eq("service", "data").eq("archived", false).order("network_name").order("plan_name"),
-      supabaseAdmin.from("data_campaign_purchases")
+      (supabaseAdmin as any).from("data_campaign_purchases")
         .select("id,campaign_id,created_at,phone,network_name,amount_kobo,status,provider_reference,provider_message")
         .order("created_at", { ascending: false }).limit(100),
     ]);
@@ -163,7 +163,7 @@ export const purchaseCampaignData = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<CampaignPurchaseResult> => {
     const phone = normalizeNigerianPhone(data.phone);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: initialized, error: initError } = await context.supabase.rpc("data_campaign_init_purchase", {
+    const { data: initialized, error: initError } = await (context.supabase as any).rpc("data_campaign_init_purchase", {
       _campaign_id: data.campaignId,
       _phone: phone,
       _request_id: data.requestId,
@@ -210,7 +210,7 @@ export const purchaseCampaignData = createServerFn({ method: "POST" })
       if (error) throw new Error("Provider outcome is uncertain and could not be saved. Contact support with reference " + reference);
     };
     const finalizeSuccess = async (message: string, providerReference?: string | null) => {
-      const { data: settled, error } = await supabaseAdmin.rpc("data_campaign_finalize_success", {
+      const { data: settled, error } = await (supabaseAdmin as any).rpc("data_campaign_finalize_success", {
         _purchase_id: purchaseId,
         _provider_txn: providerReference ?? reference,
         _message: message.slice(0, 500),
@@ -222,7 +222,7 @@ export const purchaseCampaignData = createServerFn({ method: "POST" })
       return true;
     };
     const refund = async (message: string) => {
-      const { data: result, error } = await supabaseAdmin.rpc("data_campaign_refund_purchase", {
+      const { data: result, error } = await (supabaseAdmin as any).rpc("data_campaign_refund_purchase", {
         _purchase_id: purchaseId,
         _message: message.slice(0, 500),
       });
