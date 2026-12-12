@@ -279,6 +279,9 @@ export const purchaseCampaignData = createServerFn({ method: "POST" })
             reference, network, plan_size_mb: planSizeMb };
         }
         if (providerStatus === "failed") {
+          // Persist the provider reference before refunding so a signed webhook
+          // can still reconcile this transaction if the refund call is interrupted.
+          await setUncertain(message, providerReference);
           const refunded = await refund(message);
           return { success: false, status: refunded ? "refunded" : "pending",
             message: refunded ? "Bigisub confirmed failure. Your wallet has been refunded." : "The provider confirmed failure, but the refund needs review.",
