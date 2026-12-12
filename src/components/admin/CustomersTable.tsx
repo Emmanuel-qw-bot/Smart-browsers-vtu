@@ -46,17 +46,20 @@ export function CustomersTable() {
     queryKey: ["admin", "customers"],
     queryFn: async () => {
       const since = new Date(Date.now()-24*60*60*1000).toISOString();
-      const [list,total,newToday,admins] = await Promise.all([
+      const [list,total,newToday,admins,virtualAccounts] = await Promise.all([
         supabase.from("profiles").select("id, full_name, username, email, phone, invite_code, registration_source, email_verified, phone_verified, created_at").order("created_at",{ascending:false}).limit(200),
         supabase.from("profiles").select("id",{count:"exact",head:true}),
         supabase.from("profiles").select("id",{count:"exact",head:true}).gte("created_at",since),
         supabase.from("user_roles").select("user_id").eq("role","admin"),
+        supabase.from("customer_virtual_accounts").select("user_id, created_at"),
       ]);
       if (list.error) throw list.error;
       if (total.error) throw total.error;
       if (newToday.error) throw newToday.error;
       if (admins.error) throw admins.error;
-      return {data:list.data??[],total:total.count??0,newToday:newToday.count??0,adminIds:(admins.data??[]).map((r:any)=>r.user_id as string)};
+      if (virtualAccounts.error) throw virtualAccounts.error;
+      const virtualAccountByUser = Object.fromEntries((virtualAccounts.data??[]).map((account:any)=>[account.user_id,account.created_at]));
+      return {data:list.data??[],total:total.count??0,newToday:newToday.count??0,adminIds:(admins.data??[]).map((r:any)=>r.user_id as string),virtualAccountByUser};
     },
   });
   if (isLoading) return <div className="h-40 animate-pulse rounded-2xl bg-card" />;
@@ -78,20 +81,21 @@ export function CustomersTable() {
     finally { setBusyId(null); }
   }
   return <div className="space-y-4">
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       <div className="rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">Total registered</p><p className="mt-1 text-2xl font-bold">{data.total.toLocaleString()}</p></div>
       <div className="rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">Joined in last 24 hours</p><p className="mt-1 text-2xl font-bold">{data.newToday.toLocaleString()}</p></div>
+      <div className="rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">Dedicated accounts created</p><p className="mt-1 text-2xl font-bold">{Object.keys(data.virtualAccountByUser).length.toLocaleString()}</p></div>
       <div className="rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">Latest shown</p><p className="mt-1 text-2xl font-bold">{customers.length}</p></div>
     </div>
     {customers.length===0 ? <div className="rounded-2xl bg-card p-8 text-center text-sm text-muted-foreground">No customers have registered yet.</div> :
     <div className="overflow-x-auto rounded-2xl bg-card shadow-soft"><table className="w-full min-w-[820px] text-left text-sm">
-      <thead className="bg-muted text-xs text-muted-foreground"><tr>{["Full name","Username","Email","Phone","Referral code","Source","Email verified","Phone verified","Joined (date & time)","History","Admin controls"].map((h,i)=><th key={i} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
-      <tbody>{customers.map((c) => <FragmentRow key={c.id} customer={c} isAdmin={data.adminIds.includes(c.id)} busy={busyId===c.id} expanded={expandedId===c.id} onToggle={()=>setExpandedId(expandedId===c.id?null:c.id)} onAdminToggle={(enabled)=>toggleAdmin(c,enabled)} onDelete={()=>deleteCustomer(c)} />)}</tbody>
+      <thead className="bg-muted text-xs text-muted-foreground"><tr>{["Full name","Username","Email","Phone","Referral code","Source","Email verified","Phone verified","Joined (date & time)","Dedicated account","History","Admin controls"].map((h,i)=><th key={i} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
+      <tbody>{customers.map((c) => <FragmentRow key={c.id} customer={c} dedicatedAccountCreatedAt={data.virtualAccountByUser[c.id] ?? null} isAdmin={data.adminIds.includes(c.id)} busy={busyId===c.id} expanded={expandedId===c.id} onToggle={()=>setExpandedId(expandedId===c.id?null:c.id)} onAdminToggle={(enabled)=>toggleAdmin(c,enabled)} onDelete={()=>deleteCustomer(c)} />)}</tbody>
     </table></div>}
   </div>;
 }
 
-function FragmentRow({ customer: c, isAdmin, busy, expanded, onToggle, onAdminToggle, onDelete }: { customer: any; isAdmin:boolean; busy:boolean; expanded: boolean; onToggle: () => void; onAdminToggle:(enabled:boolean)=>void; onDelete:()=>void }) {
+function FragmentRow({ customer: c, dedicatedAccountCreatedAt, isAdmin, busy, expanded, onToggle, onAdminToggle, onDelete }: { customer: any; dedicatedAccountCreatedAt: string | null; isAdmin:boolean; busy:boolean; expanded: boolean; onToggle: () => void; onAdminToggle:(enabled:boolean)=>void; onDelete:()=>void }) {
   return <>
     <tr className="border-t">
       <td className="px-4 py-3 font-medium">{c.full_name}</td><td className="px-4 py-3">@{c.username}</td>
@@ -99,9 +103,10 @@ function FragmentRow({ customer: c, isAdmin, busy, expanded, onToggle, onAdminTo
       <td className="px-4 py-3 font-mono text-xs">{c.invite_code}</td><td className="px-4 py-3 capitalize">{c.registration_source.replace("_"," ")}</td>
       <td className="px-4 py-3">{c.email_verified?"✓":"—"}</td><td className="px-4 py-3">{c.phone_verified?"✓":"—"}</td>
       <td className="px-4 py-3 whitespace-nowrap"><span title={c.created_at ? new Date(c.created_at).toISOString() : ""}>{c.created_at ? new Date(c.created_at).toLocaleString("en-NG", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true }) : "—"}</span></td>
+      <td className="px-4 py-3 whitespace-nowrap">{dedicatedAccountCreatedAt ? <span className="text-green-700" title={new Date(dedicatedAccountCreatedAt).toISOString()}>✓ Created<br/><span className="text-xs text-muted-foreground">{new Date(dedicatedAccountCreatedAt).toLocaleString("en-NG", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true })}</span></span> : <span className="text-muted-foreground">Not created</span>}</td>
       <td className="px-4 py-3"><button type="button" onClick={onToggle} className="inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-semibold hover:bg-muted"><History className="size-3.5"/> View {expanded?<ChevronUp className="size-3.5"/>:<ChevronDown className="size-3.5"/>}</button></td>
       <td className="px-4 py-3"><div className="flex min-w-[190px] flex-col gap-1.5"><button type="button" disabled={busy} onClick={()=>onAdminToggle(!isAdmin)} className="inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-semibold disabled:opacity-50">{isAdmin?<ShieldOff className="size-3.5"/>:<ShieldCheck className="size-3.5"/>}{isAdmin?"Remove admin":"Make admin"}</button><button type="button" disabled={busy||isAdmin} onClick={onDelete} className="inline-flex items-center gap-1 rounded-lg border border-destructive/40 px-2 py-1.5 text-xs font-semibold text-destructive disabled:opacity-40"><Trash2 className="size-3.5"/>Delete account</button></div></td>
     </tr>
-    {expanded && <tr className="border-t bg-muted/30"><td colSpan={11}><CustomerProfileHistory userId={c.id}/></td></tr>}
+    {expanded && <tr className="border-t bg-muted/30"><td colSpan={12}><CustomerProfileHistory userId={c.id}/></td></tr>}
   </>;
 }
