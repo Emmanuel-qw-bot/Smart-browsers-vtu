@@ -41,6 +41,9 @@ CREATE INDEX IF NOT EXISTS data_campaign_purchases_campaign_created_idx
   ON public.data_campaign_purchases(campaign_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS data_campaign_purchases_user_created_idx
   ON public.data_campaign_purchases(user_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS data_campaign_purchases_provider_reference_unique
+  ON public.data_campaign_purchases(provider_reference)
+  WHERE provider_reference IS NOT NULL;
 
 ALTER TABLE public.data_campaigns ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.data_campaign_purchases ENABLE ROW LEVEL SECURITY;
