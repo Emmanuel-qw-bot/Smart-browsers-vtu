@@ -10,7 +10,7 @@ import { getActiveCampaign, purchaseCampaignData } from "@/lib/campaign.function
 const naira = (kobo: number) => "₦" + (Number(kobo) / 100).toLocaleString("en-NG", { maximumFractionDigits: 2 });
 
 function phoneRequestKey(value: string) {
-  let digits = value.replace(/\\D/g, "");
+  let digits = value.replace(/\D/g, "");
   if (digits.startsWith("234") && digits.length === 13) digits = "0" + digits.slice(3);
   if (digits.length === 10) digits = "0" + digits;
   return digits;
