@@ -88,6 +88,7 @@ DECLARE
   v_provider public.vtu_providers%ROWTYPE;
   v_product public.vtu_products%ROWTYPE;
   v_existing public.data_campaign_purchases%ROWTYPE;
+  v_product_matches integer;
   v_purchase_id uuid := gen_random_uuid();
   v_reference text;
 BEGIN
@@ -137,6 +138,18 @@ BEGIN
     AND adapter IN ('arewabundle','bigisub');
   IF NOT FOUND THEN RAISE EXCEPTION 'The campaign provider is not enabled for data purchases.'; END IF;
 
+  SELECT count(*) INTO v_product_matches
+  FROM public.vtu_products
+  WHERE provider_id = v_provider.id
+    AND service = 'data'
+    AND active = true AND archived = false
+    AND lower(trim(network_name)) = lower(trim(v_campaign.network_name))
+    AND lower(trim(plan_name)) = lower(trim(v_campaign.plan_name))
+    AND data_size_mb = v_campaign.plan_size_mb
+    AND data_plan_id IS NOT NULL;
+  IF v_product_matches <> 1 THEN
+    RAISE EXCEPTION 'Exactly one active provider plan must match this campaign. Resolve duplicate or missing mappings first.';
+  END IF;
   SELECT * INTO v_product
   FROM public.vtu_products
   WHERE provider_id = v_provider.id
@@ -146,7 +159,6 @@ BEGIN
     AND lower(trim(plan_name)) = lower(trim(v_campaign.plan_name))
     AND data_size_mb = v_campaign.plan_size_mb
     AND data_plan_id IS NOT NULL;
-  IF NOT FOUND THEN RAISE EXCEPTION 'The exact campaign data plan is no longer active.'; END IF;
 
   v_reference := 'DATA-CAMPAIGN-' || v_purchase_id::text;
   PERFORM public.wallet_post(
