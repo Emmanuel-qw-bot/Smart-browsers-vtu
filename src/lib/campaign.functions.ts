@@ -1,0 +1,338 @@
+import { createServerFn } from "@tanstack/react-start";
+import { createDecipheriv } from "node:crypto";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+type CampaignPurchaseResult = {
+  success: boolean;
+  status: "delivered" | "pending" | "refunded";
+  message: string;
+  reference?: string;
+  amount_kobo?: number;
+  network?: string;
+  plan_size_mb?: number;
+};
+
+function normalizeNigerianPhone(value: string): string {
+  let phone = value.replace(/\D/g, "");
+  if (phone.startsWith("234") && phone.length === 13) phone = "0" + phone.slice(3);
+  if (phone.length === 10) phone = "0" + phone;
+  if (!/^0[789][01]\d{8}$/.test(phone)) throw new Error("Enter a valid Nigerian phone number.");
+  return phone;
+}
+
+function decryptProviderSecret(value: string | null | undefined): string {
+  if (!value) throw new Error("Provider credentials are not configured.");
+  const rawKey = process.env["VTU_CREDENTIALS_ENCRYPTION_KEY"];
+  if (!rawKey || !/^[a-fA-F0-9]{64}$/.test(rawKey)) {
+    throw new Error("Provider credential encryption is not configured.");
+  }
+  const [ivHex, tagHex, encryptedHex] = value.split(":");
+  if (!ivHex || !tagHex || !encryptedHex) throw new Error("Stored provider credential format is invalid.");
+  const decipher = createDecipheriv("aes-256-gcm", Buffer.from(rawKey, "hex"), Buffer.from(ivHex, "hex"));
+  decipher.setAuthTag(Buffer.from(tagHex, "hex"));
+  return Buffer.concat([
+    decipher.update(Buffer.from(encryptedHex, "hex")),
+    decipher.final(),
+  ]).toString("utf8");
+}
+
+async function requireAdmin(context: { supabase: any; userId: string }) {
+  const { data, error } = await context.supabase.rpc("has_role", {
+    _user_id: context.userId,
+    _role: "admin",
+  });
+  if (error || !data) throw new Error("Administrator permission required.");
+}
+
+export const getActiveCampaign = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("data_campaigns")
+      .select("id,is_active,network_name,plan_name,plan_size_mb,provider_id,promo_price_kobo,normal_price_kobo,total_slots,claimed_slots,ends_at")
+      .eq("is_active", true)
+      .gt("ends_at", new Date().toISOString())
+      .order("created_at", { ascending: false })
+      .limit(20);
+    if (error) throw new Error("Could not load the active data campaign.");
+    return (data ?? []).find((campaign: any) => campaign.claimed_slots < campaign.total_slots) ?? null;
+  });
+
+export const getAdminCampaignData = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [campaigns, providers, products, purchases] = await Promise.all([
+      supabaseAdmin.from("data_campaigns").select("*").order("created_at", { ascending: false }).limit(30),
+      supabaseAdmin.from("vtu_providers")
+        .select("id,name,adapter,enabled,data_enabled,connection_status,api_token_encrypted,transaction_pin_encrypted")
+        .order("name"),
+      supabaseAdmin.from("vtu_products")
+        .select("id,provider_id,service,network_name,network_id,plan_name,data_plan_id,data_size_mb,selling_price_kobo,active,archived")
+        .eq("service", "data").eq("archived", false).order("network_name").order("plan_name"),
+      supabaseAdmin.from("data_campaign_purchases")
+        .select("id,campaign_id,created_at,phone,network_name,amount_kobo,status,provider_reference,provider_message")
+        .order("created_at", { ascending: false }).limit(100),
+    ]);
+    if (campaigns.error || providers.error || products.error || purchases.error) {
+      throw new Error("Could not load campaign administration data.");
+    }
+    return {
+      campaigns: campaigns.data ?? [],
+      providers: (providers.data ?? []).map(({ api_token_encrypted, transaction_pin_encrypted, ...provider }) => ({
+        ...provider,
+        has_api_token: Boolean(api_token_encrypted),
+        has_transaction_pin: Boolean(transaction_pin_encrypted),
+      })),
+      products: products.data ?? [],
+      purchases: purchases.data ?? [],
+    };
+  });
+
+const campaignSaveSchema = z.object({
+  id: z.string().uuid().optional(),
+  isActive: z.boolean(),
+  networkName: z.string().trim().min(2).max(40),
+  planName: z.string().trim().min(2).max(100),
+  planSizeMb: z.number().int().min(1).max(1_000_000),
+  providerId: z.string().uuid(),
+  promoPriceKobo: z.number().int().positive().max(10_000_000),
+  normalPriceKobo: z.number().int().positive().max(10_000_000),
+  totalSlots: z.number().int().min(1).max(100_000),
+  endsAt: z.string().datetime(),
+}).refine((value) => value.normalPriceKobo >= value.promoPriceKobo, {
+  message: "Normal price must be at least the promotional price.",
+  path: ["normalPriceKobo"],
+});
+
+export const saveAdminCampaign = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => campaignSaveSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    if (data.isActive && new Date(data.endsAt).getTime() <= Date.now()) {
+      throw new Error("An active campaign must have an expiry time in the future.");
+    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: provider, error: providerError } = await supabaseAdmin.from("vtu_providers")
+      .select("id,adapter,enabled,data_enabled").eq("id", data.providerId).maybeSingle();
+    if (providerError || !provider || !provider.enabled || !provider.data_enabled ||
+        !["arewabundle", "bigisub"].includes(provider.adapter)) {
+      throw new Error("Choose an enabled Arewabundle or Bigisub provider with data purchases enabled.");
+    }
+    const { data: matchingProducts, error: productError } = await supabaseAdmin.from("vtu_products")
+      .select("id")
+      .eq("provider_id", data.providerId)
+      .eq("service", "data")
+      .eq("network_name", data.networkName)
+      .eq("plan_name", data.planName)
+      .eq("data_size_mb", data.planSizeMb)
+      .eq("active", true).eq("archived", false);
+    if (productError || matchingProducts?.length !== 1) {
+      throw new Error("Exactly one active provider plan must match this network, plan name and size.");
+    }
+
+    const values = {
+      is_active: data.isActive,
+      network_name: data.networkName,
+      plan_name: data.planName,
+      plan_size_mb: data.planSizeMb,
+      provider_id: data.providerId,
+      promo_price_kobo: data.promoPriceKobo,
+      normal_price_kobo: data.normalPriceKobo,
+      total_slots: data.totalSlots,
+      ends_at: data.endsAt,
+      updated_at: new Date().toISOString(),
+    };
+    const result = data.id
+      ? await supabaseAdmin.from("data_campaigns").update(values).eq("id", data.id).select("*").single()
+      : await supabaseAdmin.from("data_campaigns").insert(values).select("*").single();
+    if (result.error) throw new Error("Could not save the data campaign. Check that total slots are not below already claimed slots.");
+    return result.data;
+  });
+
+export const purchaseCampaignData = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({
+    campaignId: z.string().uuid(),
+    phone: z.string().min(10).max(20),
+    requestId: z.string().uuid(),
+  }).parse(input))
+  .handler(async ({ data, context }): Promise<CampaignPurchaseResult> => {
+    const phone = normalizeNigerianPhone(data.phone);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: initialized, error: initError } = await context.supabase.rpc("data_campaign_init_purchase", {
+      _campaign_id: data.campaignId,
+      _phone: phone,
+      _request_id: data.requestId,
+    });
+    if (initError || !initialized || initialized.success !== true) {
+      throw new Error(initError?.message || "Could not reserve this campaign purchase.");
+    }
+
+    const purchaseId = String(initialized.purchase_id ?? "");
+    const reference = String(initialized.reference ?? "");
+    const network = String(initialized.network ?? "");
+    const planSizeMb = Number(initialized.plan_size_mb);
+    if (!purchaseId || !reference) throw new Error("The campaign purchase was reserved but its reference could not be loaded.");
+
+    // A retry with the same request ID must never dispatch a second provider request.
+    if (initialized.already_initialized) {
+      const { data: prior, error: priorError } = await supabaseAdmin.from("data_campaign_purchases")
+        .select("status,provider_reference,provider_message")
+        .eq("id", purchaseId).eq("user_id", context.userId).maybeSingle();
+      if (priorError || !prior) throw new Error("This purchase is already recorded. Contact support before retrying.");
+      if (prior.status === "successful") {
+        return { success: true, status: "delivered", message: "Your data delivery was already confirmed.", reference, network, plan_size_mb: planSizeMb };
+      }
+      if (prior.status === "refunded") {
+        return { success: false, status: "refunded", message: "This purchase was refunded to your wallet.", reference, network, plan_size_mb: planSizeMb };
+      }
+      return { success: false, status: "pending", message: "This purchase is already processing. Please do not submit it again.", reference, network, plan_size_mb: planSizeMb };
+    }
+
+    const { data: provider, error: providerError } = await supabaseAdmin.from("vtu_providers")
+      .select("id,adapter,enabled,data_enabled,api_token_encrypted,transaction_pin_encrypted")
+      .eq("id", initialized.provider_id).maybeSingle();
+    const { data: product, error: productError } = await supabaseAdmin.from("vtu_products")
+      .select("id,provider_id,service,network_name,network_id,data_plan_id,data_size_mb,active,archived")
+      .eq("id", initialized.product_id).maybeSingle();
+
+    const setUncertain = async (message: string, providerReference?: string | null) => {
+      const { error } = await supabaseAdmin.from("data_campaign_purchases").update({
+        status: "uncertain",
+        provider_reference: providerReference ?? null,
+        provider_message: message.slice(0, 500),
+        updated_at: new Date().toISOString(),
+      }).eq("id", purchaseId).in("status", ["pending", "uncertain"]);
+      if (error) throw new Error("Provider outcome is uncertain and could not be saved. Contact support with reference " + reference);
+    };
+    const finalizeSuccess = async (message: string, providerReference?: string | null) => {
+      const { data: settled, error } = await supabaseAdmin.rpc("data_campaign_finalize_success", {
+        _purchase_id: purchaseId,
+        _provider_txn: providerReference ?? reference,
+        _message: message.slice(0, 500),
+      });
+      if (error || settled?.success !== true) {
+        await setUncertain("Provider confirmed success, but campaign settlement needs review. " + message, providerReference);
+        return false;
+      }
+      return true;
+    };
+    const refund = async (message: string) => {
+      const { data: result, error } = await supabaseAdmin.rpc("data_campaign_refund_purchase", {
+        _purchase_id: purchaseId,
+        _message: message.slice(0, 500),
+      });
+      if (error || result?.success !== true) {
+        await setUncertain("Provider failure received, but wallet refund could not be verified. " + message);
+        return false;
+      }
+      return true;
+    };
+
+    if (providerError || productError || !provider || !product || !provider.enabled ||
+        !provider.data_enabled || !product.active || product.archived ||
+        product.provider_id !== provider.id || product.service !== "data" ||
+        Number(product.data_size_mb) !== planSizeMb ||
+        product.network_name.trim().toLowerCase() !== network.trim().toLowerCase()) {
+      const refunded = await refund("Campaign provider or exact plan mapping is no longer available; no provider request was sent.");
+      return {
+        success: false, status: refunded ? "refunded" : "pending",
+        message: refunded ? "The plan is unavailable. Your wallet has been refunded." : "The plan is unavailable and the refund needs review.",
+        reference, network, plan_size_mb: planSizeMb,
+      };
+    }
+
+    let requestSent = false;
+    try {
+      let response: Response;
+      let body: any;
+      if (provider.adapter === "bigisub") {
+        const token = decryptProviderSecret(provider.api_token_encrypted);
+        const pin = decryptProviderSecret(provider.transaction_pin_encrypted);
+        if (!/^\d{4}$/.test(pin)) throw new Error("Bigisub transaction PIN is invalid.");
+        const networkIds: Record<string, number> = { MTN: 1, GLO: 2, AIRTEL: 3, "9MOBILE": 4 };
+        const networkId = networkIds[network.trim().toUpperCase()];
+        const plan = Number(product.data_plan_id);
+        if (!networkId || Number(product.network_id) !== networkId || !Number.isInteger(plan) || plan <= 0) {
+          throw new Error("Bigisub network or plan mapping is invalid.");
+        }
+        requestSent = true;
+        response = await fetch("https://api.bigisub.ng/api/v2/vtu/data/purchase/", {
+          method: "POST",
+          redirect: "manual",
+          signal: AbortSignal.timeout(25000),
+          headers: { Authorization: `Token ${token}`, "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ network: networkId, plan, phone_number: phone, pin, ported_number: false }),
+        });
+        body = await response.json().catch(() => null);
+        const providerStatus = String(body?.data?.status ?? "").toLowerCase();
+        const message = String(body?.message ?? body?.data?.message ?? `Bigisub HTTP ${response.status}`);
+        const providerReference = body?.data?.transaction_id ?? body?.data?.reference ?? null;
+        if (response.ok && body?.success === true && providerStatus === "successful") {
+          const settled = await finalizeSuccess(message, providerReference);
+          return { success: settled, status: settled ? "delivered" : "pending",
+            message: settled ? `Delivered ${planSizeMb}MB to your phone.` : "Provider confirmed delivery; final recording is being reviewed.",
+            reference, network, plan_size_mb: planSizeMb };
+        }
+        if (providerStatus === "failed") {
+          const refunded = await refund(message);
+          return { success: false, status: refunded ? "refunded" : "pending",
+            message: refunded ? "Bigisub confirmed failure. Your wallet has been refunded." : "The provider confirmed failure, but the refund needs review.",
+            reference, network, plan_size_mb: planSizeMb };
+        }
+        await setUncertain(message, providerReference);
+        return { success: false, status: "pending", message: "Bigisub has not confirmed a final result. Please do not retry.", reference, network, plan_size_mb: planSizeMb };
+      }
+
+      if (provider.adapter !== "arewabundle") throw new Error("This campaign provider adapter is not supported.");
+      const { authenticateArewabundle } = await import("./arewabundle-account.server");
+      const account = await authenticateArewabundle();
+      requestSent = true;
+      response = await fetch("https://api.arewabundle.com.ng/api/data", {
+        method: "POST",
+        redirect: "manual",
+        signal: AbortSignal.timeout(25000),
+        headers: { Authorization: `Token ${account.accessToken}`, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          network: product.network_id, phone, data_plan: product.data_plan_id,
+          bypass: false, "request-id": reference,
+        }),
+      });
+      body = await response.json().catch(() => null);
+      const message = String(body?.message ?? body?.response ?? `Arewabundle HTTP ${response.status}`);
+      if (response.ok && body?.status === "success") {
+        const settled = await finalizeSuccess(message, reference);
+        return { success: settled, status: settled ? "delivered" : "pending",
+          message: settled ? `Delivered ${planSizeMb}MB to your phone.` : "Provider confirmed delivery; final recording is being reviewed.",
+          reference, network, plan_size_mb: planSizeMb };
+      }
+      if (body?.status === "fail") {
+        const refunded = await refund(message);
+        return { success: false, status: refunded ? "refunded" : "pending",
+          message: refunded ? "Arewabundle confirmed failure. Your wallet has been refunded." : "The provider confirmed failure, but the refund needs review.",
+          reference, network, plan_size_mb: planSizeMb };
+      }
+      await setUncertain(message, reference);
+      return { success: false, status: "pending", message: "Arewabundle has not confirmed a final result. Please do not retry.", reference, network, plan_size_mb: planSizeMb };
+    } catch (error) {
+      const message = error instanceof Error ? error.message.slice(0, 400) : "Provider request failed.";
+      if (!requestSent) {
+        const refunded = await refund("Provider request was not sent: " + message);
+        return {
+          success: false, status: refunded ? "refunded" : "pending",
+          message: refunded ? "The provider connection failed before delivery. Your wallet has been refunded." : "The request was not sent, but the refund needs review.",
+          reference, network, plan_size_mb: planSizeMb,
+        };
+      }
+      await setUncertain(message);
+      return {
+        success: false, status: "pending",
+        message: "The provider result is not confirmed. Do not retry; contact support with reference " + reference,
+        reference, network, plan_size_mb: planSizeMb,
+      };
+    }
+  });
