@@ -196,9 +196,10 @@ export const purchaseCampaignData = createServerFn({ method: "POST" })
     const { data: provider, error: providerError } = await (supabaseAdmin as any).from("vtu_providers")
       .select("id,adapter,enabled,data_enabled,api_token_encrypted,transaction_pin_encrypted")
       .eq("id", initialized.provider_id).maybeSingle();
-    const { data: product, error: productError } = await (supabaseAdmin as any).from("vtu_products")
-      .select("id,provider_id,service,network_name,network_id,data_plan_id,data_size_mb,active,archived")
-      .eq("id", initialized.product_id).maybeSingle();
+    const providerAdapter = String(initialized.provider_adapter ?? "");
+    const networkIdSnapshot = Number(initialized.network_id);
+    const planIdSnapshot = Number(initialized.data_plan_id);
+
 
     const setUncertain = async (message: string, providerReference?: string | null) => {
       const { error } = await (supabaseAdmin as any).from("data_campaign_purchases").update({
@@ -233,11 +234,10 @@ export const purchaseCampaignData = createServerFn({ method: "POST" })
       return true;
     };
 
-    if (providerError || productError || !provider || !product || !provider.enabled ||
-        !provider.data_enabled || !product.active || product.archived ||
-        product.provider_id !== provider.id || product.service !== "data" ||
-        Number(product.data_size_mb) !== planSizeMb ||
-        product.network_name.trim().toLowerCase() !== network.trim().toLowerCase()) {
+    if (providerError || !provider || !provider.enabled || !provider.data_enabled ||
+        provider.adapter !== providerAdapter ||
+        !Number.isInteger(networkIdSnapshot) || networkIdSnapshot <= 0 ||
+        !Number.isInteger(planIdSnapshot) || planIdSnapshot <= 0) {
       const refunded = await refund("Campaign provider or exact plan mapping is no longer available; no provider request was sent.");
       return {
         success: false, status: refunded ? "refunded" : "pending",
@@ -256,8 +256,8 @@ export const purchaseCampaignData = createServerFn({ method: "POST" })
         if (!/^\d{4}$/.test(pin)) throw new Error("Bigisub transaction PIN is invalid.");
         const networkIds: Record<string, number> = { MTN: 1, GLO: 2, AIRTEL: 3, "9MOBILE": 4 };
         const networkId = networkIds[network.trim().toUpperCase()];
-        const plan = Number(product.data_plan_id);
-        if (!networkId || Number(product.network_id) !== networkId || !Number.isInteger(plan) || plan <= 0) {
+        const plan = planIdSnapshot;
+        if (!networkId || networkIdSnapshot !== networkId || !Number.isInteger(plan) || plan <= 0) {
           throw new Error("Bigisub network or plan mapping is invalid.");
         }
         requestSent = true;
@@ -298,7 +298,7 @@ export const purchaseCampaignData = createServerFn({ method: "POST" })
         signal: AbortSignal.timeout(25000),
         headers: { Authorization: `Token ${account.accessToken}`, "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
-          network: product.network_id, phone, data_plan: product.data_plan_id,
+          network: networkIdSnapshot, phone, data_plan: planIdSnapshot,
           bypass: false, "request-id": reference,
         }),
       });
