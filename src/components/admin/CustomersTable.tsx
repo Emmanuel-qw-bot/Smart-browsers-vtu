@@ -85,7 +85,7 @@ export function CustomersTable() {
     </div>
     {customers.length===0 ? <div className="rounded-2xl bg-card p-8 text-center text-sm text-muted-foreground">No customers have registered yet.</div> :
     <div className="overflow-x-auto rounded-2xl bg-card shadow-soft"><table className="w-full min-w-[820px] text-left text-sm">
-      <thead className="bg-muted text-xs text-muted-foreground"><tr>{["Full name","Username","Email","Phone","Referral code","Source","Email verified","Phone verified","Joined","History","Admin controls"].map((h,i)=><th key={i} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
+      <thead className="bg-muted text-xs text-muted-foreground"><tr>{["Full name","Username","Email","Phone","Referral code","Source","Email verified","Phone verified","Joined (date & time)","History","Admin controls"].map((h,i)=><th key={i} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
       <tbody>{customers.map((c) => <FragmentRow key={c.id} customer={c} isAdmin={data.adminIds.includes(c.id)} busy={busyId===c.id} expanded={expandedId===c.id} onToggle={()=>setExpandedId(expandedId===c.id?null:c.id)} onAdminToggle={(enabled)=>toggleAdmin(c,enabled)} onDelete={()=>deleteCustomer(c)} />)}</tbody>
     </table></div>}
   </div>;
@@ -98,7 +98,7 @@ function FragmentRow({ customer: c, isAdmin, busy, expanded, onToggle, onAdminTo
       <td className="px-4 py-3">{c.email}</td><td className="px-4 py-3">{c.phone}</td>
       <td className="px-4 py-3 font-mono text-xs">{c.invite_code}</td><td className="px-4 py-3 capitalize">{c.registration_source.replace("_"," ")}</td>
       <td className="px-4 py-3">{c.email_verified?"✓":"—"}</td><td className="px-4 py-3">{c.phone_verified?"✓":"—"}</td>
-      <td className="px-4 py-3">{new Date(c.created_at).toLocaleDateString("en-NG")}</td>
+      <td className="px-4 py-3 whitespace-nowrap"><span title={c.created_at ? new Date(c.created_at).toISOString() : ""}>{c.created_at ? new Date(c.created_at).toLocaleString("en-NG", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true }) : "—"}</span></td>
       <td className="px-4 py-3"><button type="button" onClick={onToggle} className="inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-semibold hover:bg-muted"><History className="size-3.5"/> View {expanded?<ChevronUp className="size-3.5"/>:<ChevronDown className="size-3.5"/>}</button></td>
       <td className="px-4 py-3"><div className="flex min-w-[190px] flex-col gap-1.5"><button type="button" disabled={busy} onClick={()=>onAdminToggle(!isAdmin)} className="inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-semibold disabled:opacity-50">{isAdmin?<ShieldOff className="size-3.5"/>:<ShieldCheck className="size-3.5"/>}{isAdmin?"Remove admin":"Make admin"}</button><button type="button" disabled={busy||isAdmin} onClick={onDelete} className="inline-flex items-center gap-1 rounded-lg border border-destructive/40 px-2 py-1.5 text-xs font-semibold text-destructive disabled:opacity-40"><Trash2 className="size-3.5"/>Delete account</button></div></td>
     </tr>
