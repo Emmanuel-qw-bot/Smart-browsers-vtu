@@ -102,7 +102,21 @@ export function DataCampaignBanner() {
           <Flame className="size-4" /> DATA FLASH SALE
         </div>
         <div className="flex items-center gap-1 text-xs text-white/85">
-          <svg className="campaign-clock size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path className="campaign-clock-hand" d="M12 6v6l4 2" /></svg> {remainingTime(campaign.ends_at, now)}
+          <svg className="campaign-clock size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <g>
+              <path d="M12 6v6l4 2" />
+              <animateTransform
+                attributeName="transform"
+                attributeType="XML"
+                type="rotate"
+                from="0 12 12"
+                to="360 12 12"
+                dur="2.6s"
+                repeatCount="indefinite"
+              />
+            </g>
+          </svg> {remainingTime(campaign.ends_at, now)}
         </div>
       </div>
       <div className="relative mt-3 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
