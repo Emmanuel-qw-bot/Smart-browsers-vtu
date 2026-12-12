@@ -41,6 +41,33 @@ export const Route = createFileRoute("/api/public/arewabundle-webhook")({
         }
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data: campaignPurchase, error: campaignLookupError } = await (supabaseAdmin as any)
+          .from("data_campaign_purchases")
+          .select("id,reference,status")
+          .eq("reference", parsed["request-id"])
+          .maybeSingle();
+        if (campaignLookupError) {
+          console.error("Data campaign webhook lookup failed");
+          return new Response("Campaign callback could not be reconciled; retry", { status: 503 });
+        }
+        if (campaignPurchase) {
+          const settlement = parsed.status === "success"
+            ? await (supabaseAdmin as any).rpc("data_campaign_finalize_success", {
+                _purchase_id: campaignPurchase.id,
+                _provider_txn: parsed["request-id"],
+                _message: parsed.response || "Arewabundle callback confirmed successful campaign delivery.",
+              })
+            : await (supabaseAdmin as any).rpc("data_campaign_refund_purchase", {
+                _purchase_id: campaignPurchase.id,
+                _message: parsed.response || "Arewabundle callback confirmed failed campaign delivery.",
+              });
+          if (settlement.error || settlement.data?.success !== true) {
+            console.error("Data campaign webhook settlement failed");
+            return new Response("Campaign callback could not be settled; retry", { status: 500 });
+          }
+          return Response.json({ received: true, campaign_processed: true });
+        }
+
         let data: unknown;
         let error: { message?: string } | null = null;
         if (parsed.status === "fail") {
