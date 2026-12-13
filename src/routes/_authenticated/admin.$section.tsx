@@ -20,6 +20,7 @@ import { AdminFeatureAvailability } from "@/components/admin/AdminFeatureAvailab
 import { AdminCustomerActivity } from "@/components/admin/AdminCustomerActivity";
 import { AdminPaymentPoint } from "@/components/admin/AdminPaymentPoint";
 import { AdminDataCampaign } from "@/components/admin/AdminDataCampaign";
+import { WelcomeAirtimeSettings } from "@/components/admin/WelcomeAirtimeSettings";
 
 export const Route = createFileRoute("/_authenticated/admin/$section")({
   loader: async ({ params, context }) => {
@@ -55,7 +56,16 @@ function AdminSection() {
   if (slug === "customers") return <PageScaffold item={item} live><CustomersTable /></PageScaffold>;
   if (slug === "customer-activity") return <PageScaffold item={item} live><AdminCustomerActivity /></PageScaffold>;
   if (slug === "wallet-management" || slug === "transactions") return <PageScaffold item={item} live><div className="space-y-5"><WalletsTable /><PendingVtuPurchaseMonitoring /><PendingBigisubTransactions /><PendingWelcomeAirtimeClaims /></div></PageScaffold>;
-  if (slug === "welcome-bonus") return <PageScaffold item={item} live><WelcomeBonusSettings /></PageScaffold>;
+  if (slug === "welcome-bonus") {
+    return (
+      <PageScaffold item={item} live>
+        <div className="space-y-6">
+          <WelcomeAirtimeSettings />
+          <WelcomeBonusSettings />
+        </div>
+      </PageScaffold>
+    );
+  }
   if (slug === "referral-settings") return <PageScaffold item={item} live><AdminReferralSettings /></PageScaffold>;
   if (slug === "support-settings") return <PageScaffold item={item} live><SupportSettings /><HomepageSlidesSettings /></PageScaffold>;
   if (slug === "weekend-giveaways") return <PageScaffold item={item} live><div className="space-y-5"><WeekendGiveawaySettings /><WeekendRushClaimAdmin /></div></PageScaffold>;
