@@ -1,0 +1,19 @@
+{
+  "name": "Smart Browsers",
+  "short_name": "SmartBrowsers",
+  "description": "Fast & Cheap Data, Airtime & VTU in Nigeria",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#064e3b",
+  "theme_color": "#1f7a4d",
+  "icons": [
+    {
+      "src": "/smart-browsers-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
