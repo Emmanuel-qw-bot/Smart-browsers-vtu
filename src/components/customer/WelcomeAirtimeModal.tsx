@@ -92,7 +92,7 @@ export function WelcomeAirtimeModal() {
 
   const hasUnresolvedClaim = activeClaim?.status === "pending" || activeClaim?.status === "uncertain";
   if (!open || !status || (status.remainingSlots <= 0 && !deliveryResult && !hasUnresolvedClaim)) return null;
-  if (activeClaim?.status === "successful" || localStorage.getItem("sbr_welcome_bonus_completed")) return null;
+  if (activeClaim?.status === "successful") return null;
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-4">
