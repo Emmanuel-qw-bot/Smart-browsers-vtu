@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS public.welcome_airtime_claims (
   provider_adapter text CHECK (provider_adapter IN ('arewabundle','bigisub')),
   provider_reference text,
   provider_message text,
+  last_checked_at timestamptz,
   status text NOT NULL DEFAULT 'pending'
     CHECK (status IN ('pending','uncertain','successful','failed')),
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -224,3 +225,4 @@ REVOKE ALL ON FUNCTION public.welcome_airtime_reserve_slot(text,text) FROM PUBLI
 GRANT EXECUTE ON FUNCTION public.welcome_airtime_reserve_slot(text,text) TO authenticated;
 REVOKE ALL ON FUNCTION public.welcome_airtime_finalize_claim(uuid,text,text,text,text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.welcome_airtime_finalize_claim(uuid,text,text,text,text) TO service_role;
+
