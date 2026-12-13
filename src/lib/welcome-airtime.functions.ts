@@ -244,8 +244,6 @@ export const claimWelcomeAirtime = createServerFn({ method: "POST" })
           status: saved ? (providerStatus === "processing" ? "pending" as const : "uncertain" as const) : "pending" as const,
           message: "Your airtime request is awaiting provider confirmation. Please do not submit it again.",
         };
-      }
-
     } catch (error) {
       const message = error instanceof Error ? error.message.slice(0, 400) : "Airtime provider request failed.";
       const saved = await finalize(requestSent ? "uncertain" : "failed", message, null);
