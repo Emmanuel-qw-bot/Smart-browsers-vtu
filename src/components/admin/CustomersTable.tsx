@@ -58,14 +58,28 @@ export function CustomersTable() {
       if (newToday.error) throw newToday.error;
       if (admins.error) throw admins.error;
       if (virtualAccounts.error) throw virtualAccounts.error;
-      const virtualAccountByUser = Object.fromEntries((virtualAccounts.data??[]).map((account:any)=>[account.user_id,account.created_at]));
-      const accountUserIds = [...new Set((virtualAccounts.data ?? []).map((account:any) => account.user_id as string))];
+      const { data: dynamicAccounts, error: dynamicAccountsError } = await supabase.from("paymentpoint_dynamic_accounts")
+        .select("user_id, account_number, account_name, bank_name, created_at, status")
+        .not("account_number", "is", null)
+        .in("status", ["issued", "paid"])
+        .order("created_at", { ascending: false })
+        .limit(1000);
+      if (dynamicAccountsError) throw dynamicAccountsError;
+      // New PalmPay accounts are stored in paymentpoint_dynamic_accounts.
+      // Preserve visibility of legacy accounts and prefer the new account per customer.
+      const accountsByUser = new Map<string, any>();
+      for (const account of [...(virtualAccounts.data ?? []), ...(dynamicAccounts ?? [])]) {
+        if (!accountsByUser.has(account.user_id)) accountsByUser.set(account.user_id, account);
+      }
+      const allAccounts = [...accountsByUser.values()];
+      const virtualAccountByUser = Object.fromEntries(allAccounts.map((account:any)=>[account.user_id,account.created_at]));
+      const accountUserIds = [...new Set(allAccounts.map((account:any) => account.user_id as string))];
       const accountProfiles = accountUserIds.length
         ? await supabase.from("profiles").select("id, full_name, username, email, phone").in("id", accountUserIds)
         : { data: [], error: null };
       if (accountProfiles.error) throw accountProfiles.error;
       const profileByUser = Object.fromEntries((accountProfiles.data ?? []).map((profile:any) => [profile.id, profile]));
-      const dedicatedAccounts = (virtualAccounts.data ?? []).map((account:any) => ({
+      const dedicatedAccounts = allAccounts.map((account:any) => ({
         ...account,
         customer: profileByUser[account.user_id] ?? null,
       }));
