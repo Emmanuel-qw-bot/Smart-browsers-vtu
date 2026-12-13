@@ -114,18 +114,13 @@ export const claimWelcomeAirtime = createServerFn({ method: "POST" })
       .eq("archived", false);
     if (mappingError) throw new Error("Could not verify the active airtime network mapping.");
 
-    const eligible = (mappings ?? []).filter((row: any) => {
-      const provider = row.vtu_providers as { enabled: boolean; airtime_enabled: boolean; adapter: string } | null;
-      return provider?.adapter === "bigisub" ||
-        (provider?.enabled && provider.airtime_enabled && provider.adapter === "arewabundle");
+    const mapping = (mappings ?? []).find((row: any) => {
+      const provider = row.vtu_providers as { adapter: string } | null;
+      return provider?.adapter === "bigisub";
     });
-    const mapping = eligible.find((row: any) => row.vtu_providers?.adapter === "bigisub")
-      ?? eligible.find((row: any) => row.vtu_providers?.adapter === "arewabundle");
-    const provider = mapping?.vtu_providers as
-      | { enabled: boolean; airtime_enabled: boolean; adapter: string }
-      | null;
-    if (!mapping || !provider || !["bigisub", "arewabundle"].includes(provider.adapter)) {
-      throw new Error("Airtime purchases are not enabled for this network yet.");
+    const provider = mapping?.vtu_providers as { adapter: string } | null;
+    if (!mapping || !provider || provider.adapter !== "bigisub") {
+      throw new Error("Bigisub airtime is not enabled for this network yet.");
     }
 
     const amountKobo = 10000;
@@ -134,23 +129,17 @@ export const claimWelcomeAirtime = createServerFn({ method: "POST" })
       throw new Error("The selected provider does not support the ₦100 gift amount for this network.");
     }
 
-    let bigisubToken: string | null = null;
-    let bigisubPin: string | null = null;
-    if (provider.adapter === "bigisub") {
-      const { data: credentials, error: credentialsError } = await db.from("vtu_providers")
-        .select("api_token_encrypted,transaction_pin_encrypted")
-        .eq("id", mapping.provider_id).single();
-      if (credentialsError || !credentials) throw new Error("Bigisub airtime credentials could not be loaded.");
-      bigisubToken = decryptProviderSecret(credentials.api_token_encrypted);
-      bigisubPin = decryptProviderSecret(credentials.transaction_pin_encrypted);
-      if (!bigisubToken || !bigisubPin || !/^\d{4}$/.test(bigisubPin)) {
-        throw new Error("Bigisub airtime credentials are incomplete.");
-      }
-      if (!BIGISUB_AIRTIME_NETWORK_IDS[networkName.toUpperCase()]) {
-        throw new Error("Bigisub does not support the selected network.");
-      }
-    } else if (!process.env["LOVABLE_API_KEY"] || !process.env["UDC_AREWABUNDLE_ACCOUNT_API_KEY"]) {
-      throw new Error("Arewabundle is not configured for airtime delivery.");
+    const { data: credentials, error: credentialsError } = await db.from("vtu_providers")
+      .select("api_token_encrypted,transaction_pin_encrypted")
+      .eq("id", mapping.provider_id).single();
+    if (credentialsError || !credentials) throw new Error("Bigisub airtime credentials could not be loaded.");
+    const bigisubToken = decryptProviderSecret(credentials.api_token_encrypted);
+    const bigisubPin = decryptProviderSecret(credentials.transaction_pin_encrypted);
+    if (!bigisubToken || !bigisubPin || !/^\d{4}$/.test(bigisubPin)) {
+      throw new Error("Bigisub airtime credentials are incomplete.");
+    }
+    if (!BIGISUB_AIRTIME_NETWORK_IDS[networkName.toUpperCase()]) {
+      throw new Error("Bigisub does not support the selected network.");
     }
 
     // The reservation RPC gets the user from auth.uid(); the browser cannot choose
@@ -177,7 +166,7 @@ export const claimWelcomeAirtime = createServerFn({ method: "POST" })
     const reference = `WELCOME-AIR-${claimId}`;
     const writeClaimContext = async () => {
       const { error } = await db.from("welcome_airtime_claims")
-        .update({ provider_adapter: provider.adapter, provider_message: "Preparing provider request.", updated_at: new Date().toISOString() })
+        .update({ provider_adapter: "bigisub", provider_message: "Preparing provider request.", updated_at: new Date().toISOString() })
         .eq("id", claimId).eq("user_id", context.userId).eq("status", "pending");
       if (error) throw new Error("Could not prepare the gift delivery record.");
     };
@@ -189,7 +178,7 @@ export const claimWelcomeAirtime = createServerFn({ method: "POST" })
       const { data: result, error } = await db.rpc("welcome_airtime_finalize_claim", {
         _claim_id: claimId,
         _status: status,
-        _provider_adapter: provider.adapter,
+        _provider_adapter: "bigisub",
         _provider_reference: providerReference,
         _provider_message: message,
       });
@@ -258,47 +247,6 @@ export const claimWelcomeAirtime = createServerFn({ method: "POST" })
         };
       }
 
-      const { authenticateArewabundle } = await import("./arewabundle-account.server");
-      const account = await authenticateArewabundle();
-      requestSent = true;
-      const response = await fetch("https://api.arewabundle.com.ng/api/topup", {
-        method: "POST",
-        redirect: "manual",
-        signal: AbortSignal.timeout(30000),
-        headers: {
-          Authorization: `Token ${account.accessToken}`,
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          network: mapping.network_id,
-          phone,
-          plan_type: "VTU",
-          bypass: false,
-          amount: 100,
-          "request-id": reference,
-        }),
-      });
-      const body = await response.json().catch(() => null) as { status?: string; message?: string } | null;
-      if (response.ok && body?.status === "success") {
-        const saved = await finalize("successful", body.message ?? "Arewabundle reported success.", reference);
-        return {
-          status: saved ? "successful" as const : "pending" as const,
-          message: saved ? "Your free ₦100 airtime has been delivered." : "The provider confirmed delivery. We are finishing the claim record; please do not retry.",
-        };
-      }
-      if (body?.status === "fail") {
-        const saved = await finalize("failed", body.message ?? "Arewabundle reported failure.", reference);
-        return {
-          status: saved ? "failed" as const : "pending" as const,
-          message: saved ? "The provider could not deliver the gift. Your slot has been released; you can try again." : "The provider rejected the request, but the slot release needs review. Please contact support.",
-        };
-      }
-      const saved = await finalize("uncertain", body?.message ?? `Arewabundle HTTP ${response.status}; awaiting verification.`, reference);
-      return {
-        status: saved ? "uncertain" as const : "pending" as const,
-        message: "Your airtime request is awaiting provider confirmation. Please do not submit it again.",
-      };
     } catch (error) {
       const message = error instanceof Error ? error.message.slice(0, 400) : "Airtime provider request failed.";
       const saved = await finalize(requestSent ? "uncertain" : "failed", message, null);
@@ -345,7 +293,7 @@ export const requeryWelcomeAirtimeClaim = createServerFn({ method: "POST" })
     if (error || !claim) throw new Error("Welcome airtime claim was not found.");
     if (!["pending", "uncertain"].includes(claim.status)) return { status: claim.status, message: "This claim is already resolved." };
     if (claim.provider_adapter !== "bigisub") {
-      throw new Error("This claim uses Arewabundle. Verify its transaction history before resolving it manually.");
+      throw new Error("This claim is not assigned to Bigisub.");
     }
     if (!claim.provider_reference) throw new Error("Bigisub has not supplied a transaction ID. Verify provider history before taking action.");
     if (claim.last_checked_at && Date.now() - new Date(claim.last_checked_at).getTime() < 30_000) {
@@ -391,34 +339,3 @@ export const requeryWelcomeAirtimeClaim = createServerFn({ method: "POST" })
     };
   });
 
-export const resolveArewabundleWelcomeClaim = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({
-    claimId: z.string().uuid(),
-    finalStatus: z.enum(["successful", "failed"]),
-    providerReference: z.string().trim().max(160).optional(),
-    confirmationNote: z.string().trim().min(10).max(400),
-    verifiedInProviderHistory: z.literal(true),
-  }).parse(input))
-  .handler(async ({ data, context }) => {
-    await requireWelcomeAdmin(context);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
-    const { data: claim, error } = await db.from("welcome_airtime_claims")
-      .select("id,status,provider_adapter").eq("id", data.claimId).maybeSingle();
-    if (error || !claim) throw new Error("Welcome airtime claim was not found.");
-    if (claim.provider_adapter !== "arewabundle") throw new Error("Manual resolution is only for Arewabundle claims.");
-    if (!["pending", "uncertain"].includes(claim.status)) return { status: claim.status, message: "This claim is already resolved." };
-    const { data: settled, error: settleError } = await db.rpc("welcome_airtime_finalize_claim", {
-      _claim_id: claim.id, _status: data.finalStatus, _provider_adapter: "arewabundle",
-      _provider_reference: data.providerReference ?? null,
-      _provider_message: `Admin verified provider history: ${data.confirmationNote}`,
-    });
-    if (settleError || settled?.success !== true) throw new Error("Could not record the verified provider outcome.");
-    return {
-      status: data.finalStatus,
-      message: data.finalStatus === "successful"
-        ? "Arewabundle delivery recorded as successful after provider-history verification."
-        : "Arewabundle failure recorded. The reserved slot has been released.",
-    };
-  });
