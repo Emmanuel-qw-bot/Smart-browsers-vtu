@@ -47,20 +47,34 @@ export const getWelcomeAirtimeStatus = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
-    const [campaignResult, claimResult, identitiesResult] = await Promise.all([
+    const [campaignResult, claimResult, identitiesResult, profileResult, adminResult] = await Promise.all([
       db.from("welcome_airtime_campaigns")
-        .select("id,total_slots,claimed_slots,airtime_amount_kobo,is_active")
+        .select("id,total_slots,claimed_slots,airtime_amount_kobo,is_active,created_at")
         .eq("is_active", true).order("created_at", { ascending: false }).limit(1).maybeSingle(),
       db.from("welcome_airtime_claims")
         .select("id,status,network_name,phone,created_at")
         .eq("user_id", context.userId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
       db.from("paymentpoint_customer_identities").select("id").eq("user_id", context.userId),
+      db.from("profiles").select("created_at").eq("id", context.userId).maybeSingle(),
+      context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
     ]);
+
     if (campaignResult.error || claimResult.error || identitiesResult.error) {
       throw new Error("Could not load your welcome airtime gift status.");
     }
     const campaign = campaignResult.data;
     if (!campaign) return null;
+
+    const isAdmin = adminResult?.data === true;
+    const profile = profileResult?.data;
+    const userCreatedAt = profile?.created_at ? new Date(profile.created_at).getTime() : 0;
+    const campaignCreatedAt = new Date(campaign.created_at).getTime();
+
+    // Accounts created before campaign launched are ineligible (unless admin testing).
+    // A missing profile timestamp fails closed rather than treating an old account as new.
+    if (!isAdmin && (!userCreatedAt || userCreatedAt < campaignCreatedAt)) {
+      return null;
+    }
 
     const identityIds = (identitiesResult.data ?? []).map((row: { id: string }) => row.id);
     let hasVerifiedFundingAccount = false;
