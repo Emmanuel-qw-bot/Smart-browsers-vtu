@@ -310,3 +310,115 @@ export const claimWelcomeAirtime = createServerFn({ method: "POST" })
         : { status: "failed" as const, message: "The airtime request could not be started. Your slot has been released; please try again." };
     }
   });
+
+
+async function requireWelcomeAdmin(context: { supabase: any; userId: string }) {
+  const { data, error } = await context.supabase.rpc("has_role", {
+    _user_id: context.userId, _role: "admin",
+  });
+  if (error || !data) throw new Error("Administrator permission required.");
+}
+
+export const getPendingWelcomeAirtimeClaims = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireWelcomeAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await (supabaseAdmin as any).from("welcome_airtime_claims")
+      .select("id,user_id,phone,network_name,amount_kobo,status,provider_adapter,provider_reference,provider_message,created_at,last_checked_at")
+      .in("status", ["pending", "uncertain"])
+      .order("created_at", { ascending: false }).limit(100);
+    if (error) throw new Error("Could not load welcome airtime claims needing review.");
+    return data ?? [];
+  });
+
+export const requeryWelcomeAirtimeClaim = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ claimId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireWelcomeAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: claim, error } = await db.from("welcome_airtime_claims")
+      .select("id,status,provider_adapter,provider_reference,last_checked_at")
+      .eq("id", data.claimId).maybeSingle();
+    if (error || !claim) throw new Error("Welcome airtime claim was not found.");
+    if (!["pending", "uncertain"].includes(claim.status)) return { status: claim.status, message: "This claim is already resolved." };
+    if (claim.provider_adapter !== "bigisub") {
+      throw new Error("This claim uses Arewabundle. Verify its transaction history before resolving it manually.");
+    }
+    if (!claim.provider_reference) throw new Error("Bigisub has not supplied a transaction ID. Verify provider history before taking action.");
+    if (claim.last_checked_at && Date.now() - new Date(claim.last_checked_at).getTime() < 30_000) {
+      throw new Error("Please wait at least 30 seconds between provider status checks.");
+    }
+    const now = new Date().toISOString();
+    const { error: stampError } = await db.from("welcome_airtime_claims")
+      .update({ last_checked_at: now }).eq("id", claim.id).in("status", ["pending", "uncertain"]);
+    if (stampError) throw new Error("Could not record the provider status check.");
+    const { data: provider, error: providerError } = await db.from("vtu_providers")
+      .select("api_token_encrypted").eq("adapter", "bigisub").maybeSingle();
+    if (providerError || !provider) throw new Error("Bigisub provider configuration was not found.");
+    const token = decryptProviderSecret(provider.api_token_encrypted);
+    if (!token) throw new Error("Bigisub API token is unavailable.");
+    const response = await fetch(
+      `https://api.bigisub.ng/api/v2/anubis/transactions/${encodeURIComponent(claim.provider_reference)}/requery/`,
+      {
+        method: "POST", redirect: "error", signal: AbortSignal.timeout(20000),
+        headers: { Authorization: `Token ${token}`, Accept: "application/json" },
+      },
+    );
+    const body = await response.json().catch(() => null) as {
+      success?: boolean; data?: { new_status?: string; status?: string; message?: string }; message?: string;
+    } | null;
+    if (!response.ok || body?.success !== true) throw new Error(body?.message ?? `Bigisub status check failed (HTTP ${response.status}).`);
+    const state = String(body.data?.new_status ?? body.data?.status ?? "").toLowerCase();
+    const message = body.data?.message ?? body.message ?? "Provider status checked.";
+    const finalStatus = state === "successful" || state === "failed"
+      ? state
+      : state === "processing" ? "pending" : "uncertain";
+    const { data: settled, error: settleError } = await db.rpc("welcome_airtime_finalize_claim", {
+      _claim_id: claim.id, _status: finalStatus, _provider_adapter: "bigisub",
+      _provider_reference: claim.provider_reference, _provider_message: message,
+    });
+    if (settleError || settled?.success !== true) throw new Error("Provider result was received but the claim could not be updated. Review it before retrying.");
+    return {
+      status: finalStatus,
+      message: finalStatus === "successful"
+        ? "Bigisub confirms successful delivery."
+        : finalStatus === "failed"
+          ? "Bigisub confirms failure. The reserved campaign slot has been released."
+          : "Bigisub has not confirmed a final result. Keep the slot reserved; do not resend.",
+    };
+  });
+
+export const resolveArewabundleWelcomeClaim = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({
+    claimId: z.string().uuid(),
+    finalStatus: z.enum(["successful", "failed"]),
+    providerReference: z.string().trim().max(160).optional(),
+    confirmationNote: z.string().trim().min(10).max(400),
+    verifiedInProviderHistory: z.literal(true),
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireWelcomeAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: claim, error } = await db.from("welcome_airtime_claims")
+      .select("id,status,provider_adapter").eq("id", data.claimId).maybeSingle();
+    if (error || !claim) throw new Error("Welcome airtime claim was not found.");
+    if (claim.provider_adapter !== "arewabundle") throw new Error("Manual resolution is only for Arewabundle claims.");
+    if (!["pending", "uncertain"].includes(claim.status)) return { status: claim.status, message: "This claim is already resolved." };
+    const { data: settled, error: settleError } = await db.rpc("welcome_airtime_finalize_claim", {
+      _claim_id: claim.id, _status: data.finalStatus, _provider_adapter: "arewabundle",
+      _provider_reference: data.providerReference ?? null,
+      _provider_message: `Admin verified provider history: ${data.confirmationNote}`,
+    });
+    if (settleError || settled?.success !== true) throw new Error("Could not record the verified provider outcome.");
+    return {
+      status: data.finalStatus,
+      message: data.finalStatus === "successful"
+        ? "Arewabundle delivery recorded as successful after provider-history verification."
+        : "Arewabundle failure recorded. The reserved slot has been released.",
+    };
+  });
