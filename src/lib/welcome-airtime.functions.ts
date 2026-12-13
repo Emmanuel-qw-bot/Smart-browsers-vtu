@@ -197,8 +197,7 @@ export const claimWelcomeAirtime = createServerFn({ method: "POST" })
 
     let requestSent = false;
     try {
-      if (provider.adapter === "bigisub") {
-        const network = BIGISUB_AIRTIME_NETWORK_IDS[networkName.toUpperCase()];
+      const network = BIGISUB_AIRTIME_NETWORK_IDS[networkName.toUpperCase()];
         requestSent = true;
         const response = await fetch("https://api.bigisub.ng/api/v2/vtu/airtime/purchase/", {
           method: "POST",
