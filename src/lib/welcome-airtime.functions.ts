@@ -336,3 +336,36 @@ export const requeryWelcomeAirtimeClaim = createServerFn({ method: "POST" })
     };
   });
 
+
+
+export const attachBigisubWelcomeProviderReference = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({
+    claimId: z.string().uuid(),
+    providerReference: z.string().trim().min(2).max(160),
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireWelcomeAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: claim, error } = await db.from("welcome_airtime_claims")
+      .select("id,status,provider_adapter,provider_reference")
+      .eq("id", data.claimId).maybeSingle();
+    if (error || !claim) throw new Error("Welcome airtime claim was not found.");
+    if (claim.provider_adapter !== "bigisub" || !["pending", "uncertain"].includes(claim.status)) {
+      throw new Error("Only unresolved Bigisub welcome airtime claims can receive a provider transaction ID.");
+    }
+    const providerReference = data.providerReference.trim();
+    if (claim.provider_reference) {
+      if (claim.provider_reference === providerReference) {
+        return { saved: true, message: "That Bigisub transaction ID is already attached." };
+      }
+      throw new Error("A provider transaction ID is already saved. Do not replace it without resolving the existing transaction.");
+    }
+    const { data: updated, error: updateError } = await db.from("welcome_airtime_claims")
+      .update({ provider_reference: providerReference, updated_at: new Date().toISOString() })
+      .eq("id", claim.id).is("provider_reference", null).in("status", ["pending", "uncertain"])
+      .select("id").maybeSingle();
+    if (updateError || !updated) throw new Error("Could not attach this Bigisub transaction ID. Refresh the review queue and check the record.");
+    return { saved: true, message: "Bigisub transaction ID attached. You can now recheck its status." };
+  });
