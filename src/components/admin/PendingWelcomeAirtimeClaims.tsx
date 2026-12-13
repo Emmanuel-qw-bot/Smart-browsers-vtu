@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import {
   getPendingWelcomeAirtimeClaims,
   requeryWelcomeAirtimeClaim,
-  resolveArewabundleWelcomeClaim,
 } from "@/lib/welcome-airtime.functions";
 
 type Claim = {
@@ -17,7 +16,7 @@ type Claim = {
   network_name: string;
   amount_kobo: number;
   status: string;
-  provider_adapter: "arewabundle" | "bigisub" | null;
+  provider_adapter: "bigisub" | null;
   provider_reference: string | null;
   provider_message: string | null;
   created_at: string;
@@ -79,12 +78,7 @@ export function PendingWelcomeAirtimeClaims() {
                 Recheck Bigisub status
               </Button>
             )}
-            {row.provider_adapter === "arewabundle" && (
-              <ArewabundleClaimReview
-                row={row}
-                onResolved={() => queryClient.invalidateQueries({ queryKey: ["admin", "pending-welcome-airtime"] })}
-              />
-            )}
+}
           </article>
         ))}
       </div>
@@ -92,56 +86,3 @@ export function PendingWelcomeAirtimeClaims() {
   );
 }
 
-function ArewabundleClaimReview({ row, onResolved }: { row: Claim; onResolved: () => void }) {
-  const resolve = useServerFn(resolveArewabundleWelcomeClaim);
-  const [finalStatus, setFinalStatus] = useState<"successful" | "failed">("successful");
-  const [providerReference, setProviderReference] = useState("");
-  const [confirmationNote, setConfirmationNote] = useState("");
-  const [verified, setVerified] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!verified || confirmationNote.trim().length < 10 || busy) return;
-    setBusy(true);
-    try {
-      const result = await resolve({
-        data: {
-          claimId: row.id,
-          finalStatus,
-          providerReference: providerReference.trim() || undefined,
-          confirmationNote: confirmationNote.trim(),
-          verifiedInProviderHistory: true,
-        },
-      });
-      toast.success(result.message);
-      onResolved();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not resolve this claim.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form onSubmit={submit} className="space-y-2 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
-      <p className="text-xs font-semibold">Check this exact recipient and ₦100 amount in Arewabundle transaction history first.</p>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <select value={finalStatus} onChange={(event) => setFinalStatus(event.target.value as "successful" | "failed")} className="rounded-lg border bg-background px-2 py-2 text-sm">
-          <option value="successful">Provider confirms successful</option>
-          <option value="failed">Provider confirms failed</option>
-        </select>
-        <input value={providerReference} onChange={(event) => setProviderReference(event.target.value)} placeholder="Provider reference (optional)" className="min-w-0 rounded-lg border bg-background px-2 py-2 text-sm" />
-      </div>
-      <textarea value={confirmationNote} onChange={(event) => setConfirmationNote(event.target.value)} placeholder="Record what you verified in provider history (at least 10 characters)" rows={2} className="w-full rounded-lg border bg-background px-3 py-2 text-sm" required minLength={10} maxLength={400} />
-      <label className="flex items-start gap-2 text-xs">
-        <input type="checkbox" checked={verified} onChange={(event) => setVerified(event.target.checked)} className="mt-0.5" />
-        <span>I verified the provider's transaction history for this exact phone number and ₦100 request.</span>
-      </label>
-      <Button type="submit" size="sm" variant="outline" disabled={busy || !verified || confirmationNote.trim().length < 10}>
-        {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
-        Record verified outcome
-      </Button>
-    </form>
-  );
-}
