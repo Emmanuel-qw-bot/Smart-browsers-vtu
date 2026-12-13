@@ -21,6 +21,7 @@ import { CustomerMiniShop } from "@/components/customer/CustomerMiniShop";
 import { FundingAccountCard } from "@/components/customer/FundingAccountCard";
 import { FeaturedMarketDeals } from "@/components/customer/FeaturedMarketDeals";
 import { DataCampaignBanner } from "@/components/customer/DataCampaignBanner";
+import { WelcomeAirtimeModal } from "@/components/customer/WelcomeAirtimeModal";
 import { VendorSubscriptions } from "@/components/customer/VendorSubscriptions";
 import { CustomerDataLockVault } from "@/components/customer/CustomerDataLockVault";
 import { SocialDataWallet } from "@/components/customer/SocialDataWallet";
@@ -70,7 +71,7 @@ function SectionPage() {
       }
 
       if (slug === "wallet") {
-        return <PageScaffold item={item} live><div className="space-y-5"><FundingAccountCard /><WalletPanel /></div></PageScaffold>;
+        return <PageScaffold item={item} live><div id="funding-account-section" className="space-y-5"><FundingAccountCard /><WalletPanel /></div></PageScaffold>;
         }
 
         if (slug === "referrals") return <PageScaffold item={item} live><CustomerReferrals /></PageScaffold>;
@@ -127,7 +128,7 @@ function SectionPage() {
       <DashboardWelcome />
       <BalanceCard />
       <DataCampaignBanner />
-      
+      <WelcomeAirtimeModal />
       <FeaturedMarketDeals />
       <CustomerAnnouncementPopup />
       <div className="grid grid-cols-4 gap-3 sm:grid-cols-8">
