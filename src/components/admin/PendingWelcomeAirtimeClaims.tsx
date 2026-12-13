@@ -78,7 +78,6 @@ export function PendingWelcomeAirtimeClaims() {
                 Recheck Bigisub status
               </Button>
             )}
-}
           </article>
         ))}
       </div>
