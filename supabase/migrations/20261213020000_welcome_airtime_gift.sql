@@ -39,13 +39,13 @@ CREATE TABLE IF NOT EXISTS public.welcome_airtime_claims (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS welcome_airtime_one_active_claim_per_user
-  ON public.welcome_airtime_claims(campaign_id, user_id)
+  ON public.welcome_airtime_claims(user_id)
   WHERE status <> 'failed';
 CREATE UNIQUE INDEX IF NOT EXISTS welcome_airtime_one_active_claim_per_identity
-  ON public.welcome_airtime_claims(campaign_id, identity_id)
+  ON public.welcome_airtime_claims(identity_id)
   WHERE status <> 'failed';
 CREATE UNIQUE INDEX IF NOT EXISTS welcome_airtime_one_active_claim_per_phone
-  ON public.welcome_airtime_claims(campaign_id, phone)
+  ON public.welcome_airtime_claims(phone)
   WHERE status <> 'failed';
 CREATE INDEX IF NOT EXISTS welcome_airtime_claims_campaign_created_idx
   ON public.welcome_airtime_claims(campaign_id, created_at DESC);
@@ -129,8 +129,7 @@ BEGIN
 
   SELECT * INTO v_existing
   FROM public.welcome_airtime_claims
-  WHERE campaign_id = v_campaign.id
-    AND status <> 'failed'
+  WHERE status <> 'failed'
     AND (user_id = v_user OR identity_id = v_identity_id OR phone = v_phone)
   ORDER BY created_at DESC
   LIMIT 1
