@@ -54,7 +54,7 @@ export function BalanceCard({ showFund = true }: { showFund?: boolean }) {
           </div>
           <p className="mt-1"><span className="opacity-80">Bank name:</span> {fundingAccount.bankName || "PalmPay"}</p>
           <p className="mt-0.5 break-words"><span className="opacity-80">Account name:</span> {fundingAccount.accountName || "—"}</p>
-          <p className="mt-0.5 opacity-90">Charges: 0.5%, capped at ₦50</p>
+          <p className="mt-0.5 opacity-90">Charges: 0.5% flat</p>
         </div>
       ) : showFund ? (
         <Link to="/app/$section" params={{ section: "wallet" }} className="mt-3 inline-block rounded-xl bg-card px-4 py-2 text-sm font-semibold text-primary-deep"><Plus className="mr-1 inline size-4" aria-hidden="true" />Fund wallet</Link>
