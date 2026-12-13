@@ -32,7 +32,7 @@ export function BalanceCard({ showFund = true }: { showFund?: boolean }) {
   }
 
   return (
-    <div className="wallet-heartbeat wallet-shine relative overflow-hidden rounded-3xl bg-brand p-4 text-primary-foreground shadow-brand">
+    <div className="relative overflow-hidden rounded-3xl bg-brand p-4 text-primary-foreground shadow-brand">
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-sm opacity-85">Wallet balance</p>
         <button type="button" onClick={() => setVisible((v) => !v)} aria-label={visible ? "Hide wallet balance" : "Show wallet balance"} aria-pressed={visible} className="rounded-lg p-2 hover:bg-white/10">
