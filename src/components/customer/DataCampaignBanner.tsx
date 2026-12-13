@@ -95,7 +95,7 @@ export function DataCampaignBanner() {
 
   return (
     <div className="campaign-banner-frame">
-    <section className="campaign-banner-compact wallet-heartbeat wallet-shine relative overflow-hidden rounded-3xl border border-emerald-300/40 bg-gradient-to-br from-emerald-600 via-green-600 to-teal-700 p-4 text-white shadow-lg sm:p-5">
+    <section className="campaign-banner-compact relative overflow-hidden rounded-3xl border border-emerald-300/40 bg-gradient-to-br from-emerald-600 via-green-600 to-teal-700 p-4 text-white shadow-lg sm:p-5">
       <div className="campaign-banner-orb pointer-events-none absolute -right-10 -top-10 size-44 rounded-full bg-lime-200/15 blur-3xl" />
       <div className="relative flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold tracking-wide">
