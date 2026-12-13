@@ -54,7 +54,7 @@ export const Route = createFileRoute("/_authenticated/app/$section")({
   component: SectionPage,
 });
 
-function SectionPage() {
+function SectionPageContent() {
   const { slug } = Route.useLoaderData();
   const queryClient=useQueryClient();
   const notificationsQuery=useQuery({queryKey:["user-notifications"],queryFn:async()=>{const {data,error}=await supabase.from("user_notifications").select("id,notification_type,title,message,created_at,read_at,action_path").order("created_at",{ascending:false}).limit(100);if(error)throw error;return (data??[]) as {id:string;notification_type:string;title:string;message:string;created_at:string;read_at:string|null;action_path:string|null}[];},refetchInterval:30000});
@@ -130,7 +130,6 @@ function SectionPage() {
       <InstallAppButton />
       <BalanceCard />
       <DataCampaignBanner />
-      <WelcomeAirtimeModal />
       <FeaturedMarketDeals />
       <CustomerAnnouncementPopup />
       <div className="grid grid-cols-4 gap-3 sm:grid-cols-8">
@@ -163,5 +162,15 @@ function SectionPage() {
       <h2 className="font-display text-lg font-semibold">Recent transactions</h2>
       <TransactionList limit={2} />
     </div>
+  );
+}
+
+
+function SectionPage() {
+  return (
+    <>
+      <WelcomeAirtimeModal />
+      <SectionPageContent />
+    </>
   );
 }
