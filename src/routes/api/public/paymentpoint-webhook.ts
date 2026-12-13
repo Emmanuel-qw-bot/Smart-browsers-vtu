@@ -28,7 +28,9 @@ export const Route = createFileRoute("/api/public/paymentpoint-webhook")({
           && (parsed.notification_status ?? "payment_successful").toLowerCase() === "payment_successful";
         if (!ok) return Response.json({ received: true });
         const paidKobo = Math.round(parsed.amount_paid * 100);
-        const creditKobo = Math.round((parsed.settlement_amount ?? parsed.amount_paid) * 100);
+        // Apply a 0.5% flat fee with no cap; the wallet receives 99.5% of the payment.
+        const calculatedFeeKobo = Math.round(paidKobo * 0.005);
+        const creditKobo = Math.max(0, paidKobo - calculatedFeeKobo);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { error } = await (supabaseAdmin.rpc as unknown as (n: string, a: object) => Promise<{ error: unknown }>)("credit_paymentpoint_deposit", {
           _transaction_id: parsed.transaction_id, _account_number: parsed.receiver.account_number,
