@@ -5,6 +5,7 @@ import { Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
+  attachBigisubWelcomeProviderReference,
   getPendingWelcomeAirtimeClaims,
   requeryWelcomeAirtimeClaim,
 } from "@/lib/welcome-airtime.functions";
@@ -73,10 +74,18 @@ export function PendingWelcomeAirtimeClaims() {
             {row.provider_message && <p className="break-words text-xs text-muted-foreground">{row.provider_message}</p>}
             <p className="text-xs text-muted-foreground">Created: {new Date(row.created_at).toLocaleString("en-NG")}</p>
             {row.provider_adapter === "bigisub" && (
-              <Button type="button" size="sm" variant="outline" disabled={busyId === row.id || !row.provider_reference} onClick={() => void checkBigisub(row.id)}>
-                {busyId === row.id ? <Loader2 className="mr-2 size-4 animate-spin" /> : <RefreshCw className="mr-2 size-4" />}
-                Recheck Bigisub status
-              </Button>
+              <>
+                {!row.provider_reference && (
+                  <AttachBigisubReference
+                    claimId={row.id}
+                    onAttached={() => queryClient.invalidateQueries({ queryKey: ["admin", "pending-welcome-airtime"] })}
+                  />
+                )}
+                <Button type="button" size="sm" variant="outline" disabled={busyId === row.id || !row.provider_reference} onClick={() => void checkBigisub(row.id)}>
+                  {busyId === row.id ? <Loader2 className="mr-2 size-4 animate-spin" /> : <RefreshCw className="mr-2 size-4" />}
+                  Recheck Bigisub status
+                </Button>
+              </>
             )}
           </article>
         ))}
@@ -85,3 +94,44 @@ export function PendingWelcomeAirtimeClaims() {
   );
 }
 
+
+function AttachBigisubReference({ claimId, onAttached }: { claimId: string; onAttached: () => void }) {
+  const attach = useServerFn(attachBigisubWelcomeProviderReference);
+  const [reference, setReference] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || reference.trim().length < 2) return;
+    setBusy(true);
+    try {
+      const result = await attach({ data: { claimId, providerReference: reference.trim() } });
+      toast.success(result.message);
+      setReference("");
+      onAttached();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not attach the Bigisub transaction ID.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-wrap gap-2">
+      <input
+        value={reference}
+        onChange={(event) => setReference(event.target.value)}
+        placeholder="Bigisub transaction ID"
+        aria-label="Bigisub transaction ID"
+        minLength={2}
+        maxLength={160}
+        required
+        className="min-w-0 flex-1 rounded-lg border bg-background px-3 py-2 text-sm"
+      />
+      <Button type="submit" size="sm" variant="outline" disabled={busy || reference.trim().length < 2}>
+        {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
+        Attach ID
+      </Button>
+    </form>
+  );
+}
