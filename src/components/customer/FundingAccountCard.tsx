@@ -50,6 +50,12 @@ export function FundingAccountCard() {
         throw new Error("The account details could not be loaded. Refresh or contact support before transferring.");
       }
       toast.success("Your permanent PalmPay funding account is ready.");
+
+      // Notify the welcome gift modal that the permanent account is issued.
+      try {
+        sessionStorage.removeItem("sbr_welcome_bonus_session_dismissed");
+        window.dispatchEvent(new CustomEvent("sbr:funding-account-created"));
+      } catch {}
     } catch (error) {
       const message = "Failed to create virtual account details. Please try again shortly or contact support.";
       setCreationError(message);
