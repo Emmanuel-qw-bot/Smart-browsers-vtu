@@ -130,8 +130,8 @@ export function DataCampaignBanner() {
             {discount > 0 && <span className="rounded-full bg-lime-300 px-2 py-1 text-[11px] font-black text-emerald-950">{discount}% OFF</span>}
           </div>
         </div>
-        <div className="flex max-w-40 items-center justify-self-end gap-2 text-right text-xs font-semibold text-white/90 sm:text-sm">
-          <Gift className="size-5 shrink-0" />
+        <div className="flex max-w-56 items-center justify-self-end gap-3 text-right text-3xl font-extrabold leading-tight text-white">
+          <Gift className="size-8 shrink-0" />
           <span>{left} of {campaign.total_slots} slots left</span>
         </div>
         <Button onClick={() => setOpen((value) => !value)} className="col-span-2 w-full bg-white font-bold text-emerald-800 hover:bg-emerald-50">
