@@ -51,7 +51,7 @@ export function CustomersTable() {
         supabase.from("profiles").select("id",{count:"exact",head:true}),
         supabase.from("profiles").select("id",{count:"exact",head:true}).gte("created_at",since),
         supabase.from("user_roles").select("user_id").eq("role","admin"),
-        supabase.from("customer_virtual_accounts").select("user_id, created_at"),
+        supabase.from("customer_virtual_accounts").select("user_id, account_number, account_name, bank_name, created_at").order("created_at", { ascending: false }).limit(1000),
       ]);
       if (list.error) throw list.error;
       if (total.error) throw total.error;
@@ -59,7 +59,17 @@ export function CustomersTable() {
       if (admins.error) throw admins.error;
       if (virtualAccounts.error) throw virtualAccounts.error;
       const virtualAccountByUser = Object.fromEntries((virtualAccounts.data??[]).map((account:any)=>[account.user_id,account.created_at]));
-      return {data:list.data??[],total:total.count??0,newToday:newToday.count??0,adminIds:(admins.data??[]).map((r:any)=>r.user_id as string),virtualAccountByUser};
+      const accountUserIds = [...new Set((virtualAccounts.data ?? []).map((account:any) => account.user_id as string))];
+      const accountProfiles = accountUserIds.length
+        ? await supabase.from("profiles").select("id, full_name, username, email, phone").in("id", accountUserIds)
+        : { data: [], error: null };
+      if (accountProfiles.error) throw accountProfiles.error;
+      const profileByUser = Object.fromEntries((accountProfiles.data ?? []).map((profile:any) => [profile.id, profile]));
+      const dedicatedAccounts = (virtualAccounts.data ?? []).map((account:any) => ({
+        ...account,
+        customer: profileByUser[account.user_id] ?? null,
+      }));
+      return {data:list.data??[],total:total.count??0,newToday:newToday.count??0,adminIds:(admins.data??[]).map((r:any)=>r.user_id as string),virtualAccountByUser,dedicatedAccounts};
     },
   });
   if (isLoading) return <div className="h-40 animate-pulse rounded-2xl bg-card" />;
@@ -87,6 +97,25 @@ export function CustomersTable() {
       <div className="rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">Dedicated accounts created</p><p className="mt-1 text-2xl font-bold">{Object.keys(data.virtualAccountByUser).length.toLocaleString()}</p></div>
       <div className="rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">Latest shown</p><p className="mt-1 text-2xl font-bold">{customers.length}</p></div>
     </div>
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div><h3 className="text-base font-bold">Customers with dedicated virtual accounts</h3><p className="text-xs text-muted-foreground">Actual issued account numbers recorded in the dedicated-account register.</p></div>
+        <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">{(data.dedicatedAccounts ?? []).length} accounts</span>
+      </div>
+      {!data.dedicatedAccounts?.length ? <div className="rounded-2xl border border-dashed bg-card p-6 text-center text-sm text-muted-foreground">No issued dedicated accounts were found in the account register.</div> :
+      <div className="overflow-x-auto rounded-2xl bg-card shadow-soft"><table className="w-full min-w-[760px] text-left text-sm">
+        <thead className="bg-muted text-xs text-muted-foreground"><tr>{["Customer","Username","Email","Account number","Account name","Bank","Created"].map((h)=><th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
+        <tbody>{data.dedicatedAccounts.map((account:any)=><tr key={account.user_id} className="border-t">
+          <td className="px-4 py-3 font-medium">{account.customer?.full_name || "Customer"}</td>
+          <td className="px-4 py-3">{account.customer?.username ? `@${account.customer.username}` : "—"}</td>
+          <td className="px-4 py-3">{account.customer?.email || "—"}</td>
+          <td className="px-4 py-3 font-mono font-bold tracking-wide">{account.account_number}</td>
+          <td className="px-4 py-3">{account.account_name || "—"}</td>
+          <td className="px-4 py-3">{account.bank_name || "—"}</td>
+          <td className="px-4 py-3 whitespace-nowrap">{account.created_at ? new Date(account.created_at).toLocaleString("en-NG", { dateStyle:"medium", timeStyle:"short" }) : "—"}</td>
+        </tr>)}</tbody>
+      </table></div>}
+    </section>
     {customers.length===0 ? <div className="rounded-2xl bg-card p-8 text-center text-sm text-muted-foreground">No customers have registered yet.</div> :
     <div className="overflow-x-auto rounded-2xl bg-card shadow-soft"><table className="w-full min-w-[820px] text-left text-sm">
       <thead className="bg-muted text-xs text-muted-foreground"><tr>{["Full name","Username","Email","Phone","Referral code","Source","Email verified","Phone verified","Joined (date & time)","Dedicated account","History","Admin controls"].map((h,i)=><th key={i} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
