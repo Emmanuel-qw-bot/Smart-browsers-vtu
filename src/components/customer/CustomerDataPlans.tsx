@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getCustomerProducts, getRecentPurchaseRecipients, purchaseData } from "@/lib/vtu.functions";
 import { PurchaseSuccessDialog, type PurchaseReceipt } from "@/components/customer/PurchaseSuccessDialog";
+import { NetworkStabilityCard } from "@/components/customer/NetworkStabilityCard";
 
 type DataProduct = {
   id: string;
@@ -126,6 +127,8 @@ export function CustomerDataPlans() {
           </div>
         </div>
       </div>
+
+      <NetworkStabilityCard networkName={network} />
 
       <div className="flex gap-2 overflow-x-auto pb-2" aria-label="Data plan categories">
         {PLAN_CATEGORIES.map((item) => <button key={item} type="button" onClick={() => { setCategory(item); setSelectedId(null); }} aria-pressed={category === item} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${category === item ? "border-amber-500 bg-amber-50 text-amber-700" : "border-border bg-muted/40 text-muted-foreground hover:bg-muted"}`}>{item}</button>)}
