@@ -119,8 +119,8 @@ export function DataCampaignBanner() {
           </svg> {remainingTime(campaign.ends_at, now)}
         </div>
       </div>
-      <div className="relative mt-3 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
-        <div>
+      <div className="relative mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-5">
+        <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-100">{campaign.network_name} · Limited slots</p>
           <h2 className="mt-1 text-2xl font-black leading-tight">{campaign.plan_name}</h2>
           <p className="mt-1 text-sm text-white/85">{campaign.plan_size_mb >= 1024 ? `${(campaign.plan_size_mb / 1024).toFixed(campaign.plan_size_mb % 1024 ? 1 : 0)}GB` : `${campaign.plan_size_mb}MB`} data bundle</p>
@@ -130,12 +130,13 @@ export function DataCampaignBanner() {
             {discount > 0 && <span className="rounded-full bg-lime-300 px-2 py-1 text-[11px] font-black text-emerald-950">{discount}% OFF</span>}
           </div>
         </div>
-        <div className="flex flex-col gap-2 sm:min-w-36">
-          <div className="flex items-center gap-2 text-xs font-semibold text-white/85"><Gift className="size-4" /> {left} of {campaign.total_slots} slots left</div>
-          <Button onClick={() => setOpen((value) => !value)} className="bg-white font-bold text-emerald-800 hover:bg-emerald-50">
-            {open ? "Close" : "Grab this deal"}
-          </Button>
+        <div className="flex max-w-40 items-center justify-self-end gap-2 text-right text-xs font-semibold text-white/90 sm:text-sm">
+          <Gift className="size-5 shrink-0" />
+          <span>{left} of {campaign.total_slots} slots left</span>
         </div>
+        <Button onClick={() => setOpen((value) => !value)} className="col-span-2 w-full bg-white font-bold text-emerald-800 hover:bg-emerald-50">
+          {open ? "Close" : "Grab this deal"}
+        </Button>
       </div>
       {open && (
         <form onSubmit={submitPurchase} className="relative mt-4 space-y-3 rounded-2xl border border-white/20 bg-black/10 p-3 sm:p-4">
