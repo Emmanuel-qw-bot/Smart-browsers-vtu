@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS public.welcome_airtime_claims (
   phone text NOT NULL CHECK (phone ~ '^0[789][01][0-9]{8}$'),
   network_name text NOT NULL CHECK (network_name IN ('MTN','Glo','Airtel','9mobile')),
   amount_kobo bigint NOT NULL DEFAULT 10000 CHECK (amount_kobo = 10000),
-  provider_adapter text CHECK (provider_adapter IN ('arewabundle','bigisub')),
+  provider_adapter text CHECK (provider_adapter IS NULL OR provider_adapter = 'bigisub'),
   provider_reference text,
   provider_message text,
   last_checked_at timestamptz,
@@ -185,6 +185,9 @@ DECLARE
 BEGIN
   IF _status NOT IN ('pending','uncertain','successful','failed') THEN
     RAISE EXCEPTION 'Invalid welcome airtime claim status.';
+  END IF;
+  IF _provider_adapter IS NOT NULL AND _provider_adapter <> 'bigisub' THEN
+    RAISE EXCEPTION 'Welcome airtime delivery is Bigisub-only.';
   END IF;
   SELECT * INTO v_claim FROM public.welcome_airtime_claims
   WHERE id = _claim_id FOR UPDATE;
