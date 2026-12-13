@@ -10,6 +10,7 @@ import { WeekendGiveawaySettings, weekendGiveawayQuery } from "@/components/admi
 import { AnnouncementSettings } from "@/components/admin/AnnouncementSettings";
 import { PendingBigisubTransactions } from "@/components/admin/PendingBigisubTransactions";
 import { PendingVtuPurchaseMonitoring } from "@/components/admin/PendingVtuPurchaseMonitoring";
+import { PendingWelcomeAirtimeClaims } from "@/components/admin/PendingWelcomeAirtimeClaims";
 import { AdminAirtimeCash } from "@/components/admin/AdminAirtimeCash";
 import { AdminReferralSettings } from "@/components/admin/AdminReferralSettings";
 import { VendorSubscriptionSettings } from "@/components/admin/VendorSubscriptionSettings";
@@ -53,7 +54,7 @@ function AdminSection() {
   if (slug === "vtu-providers" || slug === "products-pricing") return <PageScaffold item={item} live><ProviderControl /></PageScaffold>;
   if (slug === "customers") return <PageScaffold item={item} live><CustomersTable /></PageScaffold>;
   if (slug === "customer-activity") return <PageScaffold item={item} live><AdminCustomerActivity /></PageScaffold>;
-  if (slug === "wallet-management" || slug === "transactions") return <PageScaffold item={item} live><div className="space-y-5"><WalletsTable /><PendingVtuPurchaseMonitoring /><PendingBigisubTransactions /></div></PageScaffold>;
+  if (slug === "wallet-management" || slug === "transactions") return <PageScaffold item={item} live><div className="space-y-5"><WalletsTable /><PendingVtuPurchaseMonitoring /><PendingBigisubTransactions /><PendingWelcomeAirtimeClaims /></div></PageScaffold>;
   if (slug === "welcome-bonus") return <PageScaffold item={item} live><WelcomeBonusSettings /></PageScaffold>;
   if (slug === "referral-settings") return <PageScaffold item={item} live><AdminReferralSettings /></PageScaffold>;
   if (slug === "support-settings") return <PageScaffold item={item} live><SupportSettings /><HomepageSlidesSettings /></PageScaffold>;
