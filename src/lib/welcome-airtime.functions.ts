@@ -383,3 +383,49 @@ export const attachBigisubWelcomeProviderReference = createServerFn({ method: "P
     if (updateError || !updated) throw new Error("Could not attach this Bigisub transaction ID. Refresh the review queue and check the record.");
     return { saved: true, message: "Bigisub transaction ID attached. You can now recheck its status." };
   });
+
+export const getAdminWelcomeCampaign = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireWelcomeAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data, error } = await db
+      .from("welcome_airtime_campaigns")
+      .select("id, is_active, total_slots, claimed_slots, airtime_amount_kobo, updated_at")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) throw new Error("Could not load welcome airtime campaign.");
+    return data;
+  });
+
+export const saveAdminWelcomeCampaign = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({
+      id: z.string().uuid(),
+      isActive: z.boolean(),
+      totalSlots: z.number().int().min(1).max(5000),
+      airtimeAmountNaira: z.number().int().min(50).max(2000),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await requireWelcomeAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+
+    const { error } = await db
+      .from("welcome_airtime_campaigns")
+      .update({
+        is_active: data.isActive,
+        total_slots: data.totalSlots,
+        airtime_amount_kobo: data.airtimeAmountNaira * 100,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", data.id);
+
+    if (error) throw new Error(error.message);
+    return { success: true };
+  });
