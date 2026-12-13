@@ -126,7 +126,7 @@ export function DataCampaignBanner() {
           <p className="mt-1 text-sm text-white/85">{campaign.plan_size_mb >= 1024 ? `${(campaign.plan_size_mb / 1024).toFixed(campaign.plan_size_mb % 1024 ? 1 : 0)}GB` : `${campaign.plan_size_mb}MB`} data bundle</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="text-2xl font-extrabold">{naira(campaign.promo_price_kobo)}</span>
-            <span className="text-sm text-white/65 line-through">{naira(campaign.normal_price_kobo)}</span>
+            <span className="text-base font-semibold text-white/95 line-through decoration-white decoration-2">{naira(campaign.normal_price_kobo)}</span>
             {discount > 0 && <span className="rounded-full bg-lime-300 px-2 py-1 text-[11px] font-black text-emerald-950">{discount}% OFF</span>}
           </div>
         </div>
