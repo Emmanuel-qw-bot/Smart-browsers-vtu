@@ -81,7 +81,7 @@ SET search_path = public
 AS $$
 DECLARE
   v_user uuid := auth.uid();
-  v_phone text := regexp_replace(coalesce(_phone,''), '\\D', '', 'g');
+  v_phone text := regexp_replace(coalesce(_phone,''), E'\\D', '', 'g');
   v_identity_id uuid;
   v_campaign public.welcome_airtime_campaigns%ROWTYPE;
   v_existing public.welcome_airtime_claims%ROWTYPE;
