@@ -38,60 +38,60 @@ export function HomepageOffersSection() {
   if (!welcome && !campaign) return null;
 
   return (
-    <section aria-label="Current Smart Browsers offers" className="mt-5 grid gap-3 sm:grid-cols-2">
+    <section aria-label="Current Smart Browsers offers" className="mt-3 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-3">
       {welcome && (
-        <article className="relative overflow-hidden rounded-2xl border border-amber-300/70 bg-gradient-to-br from-emerald-950 via-emerald-800 to-green-700 p-4 text-white shadow-lg">
-          <div className="pointer-events-none absolute -right-8 -top-10 size-32 rounded-full bg-lime-300/20 blur-2xl" />
-          <div className="relative flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider">
-              <Gift className="size-3.5" /> New customer gift
+        <article className="relative min-w-0 overflow-hidden rounded-xl border border-amber-300/70 bg-gradient-to-br from-emerald-950 via-emerald-800 to-green-700 p-2.5 text-white shadow-md sm:rounded-2xl sm:p-4 sm:shadow-lg">
+          <div className="pointer-events-none absolute -right-8 -top-10 size-20 rounded-full bg-lime-300/20 blur-xl sm:size-32 sm:blur-2xl" />
+          <div className="relative flex items-center justify-between gap-1">
+            <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-white/15 px-1.5 py-1 text-[8px] font-extrabold uppercase tracking-wide sm:gap-1.5 sm:px-2.5 sm:text-[10px]">
+              <Gift className="size-3 shrink-0 sm:size-3.5" /> New customer gift
             </span>
-            <Sparkles className="size-5 text-lime-200" />
+            <Sparkles className="size-4 shrink-0 text-lime-200 sm:size-5" />
           </div>
-          <p className="relative mt-3 text-xs font-semibold uppercase tracking-widest text-emerald-100">Free welcome airtime</p>
-          <p className="relative mt-0.5 text-3xl font-black tracking-tight">{naira(welcome.amountKobo)}</p>
-          <div className="relative mt-3 flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-black/10 px-3 py-2">
-            <span className="text-xs font-semibold text-white/90">Welcome gift slots</span>
-            <strong className="text-sm tabular-nums">{welcome.remainingSlots} / {welcome.totalSlots} left</strong>
+          <p className="relative mt-2 text-[8px] font-semibold uppercase tracking-wide text-emerald-100 sm:mt-3 sm:text-xs sm:tracking-widest">Free airtime</p>
+          <p className="relative mt-0.5 text-xl font-black tracking-tight sm:text-3xl">{naira(welcome.amountKobo)}</p>
+          <div className="relative mt-2 flex flex-col items-start justify-between gap-0.5 rounded-lg border border-white/15 bg-black/10 px-2 py-1.5 sm:mt-3 sm:flex-row sm:items-center sm:gap-2 sm:rounded-xl sm:px-3 sm:py-2">
+            <span className="text-[8px] font-semibold text-white/90 sm:text-xs">Gift slots</span>
+            <strong className="text-[10px] font-bold tabular-nums sm:text-sm">{welcome.remainingSlots}/{welcome.totalSlots} left</strong>
           </div>
-          <p className="relative mt-2 text-[11px] leading-relaxed text-white/75">For eligible new customers while campaign slots last. Terms apply.</p>
-          <Link to="/signup" className="relative mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-lime-300 px-4 py-2.5 text-sm font-extrabold text-emerald-950 transition hover:bg-lime-200">
-            Create account <ArrowRight className="size-4" />
+          <p className="relative mt-1.5 text-[8px] leading-snug text-white/75 sm:mt-2 sm:text-[11px] sm:leading-relaxed">For eligible new customers while campaign slots last. Terms apply.</p>
+          <Link to="/signup" className="relative mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-lime-300 px-2 py-2 text-[9px] font-extrabold text-emerald-950 transition hover:bg-lime-200 sm:mt-3 sm:gap-2 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-sm">
+            Join now <ArrowRight className="size-3 sm:size-4" />
           </Link>
         </article>
       )}
 
       {campaign && (
-        <article className="relative overflow-hidden rounded-2xl border border-emerald-300/70 bg-gradient-to-br from-green-700 via-emerald-700 to-teal-800 p-4 text-white shadow-lg">
-          <div className="pointer-events-none absolute -right-8 -top-10 size-32 rounded-full bg-lime-200/20 blur-2xl" />
+        <article className="relative min-w-0 overflow-hidden rounded-xl border border-emerald-300/70 bg-gradient-to-br from-green-700 via-emerald-700 to-teal-800 p-2.5 text-white shadow-md sm:rounded-2xl sm:p-4 sm:shadow-lg">
+          <div className="pointer-events-none absolute -right-8 -top-10 size-20 rounded-full bg-lime-200/20 blur-xl sm:size-32 sm:blur-2xl" />
           <div className="relative flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider">
-              <Flame className="size-3.5" /> Data campaign
+              <Flame className="size-3 shrink-0 sm:size-3.5" /> Data campaign
             </span>
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-white/85">
-              <Clock3 className="size-3.5" /> {timeLeft(campaign.endsAt, now)}
+            <span className="inline-flex items-center gap-1 text-[8px] font-semibold text-white/85 sm:text-[10px]">
+              <Clock3 className="size-3 shrink-0 sm:size-3.5" /> {timeLeft(campaign.endsAt, now)}
             </span>
           </div>
-          <p className="relative mt-3 text-xs font-semibold uppercase tracking-widest text-emerald-100">{campaign.networkName} · Limited slots</p>
-          <p className="relative mt-0.5 text-xl font-black leading-tight">{campaign.planName}</p>
-          <p className="relative mt-0.5 text-xs text-white/80">
+          <p className="relative mt-2 text-[8px] font-semibold uppercase tracking-wide text-emerald-100 sm:mt-3 sm:text-xs sm:tracking-widest">{campaign.networkName} · Data campaign</p>
+          <p className="relative mt-0.5 text-sm font-black leading-tight sm:text-xl">{campaign.planName}</p>
+          <p className="relative mt-0.5 text-[8px] text-white/80 sm:text-xs">
             {campaign.planSizeMb >= 1024 ? `${(campaign.planSizeMb / 1024).toFixed(campaign.planSizeMb % 1024 ? 1 : 0)}GB` : `${campaign.planSizeMb}MB`} data bundle
           </p>
-          <div className="relative mt-2 flex flex-wrap items-baseline gap-2">
-            <strong className="text-2xl font-black">{naira(campaign.promoPriceKobo)}</strong>
-            <span className="text-sm font-semibold text-white/75 line-through decoration-white/90 decoration-2">{naira(campaign.normalPriceKobo)}</span>
+          <div className="relative mt-1 flex flex-wrap items-baseline gap-1 sm:mt-2 sm:gap-2">
+            <strong className="text-lg font-black sm:text-2xl">{naira(campaign.promoPriceKobo)}</strong>
+            <span className="text-[9px] font-semibold text-white/75 line-through decoration-white/90 decoration-2 sm:text-sm">{naira(campaign.normalPriceKobo)}</span>
             {campaign.normalPriceKobo > campaign.promoPriceKobo && (
-              <span className="rounded-full bg-lime-300 px-2 py-0.5 text-[10px] font-black text-emerald-950">
+              <span className="rounded-full bg-lime-300 px-1.5 py-0.5 text-[8px] font-black text-emerald-950 sm:px-2 sm:text-[10px]">
                 {Math.round((1 - campaign.promoPriceKobo / campaign.normalPriceKobo) * 100)}% OFF
               </span>
             )}
           </div>
-          <div className="relative mt-2 flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-black/10 px-3 py-2">
-            <span className="text-xs font-semibold text-white/90">Campaign slots</span>
-            <strong className="text-sm tabular-nums">{campaign.remainingSlots} / {campaign.totalSlots} left</strong>
+          <div className="relative mt-2 flex flex-col items-start justify-between gap-0.5 rounded-lg border border-white/15 bg-black/10 px-2 py-1.5 sm:flex-row sm:items-center sm:gap-2 sm:rounded-xl sm:px-3 sm:py-2">
+            <span className="text-xs font-semibold text-white/90">Slots</span>
+            <strong className="text-sm tabular-nums">{campaign.remainingSlots}/{campaign.totalSlots} left</strong>
           </div>
-          <Link to="/signup" className="relative mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-extrabold text-emerald-800 transition hover:bg-emerald-50">
-            Sign up to access offer <ArrowRight className="size-4" />
+          <Link to="/signup" className="relative mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-white px-2 py-2 text-[9px] font-extrabold text-emerald-800 transition hover:bg-emerald-50 sm:mt-3 sm:gap-2 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-sm">
+            {campaign.soldOut ? "Sold out" : "View offer"} <ArrowRight className="size-3 sm:size-4" />
           </Link>
         </article>
       )}
