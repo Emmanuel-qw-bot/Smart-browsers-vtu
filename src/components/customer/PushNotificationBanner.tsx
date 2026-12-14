@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 // Smart Browsers VAPID public key. The matching private key must remain server-side.
 const VAPID_PUBLIC_KEY =
-  "-BLlY1bytNbDkCjYQPMG1BYC2hlOlVz7tQP7IXGsQoNTspcCHz3ufHsCi2H8AKpH7fN5jM2mm4dCUgBvD1QmHcv0";
+  "BLlY1bytNbDkCjYQPMG1BYC2hlOlVz7tQP7IXGsQoNTspcCHz3ufHsCi2H8AKpH7fN5jM2mm4dCUgBvD1QmHcv0";
 
 function urlBase64ToUint8Array(base64String: string) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
