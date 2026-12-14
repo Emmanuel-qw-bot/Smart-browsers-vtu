@@ -6,6 +6,7 @@ import {
   createPrivateKey,
   createPublicKey,
   sign,
+  randomBytes,
 } from "node:crypto";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -89,7 +90,7 @@ function encryptPayload(p256dh: string, auth: string, payload: string): Buffer {
   ]);
   const inputKeyMaterial = hkdfExpand(authPrk, keyInfo, 32);
 
-  const salt = Buffer.from(crypto.getRandomValues(new Uint8Array(16)));
+  const salt = randomBytes(16);
   const contentPrk = hkdfExtract(salt, inputKeyMaterial);
   const cek = hkdfExpand(contentPrk, Buffer.from("Content-Encoding: aes128gcm\0", "utf8"), 16);
   const nonce = hkdfExpand(contentPrk, Buffer.from("Content-Encoding: nonce\0", "utf8"), 12);
