@@ -23,12 +23,10 @@ export const getPublicHomepageOffers = createServerFn({ method: "GET" })
         .limit(10),
     ]);
 
-    if (welcomeResult.error || dataResult.error) {
-      // Keep the public homepage usable if campaign data is temporarily unavailable.
-      return { welcome: null, dataCampaign: null };
-    }
+    if (welcomeResult.error) console.error("[homepage offers] Welcome campaign query failed:", welcomeResult.error.message);
+    if (dataResult.error) console.error("[homepage offers] Data campaign query failed:", dataResult.error.message);
 
-    const rawWelcome = welcomeResult.data;
+    const rawWelcome = welcomeResult.error ? null : welcomeResult.data;
     const welcomeRemaining = rawWelcome
       ? Math.max(0, Number(rawWelcome.total_slots) - Number(rawWelcome.claimed_slots))
       : 0;
@@ -41,9 +39,7 @@ export const getPublicHomepageOffers = createServerFn({ method: "GET" })
         }
       : null;
 
-    const rawData = (dataResult.data ?? []).find((campaign: any) =>
-      Number(campaign.claimed_slots) < Number(campaign.total_slots),
-    );
+    const rawData = (dataResult.error ? [] : (dataResult.data ?? []))[0] ?? null;
     const dataCampaign = rawData ? {
       id: rawData.id,
       networkName: rawData.network_name,
@@ -54,6 +50,7 @@ export const getPublicHomepageOffers = createServerFn({ method: "GET" })
       totalSlots: Number(rawData.total_slots),
       claimedSlots: Number(rawData.claimed_slots),
       remainingSlots: Math.max(0, Number(rawData.total_slots) - Number(rawData.claimed_slots)),
+      soldOut: Number(rawData.claimed_slots) >= Number(rawData.total_slots),
       endsAt: rawData.ends_at,
     } : null;
 
