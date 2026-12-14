@@ -12,7 +12,40 @@ export function CustomerShell({ children }: { children: ReactNode }) {
   const { section } = useParams({ strict: false }) as { section?: string };
   const [open, setOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
-  useEffect(() => { let channel: any; let poll: number | undefined; let alive = true; (async () => { const {data:userData}=await supabase.auth.getUser(); const userId=userData.user?.id; if(!userId||!alive)return; const refresh=async()=>{const {count,error}=await supabase.from("user_notifications" as any).select("id",{count:"exact",head:true}).is("read_at",null);if(!error&&alive)setUnreadCount(count??0);}; await refresh(); poll=window.setInterval(refresh,30000); channel=supabase.channel("notification-count").on("postgres_changes",{event:"*",schema:"public",table:"user_notifications",filter:"user_id=eq."+userId},refresh).subscribe(); })(); return()=>{alive=false;window.clearInterval(poll);if(channel)supabase.removeChannel(channel);}; },[]);
+  useEffect(() => { let channel: any; let poll: number | undefined; let alive = true; (async () => { const {data:userData}=await supabase.auth.getUser(); const userId=userData.user?.id; if(!userId||!alive)return; const refresh=async()=>{const {count,error}=await supabase.from("user_notifications" as any).select("id",{count:"exact",head:true}).is("read_at",null);if(!error&&alive)setUnreadCount(count??0);}; await refresh(); poll=window.setInterval(refresh,30000); channel = supabase
+        .channel("notification-count")
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "user_notifications",
+            filter: "user_id=eq." + userId,
+          },
+          (payload: any) => {
+            void refresh();
+            if (
+              payload.eventType === "INSERT" &&
+              typeof window !== "undefined" &&
+              "Notification" in window &&
+              Notification.permission === "granted" &&
+              "serviceWorker" in navigator
+            ) {
+              void navigator.serviceWorker.ready.then((registration) =>
+                registration.showNotification(payload.new?.title || "Smart Browsers Alert", {
+                  body: payload.new?.message || "You have a new update.",
+                  icon: "/smart-browsers-icon.svg",
+                  badge: "/smart-browsers-icon.svg",
+                  vibrate: [200, 100, 200],
+                  data: { url: payload.new?.action_path || "/app/notifications" },
+                })
+              ).catch(() => {
+                // Keep realtime in-app updates working if the OS notification fails.
+              });
+            }
+          },
+        )
+        .subscribe(); })(); return()=>{alive=false;window.clearInterval(poll);if(channel)supabase.removeChannel(channel);}; },[]);
   useEffect(() => {
     let timer: number | undefined;
     let alive = true;
