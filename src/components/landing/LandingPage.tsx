@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowRight, CheckCircle2, Gift, ShieldCheck, Wifi, Smartphone, Store, Users, Zap, Wallet, MessageCircle, Mail, MapPin, Phone, Sparkles } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { HomepageSlideshow } from "./HomepageSlideshow";
+import { HomepageOffersSection } from "./HomepageOffersSection";
 
 type PublicBusiness = {
   business_name: string;
@@ -110,12 +111,13 @@ export function LandingPage() {
       <section className="relative isolate">
         <div className="pointer-events-none absolute -left-28 top-10 size-72 rounded-full bg-primary/10 blur-3xl" />
         <div className="pointer-events-none absolute -right-28 bottom-0 size-80 rounded-full bg-emerald-300/20 blur-3xl" />
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-2">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-10 sm:px-8 sm:py-16 lg:grid-cols-2">
           <div data-reveal className="scroll-reveal">
             <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-sm font-bold text-primary"><Sparkles className="size-4" /> Browse more. Spend less.</p>
             <h1 className="font-display text-4xl font-extrabold leading-[1.08] sm:text-6xl">Your everyday digital services, <span className="text-primary">made simpler.</span></h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">Data, airtime, rewards and handy tools for everyday life — all in one place with Smart Browsers.</p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <HomepageOffersSection />
+            <div className="mt-5 flex flex-wrap gap-3">
               <Link to="/signup" className="inline-flex items-center gap-2 rounded-2xl bg-primary px-5 py-3.5 font-bold text-primary-foreground shadow-brand transition hover:-translate-y-0.5">Create Account <ArrowRight className="size-4" /></Link>
               <Link to="/login" className="rounded-2xl border bg-card px-5 py-3.5 font-bold transition hover:-translate-y-0.5">Login</Link>
             </div>
