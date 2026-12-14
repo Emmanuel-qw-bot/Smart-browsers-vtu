@@ -23,6 +23,7 @@ import { FeaturedMarketDeals } from "@/components/customer/FeaturedMarketDeals";
 import { DataCampaignBanner } from "@/components/customer/DataCampaignBanner";
 import { WelcomeAirtimeModal } from "@/components/customer/WelcomeAirtimeModal";
 import { InstallAppButton } from "@/components/customer/InstallAppButton";
+import { PushNotificationBanner } from "@/components/customer/PushNotificationBanner";
 import { VendorSubscriptions } from "@/components/customer/VendorSubscriptions";
 import { CustomerDataLockVault } from "@/components/customer/CustomerDataLockVault";
 import { SocialDataWallet } from "@/components/customer/SocialDataWallet";
@@ -128,6 +129,7 @@ function SectionPageContent() {
     <div className="mx-auto w-full max-w-5xl space-y-5 animate-rise">
       <DashboardWelcome />
       <InstallAppButton />
+      <PushNotificationBanner />
       <BalanceCard />
       <DataCampaignBanner />
       <FeaturedMarketDeals />
