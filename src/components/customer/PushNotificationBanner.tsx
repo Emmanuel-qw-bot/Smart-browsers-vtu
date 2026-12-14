@@ -2,50 +2,140 @@ import { useEffect, useState } from "react";
 import { Bell, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+
+// Smart Browsers VAPID public key. The matching private key must remain server-side.
+const VAPID_PUBLIC_KEY =
+  "BK3iZj1wWCdrkUiEl0OJSJ1hLXJnJBQri9inRdCUDHwW9xsiRnxtoD0iHGIxB5dG2go-AXCidYwfmiWZxrKRIQI";
+
+function urlBase64ToUint8Array(base64String: string) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+function arrayBufferToBase64(buffer: ArrayBuffer | null) {
+  if (!buffer) return "";
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return window.btoa(binary);
+}
 
 export function PushNotificationBanner() {
   const [supported, setSupported] = useState(false);
   const [permission, setPermission] = useState<NotificationPermission>("default");
   const [dismissed, setDismissed] = useState(false);
   const [requesting, setRequesting] = useState(false);
+  const [needsRegistration, setNeedsRegistration] = useState(false);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !("Notification" in window)) return;
-    setSupported(true);
-    setPermission(Notification.permission);
-    try {
-      setDismissed(sessionStorage.getItem("sbr_notifications_dismissed") === "true");
-    } catch {
-      // If session storage is unavailable, keep the prompt available.
+    let active = true;
+
+    async function checkSupportAndSubscription() {
+      if (
+        typeof window === "undefined" ||
+        !("Notification" in window) ||
+        !("serviceWorker" in navigator) ||
+        !("PushManager" in window)
+      ) return;
+
+      setSupported(true);
+      setPermission(Notification.permission);
+
+      try {
+        setDismissed(sessionStorage.getItem("sbr_notifications_dismissed") === "true");
+      } catch {
+        // Keep the prompt available if session storage is unavailable.
+      }
+
+      if (Notification.permission === "granted") {
+        try {
+          const registration = await navigator.serviceWorker.ready;
+          const subscription = await registration.pushManager.getSubscription();
+          if (active) setNeedsRegistration(!subscription);
+        } catch {
+          if (active) setNeedsRegistration(true);
+        }
+      }
     }
+
+    void checkSupportAndSubscription();
+    return () => { active = false; };
   }, []);
 
-  if (!supported || permission === "granted" || dismissed) return null;
+  if (!supported || dismissed || (permission === "granted" && !needsRegistration)) {
+    return null;
+  }
 
   async function handleEnable() {
-    if (!("Notification" in window)) return;
     setRequesting(true);
     try {
-      const result = await Notification.requestPermission();
+      const result = permission === "granted"
+        ? "granted"
+        : await Notification.requestPermission();
       setPermission(result);
 
-      if (result === "granted") {
-        if ("serviceWorker" in navigator) {
-          const registration = await navigator.serviceWorker.ready;
-          await registration.showNotification("Smart Browsers Notifications Active", {
-            body: "Notifications are enabled on this device.",
-            icon: "/smart-browsers-icon.svg",
-            badge: "/smart-browsers-icon.svg",
-            vibrate: [200, 100, 200],
-            data: { url: "/app/wallet" },
-          });
-        }
-        toast.success("Notifications enabled!");
-      } else if (result === "denied") {
-        toast.error("Notifications are blocked. You can enable them in your browser's site settings.");
+      if (result !== "granted") {
+        if (result === "denied") toast.error("Notifications blocked in Chrome settings.");
+        return;
       }
-    } catch {
-      toast.error("Could not enable notifications. Please try again.");
+
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      if (!user) {
+        toast.error("Please sign in before registering this phone for notifications.");
+        return;
+      }
+
+      const registration = await navigator.serviceWorker.ready;
+      let subscription = await registration.pushManager.getSubscription();
+
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+        });
+      }
+
+      const p256dh = arrayBufferToBase64(subscription.getKey("p256dh"));
+      const auth = arrayBufferToBase64(subscription.getKey("auth"));
+      if (!p256dh || !auth) {
+        throw new Error("This browser did not provide the required push encryption keys.");
+      }
+
+      const { error: saveError } = await (supabase.from("push_subscriptions" as any) as any).upsert(
+        {
+          user_id: user.id,
+          endpoint: subscription.endpoint,
+          p256dh,
+          auth,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "endpoint" }
+      );
+
+      if (saveError) throw saveError;
+
+      setNeedsRegistration(false);
+      toast.success("Notifications enabled and this phone registered!");
+      await registration.showNotification("Smart Browsers Notifications Active", {
+        body: "This phone is registered for Smart Browsers alerts.",
+        icon: "/smart-browsers-icon.svg",
+        badge: "/smart-browsers-icon.svg",
+        vibrate: [200, 100, 200],
+        data: { url: "/app/wallet" },
+      });
+    } catch (err) {
+      console.error("Push notification registration failed:", err);
+      toast.error("Could not register this phone. Please try again.");
     } finally {
       setRequesting(false);
     }
@@ -70,7 +160,7 @@ export function PushNotificationBanner() {
           <div>
             <p className="text-sm font-semibold">Enable Instant Phone Alerts</p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Get alerts when your wallet is credited or a service update arrives.
+              Register this phone to receive status-bar alerts for wallet and service updates.
             </p>
           </div>
         </div>
@@ -78,10 +168,11 @@ export function PushNotificationBanner() {
           <X className="size-4" />
         </button>
       </div>
+
       <div className="mt-3 flex items-center gap-2">
         <Button size="sm" onClick={handleEnable} disabled={requesting} className="gap-1.5 text-xs">
           <Check className="size-3.5" />
-          {requesting ? "Enabling…" : "Turn on Notifications"}
+          {requesting ? "Registering…" : permission === "granted" ? "Register This Phone" : "Turn on Notifications"}
         </Button>
         <button type="button" onClick={handleDismiss} className="px-2 py-1 text-xs text-muted-foreground hover:underline">
           Not now
