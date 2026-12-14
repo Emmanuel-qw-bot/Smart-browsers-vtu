@@ -58,5 +58,5 @@ export const getPublicHomepageOffers = createServerFn({ method: "GET" })
       endsAt: rawData.ends_at,
     } : null;
 
-    return { welcome, dataCampaign };
+    return { welcome, dataCampaign, dataCampaignStatus: dataResult.error ? "error" as const : dataCampaign ? "active" as const : "none" as const };
   });
