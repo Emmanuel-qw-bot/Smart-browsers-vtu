@@ -15,12 +15,14 @@ export const getPublicHomepageOffers = createServerFn({ method: "GET" })
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
+      // Read the campaign row as stored, then apply visibility rules in JS.
+      // This avoids silently losing the homepage card when PostgREST rejects
+      // an optional column selection or timestamp filter.
       db.from("data_campaigns")
-        .select("id,is_active,network_name,plan_name,plan_size_mb,promo_price_kobo,normal_price_kobo,total_slots,claimed_slots,ends_at")
+        .select("*")
         .eq("is_active", true)
-        .gt("ends_at", now)
         .order("created_at", { ascending: false })
-        .limit(10),
+        .limit(20),
     ]);
 
     if (welcomeResult.error) console.error("[homepage offers] Welcome campaign query failed:", welcomeResult.error.message);
@@ -39,7 +41,9 @@ export const getPublicHomepageOffers = createServerFn({ method: "GET" })
         }
       : null;
 
-    const rawData = (dataResult.error ? [] : (dataResult.data ?? []))[0] ?? null;
+    const rawData = (dataResult.error ? [] : (dataResult.data ?? [])).find((campaign: any) =>
+      campaign.ends_at && new Date(campaign.ends_at).getTime() > Date.now(),
+    ) ?? null;
     const dataCampaign = rawData ? {
       id: rawData.id,
       networkName: rawData.network_name,
