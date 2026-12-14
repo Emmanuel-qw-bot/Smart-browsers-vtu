@@ -25,6 +25,7 @@ export function HomepageOffersSection() {
     refetchInterval: 20_000,
     staleTime: 10_000,
     retry: false,
+    refetchOnWindowFocus: true,
   });
   const [now, setNow] = useState(() => Date.now());
 
@@ -35,7 +36,8 @@ export function HomepageOffersSection() {
 
   const welcome = data?.welcome;
   const campaign = data?.dataCampaign;
-  if (!welcome && !campaign) return null;
+  const campaignStatus = data?.dataCampaignStatus ?? "none";
+  if (!welcome && !campaign && campaignStatus === "none") return null;
 
   return (
     <section aria-label="Current Smart Browsers offers" className="mt-3 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-3">
@@ -57,6 +59,25 @@ export function HomepageOffersSection() {
           <p className="relative mt-1.5 text-[8px] leading-snug text-white/75 sm:mt-2 sm:text-[11px] sm:leading-relaxed">For eligible new customers while campaign slots last. Terms apply.</p>
           <Link to="/signup" className="relative mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-lime-300 px-2 py-2 text-[9px] font-extrabold text-emerald-950 transition hover:bg-lime-200 sm:mt-3 sm:gap-2 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-sm">
             Join now <ArrowRight className="size-3 sm:size-4" />
+          </Link>
+        </article>
+      )}
+
+      {!campaign && (
+        <article className="relative min-w-0 overflow-hidden rounded-xl border border-emerald-300/70 bg-gradient-to-br from-green-800 via-emerald-800 to-teal-900 p-2.5 text-white shadow-md sm:rounded-2xl sm:p-4 sm:shadow-lg">
+          <div className="relative flex items-center gap-1 rounded-full bg-white/15 px-1.5 py-1 text-[8px] font-extrabold uppercase tracking-wide sm:gap-1.5 sm:px-2.5 sm:text-[10px]">
+            <Flame className="size-3 shrink-0 sm:size-3.5" /> Data flash sale
+          </div>
+          <p className="relative mt-2 text-sm font-black leading-tight sm:mt-3 sm:text-xl">
+            {campaignStatus === "error" ? "Offer temporarily unavailable" : "New data deals coming soon"}
+          </p>
+          <p className="relative mt-1 text-[8px] leading-snug text-white/80 sm:text-xs sm:leading-relaxed">
+            {campaignStatus === "error"
+              ? "We're refreshing the campaign details. Please check again shortly."
+              : "Our limited-slot data offers will appear here as soon as a campaign is activated."}
+          </p>
+          <Link to="/signup" className="relative mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-white px-2 py-2 text-[9px] font-extrabold text-emerald-800 transition hover:bg-emerald-50 sm:mt-3 sm:gap-2 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-sm">
+            Explore Smart Browsers <ArrowRight className="size-3 sm:size-4" />
           </Link>
         </article>
       )}
