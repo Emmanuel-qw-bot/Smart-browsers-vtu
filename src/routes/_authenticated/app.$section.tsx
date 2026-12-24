@@ -129,11 +129,11 @@ function SectionPageContent() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 animate-rise">
       <DashboardWelcome />
+      <DataCampaignBanner />
       <InstallAppButton />
       <PushNotificationBanner />
       <BalanceCard />
       <DataWalletCard />
-      <DataCampaignBanner />
       <FeaturedMarketDeals />
       <CustomerAnnouncementPopup />
       <div className="grid grid-cols-4 gap-3 sm:grid-cols-8">
