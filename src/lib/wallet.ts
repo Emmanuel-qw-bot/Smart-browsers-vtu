@@ -55,7 +55,7 @@ export const myTransactionsQuery = (limit: number) =>
       if (!u.user) throw new Error("Not signed in");
       const { data, error } = await supabase
         .from("wallet_transactions")
-        .select("id, category, amount_kobo, balance_after_kobo, reference, description, created_at")
+        .select("id, category, wallet_type, amount_kobo, balance_after_kobo, reference, description, created_at")
         .eq("user_id", u.user.id)
         .order("created_at", { ascending: false })
         .limit(limit);
