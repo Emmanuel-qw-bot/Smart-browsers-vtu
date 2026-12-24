@@ -85,6 +85,7 @@ export function DataCampaignBanner() {
         queryClient.invalidateQueries({ queryKey: ["active-data-campaign"] }),
         queryClient.invalidateQueries({ queryKey: ["customer-wallet"] }),
         queryClient.invalidateQueries({ queryKey: ["wallet"] }),
+        queryClient.invalidateQueries({ queryKey: ["data-wallet"] }),
       ]);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not complete this purchase.");
@@ -145,7 +146,7 @@ export function DataCampaignBanner() {
             <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-white/15"><Smartphone className="size-5" /></div>
             <Input id="data-campaign-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="08012345678" value={phone} onChange={(event) => setPhone(event.target.value)} required minLength={10} maxLength={20} className="border-white/25 bg-white text-foreground placeholder:text-muted-foreground" />
           </div>
-          <p className="text-xs text-white/75">Your wallet will be charged once. Delivery is sent to the number entered above.</p>
+          <p className="text-xs text-white/75">You need verified transfers totaling ₦2,000+ today to unlock this offer. The promo price is charged to your Data Wallet. Delivery is sent to the number entered above.</p>
           <Button type="submit" disabled={busy || !phone.trim()} className="w-full bg-lime-300 font-bold text-emerald-950 hover:bg-lime-200">
             {busy ? <><Loader2 className="mr-2 size-4 animate-spin" /> Processing…</> : `Buy for ${naira(campaign.promo_price_kobo)}`}
           </Button>
