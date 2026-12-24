@@ -55,24 +55,28 @@ export const getActiveCampaign = createServerFn({ method: "GET" })
       .gt("ends_at", new Date().toISOString())
       .order("created_at", { ascending: false })
       .limit(20);
-    if (error) throw new Error("Could not load the active data campaign.");
-    const campaign = (data ?? []).find((item: any) => item.claimed_slots < item.total_slots) ?? null;
-    if (!campaign) return null;
-    const { data: entitlement, error: entitlementError } = await (context.supabase as any)
+    if (error) throw new Error("Could not load the active data campaigns.");
+    const campaigns = (data ?? []).filter((item: any) =>
+      Number(item.claimed_slots) < Number(item.total_slots)
+    );
+    if (!campaigns.length) return [];
+
+    const { data: entitlements, error: entitlementError } = await (context.supabase as any)
       .from("data_campaign_entitlements")
-      .select("id,qualifying_date")
+      .select("campaign_id,qualifying_date")
       .eq("user_id", context.userId)
-      .eq("campaign_id", campaign.id)
       .eq("status", "available")
-      .order("qualifying_date", { ascending: true })
-      .limit(1)
-      .maybeSingle();
+      .in("campaign_id", campaigns.map((item: any) => item.id));
     if (entitlementError) throw new Error("Could not verify your Data Promo eligibility.");
-    return {
+
+    const entitlementByCampaign = new Map(
+      (entitlements ?? []).map((item: any) => [item.campaign_id, item.qualifying_date])
+    );
+    return campaigns.map((campaign: any) => ({
       ...campaign,
-      promo_unlocked: !!entitlement,
-      qualifying_date: entitlement?.qualifying_date ?? null,
-    };
+      promo_unlocked: entitlementByCampaign.has(campaign.id),
+      qualifying_date: entitlementByCampaign.get(campaign.id) ?? null,
+    }));
   });
 
 export const getAdminCampaignData = createServerFn({ method: "GET" })
