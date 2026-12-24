@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { customerNav, findNav } from "@/config/navigation";
 import { PageScaffold } from "@/components/shared/PageScaffold";
 import { AccountPanel } from "@/components/customer/AccountPanel";
-import { BalanceCard, TransactionList, WalletPanel } from "@/components/customer/WalletPanel";
+import { BalanceCard, DataWalletCard, TransactionList, WalletPanel } from "@/components/customer/WalletPanel";
 import { CustomerProducts } from "@/components/customer/CustomerProducts";
 import { CustomerDataPlans } from "@/components/customer/CustomerDataPlans";
 import { CustomerSupport, customerSupportQuery } from "@/components/customer/CustomerSupport";
@@ -19,6 +19,7 @@ import { CustomerReferrals } from "@/components/customer/CustomerReferrals";
 import { CustomerSquadRecharge } from "@/components/customer/CustomerSquadRecharge";
 import { CustomerMiniShop } from "@/components/customer/CustomerMiniShop";
 import { FundingAccountCard } from "@/components/customer/FundingAccountCard";
+import { DepositAllocationPrompt } from "@/components/customer/DepositAllocationPrompt";
 import { FeaturedMarketDeals } from "@/components/customer/FeaturedMarketDeals";
 import { DataCampaignBanner } from "@/components/customer/DataCampaignBanner";
 import { WelcomeAirtimeModal } from "@/components/customer/WelcomeAirtimeModal";
@@ -131,6 +132,7 @@ function SectionPageContent() {
       <InstallAppButton />
       <PushNotificationBanner />
       <BalanceCard />
+      <DataWalletCard />
       <DataCampaignBanner />
       <FeaturedMarketDeals />
       <CustomerAnnouncementPopup />
@@ -172,6 +174,7 @@ function SectionPage() {
   return (
     <>
       <WelcomeAirtimeModal />
+      <DepositAllocationPrompt />
       <SectionPageContent />
     </>
   );
