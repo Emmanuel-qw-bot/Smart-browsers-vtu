@@ -221,7 +221,7 @@ CREATE TABLE IF NOT EXISTS public.data_campaign_entitlements (
   purchase_id uuid REFERENCES public.data_campaign_purchases(id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   redeemed_at timestamptz,
-  UNIQUE (user_id,campaign_id,qualifying_date)
+  UNIQUE (user_id,qualifying_date)
 );
 CREATE INDEX IF NOT EXISTS data_campaign_entitlements_available_idx
   ON public.data_campaign_entitlements(user_id,campaign_id,status,created_at);
@@ -311,7 +311,9 @@ BEGIN
       SELECT v_user,c.id,v_lagos_date,v_daily_funding
       FROM public.data_campaigns c
       WHERE c.is_active=true AND c.ends_at>now() AND c.claimed_slots<c.total_slots
-      ON CONFLICT (user_id,campaign_id,qualifying_date) DO NOTHING;
+      ORDER BY c.created_at DESC
+      LIMIT 1
+      ON CONFLICT (user_id,qualifying_date) DO NOTHING;
     END IF;
   END IF;
 
@@ -469,7 +471,7 @@ BEGIN
 
   SELECT * INTO v_entitlement
   FROM public.data_campaign_entitlements
-  WHERE user_id=v_user AND campaign_id=v_campaign.id AND status='available'
+  WHERE user_id=v_user AND status='available'
   ORDER BY qualifying_date,created_at
   LIMIT 1
   FOR UPDATE;
@@ -529,7 +531,7 @@ BEGIN
   WHERE id = v_campaign.id;
 
   UPDATE public.data_campaign_entitlements
-  SET status='redeemed',purchase_id=v_purchase_id,redeemed_at=now()
+  SET status='redeemed',campaign_id=v_campaign.id,purchase_id=v_purchase_id,redeemed_at=now()
   WHERE id=v_entitlement.id AND status='available';
   IF NOT FOUND THEN RAISE EXCEPTION 'This data promo entitlement has already been used.'; END IF;
 
