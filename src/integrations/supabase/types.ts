@@ -2039,6 +2039,7 @@ export type Database = {
           id: string
           reference: string
           user_id: string
+          wallet_type: string
         }
         ComputedFields: never
         Insert: {
@@ -2050,6 +2051,7 @@ export type Database = {
           id?: string
           reference: string
           user_id: string
+          wallet_type?: string
         }
         Update: {
           amount_kobo?: number
@@ -2060,6 +2062,7 @@ export type Database = {
           id?: string
           reference?: string
           user_id?: string
+          wallet_type?: string
         }
         Relationships: [
           {
@@ -2068,6 +2071,35 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "wallets"
             referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      data_wallets: {
+        Row: {
+          balance_kobo: number
+          created_at: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance_kobo?: number
+          created_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance_kobo?: number
+          created_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "data_wallets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
           },
         ]
       }
