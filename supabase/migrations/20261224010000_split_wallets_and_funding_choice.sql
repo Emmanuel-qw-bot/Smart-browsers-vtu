@@ -68,6 +68,14 @@ BEGIN
     RETURN public.wallet_post(_user_id, _category, _amount_kobo, _reference, _description);
   END IF;
 
+  -- Serialize all Data Wallet postings for this customer before checking
+  -- the idempotency reference, so concurrent retries cannot double-post.
+  SELECT balance_kobo INTO v_balance
+  FROM public.data_wallets
+  WHERE user_id = _user_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Data Wallet not found.'; END IF;
+
   SELECT id, user_id, wallet_type, category, amount_kobo
     INTO v_id, v_user, v_type, v_category, v_amount
   FROM public.wallet_transactions
@@ -80,12 +88,6 @@ BEGIN
     END IF;
     RETURN v_id;
   END IF;
-
-  SELECT balance_kobo INTO v_balance
-  FROM public.data_wallets
-  WHERE user_id = _user_id
-  FOR UPDATE;
-  IF NOT FOUND THEN RAISE EXCEPTION 'Data Wallet not found.'; END IF;
   IF v_balance + _amount_kobo < 0 THEN RAISE EXCEPTION 'Insufficient Data Wallet balance.'; END IF;
 
   INSERT INTO public.wallet_transactions(
