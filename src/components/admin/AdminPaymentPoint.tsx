@@ -88,7 +88,7 @@ export function AdminPaymentPoint() {
         <label className="flex items-center gap-2 text-sm font-semibold">
           <input type="checkbox" checked={on} onChange={(e) => setEnabled(e.target.checked)} /> Turn on automatic wallet funding for customers
         </label>
-        <p className="text-xs text-muted-foreground">Enable this before your controlled small test transfer. When ON, verified PaymentPoint webhook deposits credit customer wallets automatically. Keep it OFF to prevent automatic credits.</p>
+        <p className="text-xs text-muted-foreground">Enable this before your controlled small test transfer. When ON, verified PaymentPoint transfers appear as pending until each customer chooses Airtime & Services Wallet or Data Wallet. Keep it OFF to hold new transfers.</p>
         <div className="flex flex-wrap gap-2">
           <button disabled={busy !== null} className="rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50">{busy === "save" ? "Saving…" : "Save"}</button>
           <button type="button" onClick={onTest} disabled={busy !== null || !d.hasApiKey || !d.hasApiSecret} className="rounded-xl border px-4 py-3 font-semibold disabled:opacity-50">{busy === "test" ? "Checking…" : "Check credentials"}</button>
@@ -123,7 +123,7 @@ export function AdminPaymentPoint() {
           <ul className="mt-3 divide-y text-sm">{d.deposits.map((x) => (
             <li key={x.provider_transaction_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span className="min-w-0 text-xs">{x.account_number} · {new Date(x.created_at).toLocaleString("en-NG")}</span>
-              <span className="text-sm font-semibold">{formatNaira(x.credited_kobo)} · {x.status}</span>
+              <span className="text-sm font-semibold">{formatNaira(x.credited_kobo)} · {x.status}{x.selected_wallet_type ? ` · ${x.selected_wallet_type === "data" ? "Data Wallet" : "Airtime & Services"}` : ""}</span>
               {x.status === "held" && <button type="button" disabled={busy !== null} onClick={() => onRetryHeld(x.provider_transaction_id)} className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50">{busy === "test" ? "Retrying…" : "Retry credit"}</button>}
             </li>))}</ul>)}
       </section>
