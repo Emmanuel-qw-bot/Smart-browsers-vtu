@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Copy, Eye, EyeOff, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { CATEGORY_LABELS, formatNaira, myTransactionsQuery, myWalletQuery } from "@/lib/wallet";
+import { CATEGORY_LABELS, formatNaira, myDataWalletQuery, myTransactionsQuery, myWalletQuery } from "@/lib/wallet";
 import { getMyFundingAccount } from "@/lib/paymentpoint.functions";
 
 export function BalanceCard({ showFund = true }: { showFund?: boolean }) {
@@ -34,7 +34,7 @@ export function BalanceCard({ showFund = true }: { showFund?: boolean }) {
   return (
     <div className="relative overflow-hidden rounded-3xl bg-brand p-4 text-primary-foreground shadow-brand">
       <div className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-sm opacity-85">Wallet balance</p>
+        <p className="flex items-center gap-2 text-sm opacity-85">Airtime &amp; Services Wallet</p>
         <button type="button" onClick={() => setVisible((v) => !v)} aria-label={visible ? "Hide wallet balance" : "Show wallet balance"} aria-pressed={visible} className="rounded-lg p-2 hover:bg-white/10">
           {visible ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
         </button>
@@ -89,6 +89,24 @@ export function TransactionList({ limit }: { limit: number }) {
   );
 }
 
+export function DataWalletCard() {
+  const { data, isLoading, error } = useQuery(myDataWalletQuery);
+  const [visible, setVisible] = useState(false);
+  const balanceText = isLoading ? "…" : error ? "₦ —" : formatNaira(data ?? 0);
+  return (
+    <div className="relative overflow-hidden rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 p-4 text-emerald-950 shadow-soft dark:border-emerald-900 dark:from-emerald-950/50 dark:to-teal-950/40 dark:text-emerald-50">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm font-semibold">Data Wallet</p>
+        <button type="button" onClick={() => setVisible((v) => !v)} aria-label={visible ? "Hide Data Wallet balance" : "Show Data Wallet balance"} aria-pressed={visible} className="rounded-lg p-2 hover:bg-emerald-900/10 dark:hover:bg-white/10">
+          {visible ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+        </button>
+      </div>
+      <p className="mt-0.5 font-display text-2xl font-bold">{visible ? balanceText : "****"}</p>
+      <p className="mt-1 text-xs opacity-75">For data purchases only. Airtime and other services cannot use this balance.</p>
+    </div>
+  );
+}
+
 export function WalletPanel() {
-  return <BalanceCard showFund={false} />;
+  return <div className="grid gap-3 sm:grid-cols-2"><BalanceCard showFund={false} /><DataWalletCard /></div>;
 }
