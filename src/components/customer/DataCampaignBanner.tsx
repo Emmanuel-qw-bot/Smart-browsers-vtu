@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { Link } from "@tanstack/react-router";
 import { Flame, Gift, Loader2, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -136,21 +137,28 @@ export function DataCampaignBanner() {
           <span>{left} of {campaign.total_slots} slots left</span>
         </div>
         <Button onClick={() => setOpen((value) => !value)} className="col-span-2 w-full bg-white font-bold text-emerald-800 hover:bg-emerald-50">
-          {open ? "Close" : "Grab this deal"}
+          {open ? "Close" : campaign.promo_unlocked ? "Grab this deal" : "How to unlock"}
         </Button>
       </div>
       {open && (
-        <form onSubmit={submitPurchase} className="relative mt-4 space-y-3 rounded-2xl border border-white/20 bg-black/10 p-3 sm:p-4">
-          <label className="block text-sm font-semibold" htmlFor="data-campaign-phone">Recipient phone number</label>
-          <div className="flex gap-2">
-            <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-white/15"><Smartphone className="size-5" /></div>
-            <Input id="data-campaign-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="08012345678" value={phone} onChange={(event) => setPhone(event.target.value)} required minLength={10} maxLength={20} className="border-white/25 bg-white text-foreground placeholder:text-muted-foreground" />
+        campaign.promo_unlocked ? (
+          <form onSubmit={submitPurchase} className="relative mt-4 space-y-3 rounded-2xl border border-white/20 bg-black/10 p-3 sm:p-4">
+            <label className="block text-sm font-semibold" htmlFor="data-campaign-phone">Recipient phone number</label>
+            <div className="flex gap-2">
+              <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-white/15"><Smartphone className="size-5" /></div>
+              <Input id="data-campaign-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="08012345678" value={phone} onChange={(event) => setPhone(event.target.value)} required minLength={10} maxLength={20} className="border-white/25 bg-white text-foreground placeholder:text-muted-foreground" />
+            </div>
+            <p className="text-xs text-white/80">Your Data Promo is unlocked. The promo price will be deducted from your Data Wallet. Your unused wallet balance remains available.</p>
+            <Button type="submit" disabled={busy || !phone.trim()} className="w-full bg-lime-300 font-bold text-emerald-950 hover:bg-lime-200">
+              {busy ? <><Loader2 className="mr-2 size-4 animate-spin" /> Processing…</> : `Buy for ${naira(campaign.promo_price_kobo)}`}
+            </Button>
+          </form>
+        ) : (
+          <div className="relative mt-4 space-y-3 rounded-2xl border border-white/20 bg-black/10 p-3 sm:p-4">
+            <p className="text-sm text-white">Fund your Data Wallet with at least ₦2,000 in one day to unlock this offer. Once unlocked, it stays available for this campaign until you use it.</p>
+            <Link to="/app/$section" params={{ section: "wallet" }} className="inline-flex w-full items-center justify-center rounded-xl bg-white px-4 py-3 text-sm font-bold text-emerald-800">Open Wallet</Link>
           </div>
-          <p className="text-xs text-white/75">You need verified transfers totaling ₦2,000+ today to unlock this offer. The promo price is charged to your Data Wallet. Delivery is sent to the number entered above.</p>
-          <Button type="submit" disabled={busy || !phone.trim()} className="w-full bg-lime-300 font-bold text-emerald-950 hover:bg-lime-200">
-            {busy ? <><Loader2 className="mr-2 size-4 animate-spin" /> Processing…</> : `Buy for ${naira(campaign.promo_price_kobo)}`}
-          </Button>
-        </form>
+        )
       )}
     </section>
     </div>
