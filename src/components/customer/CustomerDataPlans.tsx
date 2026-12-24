@@ -98,6 +98,7 @@ export function CustomerDataPlans() {
       const latest = await getRecentPurchaseRecipients();
       setRecents(latest);
       await qc.invalidateQueries({ queryKey: ["wallet"] });
+      await qc.invalidateQueries({ queryKey: ["data-wallet"] });
       await qc.invalidateQueries({ queryKey: ["customer-purchase-badges"] });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Purchase failed or needs review.");
