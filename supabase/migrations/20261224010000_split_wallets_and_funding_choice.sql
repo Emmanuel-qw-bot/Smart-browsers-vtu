@@ -576,7 +576,7 @@ BEGIN
 
   SELECT * INTO v_debit FROM public.wallet_transactions
   WHERE reference = p.reference AND user_id = p.user_id
-    AND category = 'purchase' AND wallet_type = 'data' AND amount_kobo = -p.amount_kobo;
+    AND category = 'purchase' AND amount_kobo = -p.amount_kobo;
   IF NOT FOUND THEN RAISE EXCEPTION 'Original campaign wallet debit could not be verified.'; END IF;
 
   v_ref := 'refund:' || p.reference;
@@ -584,11 +584,11 @@ BEGIN
   IF NOT FOUND THEN
     PERFORM public.wallet_post_to_account(
       p.user_id,
-      'data', 'refund'::public.wallet_txn_category, p.amount_kobo,
+      v_debit.wallet_type, 'refund'::public.wallet_txn_category, p.amount_kobo,
       v_ref, 'Data Flash Sale refund: ' || p.reference
     );
   ELSIF v_refund.user_id <> p.user_id OR v_refund.category <> 'refund'
-      OR v_refund.wallet_type <> 'data'
+      OR v_refund.wallet_type <> v_debit.wallet_type
       OR v_refund.amount_kobo <> p.amount_kobo THEN
     RAISE EXCEPTION 'Existing refund ledger entry does not match this purchase.';
   END IF;
@@ -760,7 +760,7 @@ BEGIN
   ELSE
     PERFORM public.wallet_post_to_account(
       v_refund_user,
-      'data',
+      v_purchase.wallet_type,
       'refund'::public.wallet_txn_category,
       v_refund_amount,
       v_refund_reference,
@@ -774,7 +774,7 @@ BEGIN
   IF NOT FOUND
      OR v_existing_refund.user_id<>v_refund_user
      OR v_existing_refund.category<>'refund'
-     OR v_existing_refund.wallet_type<>'data'
+     OR v_existing_refund.wallet_type<>v_purchase.wallet_type
      OR v_existing_refund.amount_kobo<>v_refund_amount THEN
     RAISE EXCEPTION 'Arewabundle failure refund could not be verified for %.',v_attempt.reference;
   END IF;
