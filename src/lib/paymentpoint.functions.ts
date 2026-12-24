@@ -16,7 +16,7 @@ export const getPaymentPointAdmin = createServerFn({ method: "GET" })
     const { data, error } = await db.from("payment_gateway_settings")
       .select("enabled, business_id, api_key_encrypted, api_secret_encrypted, connection_status, last_checked_at, last_error").eq("id", true).maybeSingle();
     if (error || !data) return { ready: false as const };
-    const deposits = await db.from("payment_gateway_deposits").select("provider_transaction_id, account_number, amount_paid_kobo, credited_kobo, status, created_at").order("created_at", { ascending: false }).limit(20);
+    const deposits = await db.from("payment_gateway_deposits").select("provider_transaction_id, account_number, amount_paid_kobo, credited_kobo, status, selected_wallet_type, created_at").order("created_at", { ascending: false }).limit(20);
     const accountRequests = await db.from("paymentpoint_dynamic_accounts")
       .select("id, user_id, provider_customer_id, account_number, amount_kobo, status, last_error, created_at")
       .in("status", ["review_required", "failed"])
@@ -26,7 +26,7 @@ export const getPaymentPointAdmin = createServerFn({ method: "GET" })
       ready: true as const, enabled: !!data.enabled, businessId: (data.business_id as string | null) ?? "",
       hasApiKey: !!data.api_key_encrypted, hasApiSecret: !!data.api_secret_encrypted,
       status: data.connection_status as string, lastCheckedAt: data.last_checked_at as string | null, lastError: data.last_error as string | null,
-      deposits: (deposits.data ?? []) as Array<{ provider_transaction_id: string; account_number: string; amount_paid_kobo: number; credited_kobo: number; status: string; created_at: string }>,
+      deposits: (deposits.data ?? []) as Array<{ provider_transaction_id: string; account_number: string; amount_paid_kobo: number; credited_kobo: number; status: string; selected_wallet_type: string | null; created_at: string }>,
       accountRequests: (accountRequests.data ?? []) as Array<{ id: string; user_id: string; provider_customer_id: string | null; account_number: string | null; amount_kobo: number; status: string; last_error: string | null; created_at: string }>,
     };
   });
