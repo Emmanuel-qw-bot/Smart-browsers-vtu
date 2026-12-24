@@ -209,6 +209,28 @@ $$;
 REVOKE ALL ON FUNCTION public.credit_paymentpoint_deposit(text,text,bigint,bigint) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.credit_paymentpoint_deposit(text,text,bigint,bigint) TO service_role;
 
+CREATE TABLE IF NOT EXISTS public.data_campaign_entitlements (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  campaign_id uuid NOT NULL REFERENCES public.data_campaigns(id) ON DELETE CASCADE,
+  qualifying_date date NOT NULL,
+  funded_amount_kobo bigint NOT NULL CHECK (funded_amount_kobo >= 200000),
+  status text NOT NULL DEFAULT 'available' CHECK (status IN ('available','redeemed')),
+  purchase_id uuid REFERENCES public.data_campaign_purchases(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  redeemed_at timestamptz,
+  UNIQUE (user_id,campaign_id,qualifying_date)
+);
+CREATE INDEX IF NOT EXISTS data_campaign_entitlements_available_idx
+  ON public.data_campaign_entitlements(user_id,campaign_id,status,created_at);
+ALTER TABLE public.data_campaign_entitlements ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.data_campaign_entitlements TO authenticated;
+GRANT ALL ON public.data_campaign_entitlements TO service_role;
+DROP POLICY IF EXISTS data_campaign_entitlements_owner_read ON public.data_campaign_entitlements;
+CREATE POLICY data_campaign_entitlements_owner_read ON public.data_campaign_entitlements
+  FOR SELECT TO authenticated
+  USING (user_id=auth.uid() OR public.has_role(auth.uid(),'admin'));
+
 CREATE OR REPLACE FUNCTION public.allocate_paymentpoint_deposit(
   _transaction_id text,
   _wallet_type text
@@ -223,6 +245,10 @@ DECLARE
   v_txn uuid;
   v_dynamic_id uuid;
   v_expected_kobo bigint;
+  v_lagos_date date;
+  v_day_start timestamptz;
+  v_day_end timestamptz;
+  v_daily_funding bigint;
 BEGIN
   IF v_user IS NULL THEN RAISE EXCEPTION 'Sign in to allocate this deposit.'; END IF;
   IF _wallet_type NOT IN ('airtime','data') THEN RAISE EXCEPTION 'Choose a valid wallet.'; END IF;
@@ -265,6 +291,26 @@ BEGIN
     UPDATE public.paymentpoint_dynamic_accounts
     SET status='paid',paid_at=now(),updated_at=now()
     WHERE id=v_dynamic_id AND status='issued';
+  END IF;
+
+  -- A qualifying Data Wallet funding day creates a saved entitlement.
+  -- The customer can redeem it later while this campaign remains available.
+  IF _wallet_type='data' THEN
+    v_lagos_date := (now() AT TIME ZONE 'Africa/Lagos')::date;
+    v_day_start := (v_lagos_date::timestamp AT TIME ZONE 'Africa/Lagos');
+    v_day_end := ((v_lagos_date+1)::timestamp AT TIME ZONE 'Africa/Lagos');
+    SELECT coalesce(sum(amount_paid_kobo),0) INTO v_daily_funding
+    FROM public.payment_gateway_deposits
+    WHERE user_id=v_user AND status='credited' AND selected_wallet_type='data'
+      AND created_at>=v_day_start AND created_at<v_day_end;
+
+    IF v_daily_funding>=200000 THEN
+      INSERT INTO public.data_campaign_entitlements(user_id,campaign_id,qualifying_date,funded_amount_kobo)
+      SELECT v_user,c.id,v_lagos_date,v_daily_funding
+      FROM public.data_campaigns c
+      WHERE c.is_active=true AND c.ends_at>now() AND c.claimed_slots<c.total_slots
+      ON CONFLICT (user_id,campaign_id,qualifying_date) DO NOTHING;
+    END IF;
   END IF;
 
   RETURN jsonb_build_object('success',true,'already_allocated',false);
@@ -374,6 +420,7 @@ DECLARE
   v_provider public.vtu_providers%ROWTYPE;
   v_product public.vtu_products%ROWTYPE;
   v_existing public.data_campaign_purchases%ROWTYPE;
+  v_entitlement public.data_campaign_entitlements%ROWTYPE;
   v_product_matches integer;
   v_purchase_id uuid := gen_random_uuid();
   v_reference text;
@@ -418,18 +465,14 @@ BEGIN
     RAISE EXCEPTION 'All campaign slots have been claimed.';
   END IF;
 
-  -- Eligibility is based on verified deposits allocated to either wallet today
-  -- in the customer's Lagos calendar day, not on the pre-existing wallet balance.
-  IF coalesce((
-    SELECT sum(d.amount_paid_kobo)
-    FROM public.payment_gateway_deposits d
-    WHERE d.user_id = v_user
-      AND d.status = 'credited'
-      AND d.selected_wallet_type IN ('airtime','data')
-      AND d.created_at >= ((now() AT TIME ZONE 'Africa/Lagos')::date::timestamp AT TIME ZONE 'Africa/Lagos')
-      AND d.created_at < (((now() AT TIME ZONE 'Africa/Lagos')::date + 1)::timestamp AT TIME ZONE 'Africa/Lagos')
-  ), 0) < 200000 THEN
-    RAISE EXCEPTION 'Fund at least ₦2,000 into either wallet today to unlock this data promo.';
+  SELECT * INTO v_entitlement
+  FROM public.data_campaign_entitlements
+  WHERE user_id=v_user AND campaign_id=v_campaign.id AND status='available'
+  ORDER BY qualifying_date,created_at
+  LIMIT 1
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Fund your Data Wallet with ₦2,000+ in one day to unlock this offer. Once unlocked, it stays available until you use it.';
   END IF;
 
   SELECT * INTO v_provider
@@ -482,6 +525,11 @@ BEGIN
   UPDATE public.data_campaigns
   SET claimed_slots = claimed_slots + 1, updated_at = now()
   WHERE id = v_campaign.id;
+
+  UPDATE public.data_campaign_entitlements
+  SET status='redeemed',purchase_id=v_purchase_id,redeemed_at=now()
+  WHERE id=v_entitlement.id AND status='available';
+  IF NOT FOUND THEN RAISE EXCEPTION 'This data promo entitlement has already been used.'; END IF;
 
   RETURN jsonb_build_object(
     'success', true, 'already_initialized', false,
@@ -558,6 +606,10 @@ BEGIN
   UPDATE public.data_campaigns
   SET claimed_slots = greatest(0, claimed_slots - 1), updated_at = now()
   WHERE id = v_campaign.id;
+
+  UPDATE public.data_campaign_entitlements
+  SET status='available',purchase_id=NULL,redeemed_at=NULL
+  WHERE user_id=p.user_id AND campaign_id=p.campaign_id AND purchase_id=p.id;
 
   RETURN jsonb_build_object('success', true, 'status', 'refunded', 'amount_kobo', p.amount_kobo);
 END;
@@ -650,7 +702,6 @@ BEGIN
     WHERE reference=v_campaign.funding_reference
       AND user_id=v_campaign.creator_id
       AND category='purchase'
-    AND wallet_type='data'
       AND amount_kobo=-v_campaign.total_charge_kobo;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'Original Data Drop funding debit could not be verified for campaign %.',v_campaign.id;
