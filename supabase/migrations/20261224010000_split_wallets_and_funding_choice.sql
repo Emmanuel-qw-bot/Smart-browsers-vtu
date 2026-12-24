@@ -214,7 +214,7 @@ GRANT EXECUTE ON FUNCTION public.credit_paymentpoint_deposit(text,text,bigint,bi
 CREATE TABLE IF NOT EXISTS public.data_campaign_entitlements (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  campaign_id uuid NOT NULL REFERENCES public.data_campaigns(id) ON DELETE CASCADE,
+  campaign_id uuid REFERENCES public.data_campaigns(id) ON DELETE SET NULL,
   qualifying_date date NOT NULL,
   funded_amount_kobo bigint NOT NULL CHECK (funded_amount_kobo >= 200000),
   status text NOT NULL DEFAULT 'available' CHECK (status IN ('available','redeemed')),
@@ -307,12 +307,10 @@ BEGIN
       AND created_at>=v_day_start AND created_at<v_day_end;
 
     IF v_daily_funding>=200000 THEN
+      -- Save eligibility even when no campaign is live yet. The customer
+      -- can use this entitlement on the next available Data Promo.
       INSERT INTO public.data_campaign_entitlements(user_id,campaign_id,qualifying_date,funded_amount_kobo)
-      SELECT v_user,c.id,v_lagos_date,v_daily_funding
-      FROM public.data_campaigns c
-      WHERE c.is_active=true AND c.ends_at>now() AND c.claimed_slots<c.total_slots
-      ORDER BY c.created_at DESC
-      LIMIT 1
+      VALUES (v_user,NULL,v_lagos_date,v_daily_funding)
       ON CONFLICT (user_id,qualifying_date) DO NOTHING;
     END IF;
   END IF;
