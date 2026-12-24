@@ -74,10 +74,10 @@ interface CustomerOption {
                                                                             <section className="rounded-2xl bg-card p-5 shadow-soft border border-border">
                                                                                   <div className="mb-4">
                                                                                           <h3 className="font-display font-semibold text-base text-foreground">
-                                                                                                    Manual Wallet Adjustment
+                                                                                                    Airtime & Services Wallet Adjustment
                                                                                                             </h3>
                                                                                                                     <p className="text-xs text-muted-foreground mt-0.5">
-                                                                                                                              Credit or debit any customer wallet directly. Every transaction is permanently recorded in the ledger.
+                                                                                                                              Credit or debit a customer's Airtime & Services Wallet. Data Wallet adjustments are kept separate. Every transaction is permanently recorded in the ledger.
                                                                                                                                       </p>
                                                                                                                                             </div>
                                                                                                                                             <form onSubmit={handleSubmit} className="space-y-4">
@@ -171,12 +171,14 @@ interface CustomerOption {
                                                                                             const { data, error, isLoading } = useQuery({
                                                                                                 queryKey: ["admin", "ledger"],
                                                                                                     queryFn: async () => {
-                                                                                                          const [w, t, p] = await Promise.all([
+                                                                                                          const [w, d, t, p] = await Promise.all([
                                                                                                                   supabase.from("wallets").select("user_id, balance_kobo").order("balance_kobo", { ascending: false }).limit(200),
-                                                                                                                          supabase.from("wallet_transactions").select("id, user_id, category, amount_kobo, balance_after_kobo, reference, description, created_at").order("created_at", { ascending: false }).limit(100),
+                                                                                                                          supabase.from("data_wallets").select("user_id, balance_kobo").limit(1000),
+                                                                                                                          supabase.from("wallet_transactions").select("id, user_id, category, wallet_type, amount_kobo, balance_after_kobo, reference, description, created_at").order("created_at", { ascending: false }).limit(100),
                                                                                                                                   supabase.from("profiles").select("id, full_name, email").limit(1000),
                                                                                                                                         ]);
                                                                                         if (w.error) throw w.error;
+                                                                                              if (d.error) throw d.error;
                                                                                               if (t.error) throw t.error;
                                                                                                     if (p.error) throw p.error;
                                                                                                           const names = new Map(p.data.map((x) => [x.id, x.full_name || x.email]));
@@ -184,7 +186,8 @@ interface CustomerOption {
                                                                                                                         id: x.id,
                                                                                                                                 label: `${x.full_name || "Customer"} (${x.email})`,
                                                                                                                                       }));
-                                                                                                                                            return { wallets: w.data, txns: t.data, names, customerList };
+                                                                                                                                            const dataWallets = new Map(d.data.map((x) => [x.user_id, x.balance_kobo]));
+                                                                                                                return { wallets: w.data, dataWallets, txns: t.data, names, customerList };
                                                                                                                                                 },
                                                                                                                                                   });
                                                                                         if (isLoading) return <div className="h-40 animate-pulse rounded-2xl bg-card" />;
@@ -202,7 +205,8 @@ interface CustomerOption {
                                                                                                                       <thead className="border-b text-xs uppercase text-muted-foreground">
                                                                                                                                   <tr>
                                                                                                                                                 <th className="px-4 py-3">Customer</th>
-                                                                                                                                                              <th className="px-4 py-3 text-right">Balance</th>
+                                                                                                                                                              <th className="px-4 py-3 text-right">Airtime &amp; Services</th>
+                                                                                                                                                                          <th className="px-4 py-3 text-right">Data Wallet</th>
                                                                                                                                                                           </tr>
                                                                                                                                                                                     </thead>
                                                                                                                                                                                               <tbody className="divide-y divide-border">
@@ -210,6 +214,7 @@ interface CustomerOption {
                                                                                                                                                                                                                         <tr key={w.user_id}>
                                                                                                                                                                                                                                         <td className="px-4 py-3">{data.names.get(w.user_id) || w.user_id.slice(0, 8)}</td>
                                                                                                                                                                                                                                                         <td className="px-4 py-3 text-right font-mono font-medium">{formatNaira(w.balance_kobo)}</td>
+                                                                                                                                                                                                                                                        <td className="px-4 py-3 text-right font-mono font-medium">{formatNaira(data.dataWallets.get(w.user_id) ?? 0)}</td>
                                                                                                                                                                                                                                                                       </tr>
                                                                                                                                                                                                                                                                                   ))}
                                                                                                                                                                                                                                                                                             </tbody>
@@ -221,6 +226,7 @@ interface CustomerOption {
                                                                                                                       <thead className="border-b uppercase text-muted-foreground">
                                                                                                                                   <tr>
                                                                                                                                                 <th className="px-3 py-2">Customer</th>
+                                                                                                                                                              <th className="px-3 py-2">Wallet</th>
                                                                                                                                                               <th className="px-3 py-2">Category</th>
                                                                                                                                                                             <th className="px-3 py-2 text-right">Amount</th>
                                                                                                                                                                                           <th className="px-3 py-2 text-right">After</th>
@@ -232,6 +238,7 @@ interface CustomerOption {
                                                                                                         {data.txns.map((t) => (
                                                                                                                       <tr key={t.id}>
                                                                                                                                       <td className="px-3 py-2 font-sans">{data.names.get(t.user_id) || t.user_id.slice(0, 8)}</td>
+                                                                                                                                                      <td className="px-3 py-2 font-sans">{t.wallet_type === "data" ? "Data Wallet" : "Airtime & Services"}</td>
                                                                                                                                                       <td className="px-3 py-2 font-sans">{CATEGORY_LABELS[t.category as keyof typeof CATEGORY_LABELS] || t.category}</td>
                                                                                                                                                                       <td className={`px-3 py-2 text-right font-semibold ${t.amount_kobo >= 0 ? "text-primary" : "text-destructive"}`}>
                                                                                                                                                                                         {t.amount_kobo >= 0 ? "+" : ""}{formatNaira(t.amount_kobo)}
