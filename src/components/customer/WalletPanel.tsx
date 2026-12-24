@@ -75,7 +75,7 @@ export function TransactionList({ limit }: { limit: number }) {
           <li key={t.id} className="flex items-center justify-between gap-3 p-4">
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{t.description}</p>
-              <p className="text-xs text-muted-foreground">{CATEGORY_LABELS[t.category]} · {new Date(t.created_at).toLocaleString("en-NG")}</p>
+              <p className="text-xs text-muted-foreground">{t.wallet_type === "data" ? "Data Wallet" : "Airtime & Services Wallet"} · {CATEGORY_LABELS[t.category]} · {new Date(t.created_at).toLocaleString("en-NG")}</p>
             </div>
             <div className="text-right">
               <p className={`text-sm font-semibold ${t.amount_kobo < 0 ? "text-destructive" : "text-primary"}`}>{t.amount_kobo > 0 ? "+" : ""}{formatNaira(t.amount_kobo)}</p>
