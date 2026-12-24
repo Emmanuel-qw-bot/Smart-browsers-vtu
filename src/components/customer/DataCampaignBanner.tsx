@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { Flame, Gift, Loader2, Smartphone } from "lucide-react";
+import { Flame, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,14 +17,6 @@ function phoneRequestKey(value: string) {
   return digits;
 }
 
-function remainingTime(target: string, now: number) {
-  const ms = new Date(target).getTime() - now;
-  if (ms <= 0) return "Ended";
-  const days = Math.floor(ms / 86_400_000);
-  const hours = Math.floor((ms % 86_400_000) / 3_600_000);
-  const minutes = Math.floor((ms % 3_600_000) / 60_000);
-  return days ? `${days}d ${hours}h left` : `${hours}h ${minutes}m left`;
-}
 
 export function DataCampaignBanner() {
   const queryClient = useQueryClient();
