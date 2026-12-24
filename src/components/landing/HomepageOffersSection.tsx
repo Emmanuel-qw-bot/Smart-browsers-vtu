@@ -93,7 +93,7 @@ export function HomepageOffersSection() {
               {campaign.planName} · {campaign.planSizeMb >= 1024 ? `${(campaign.planSizeMb / 1024).toFixed(campaign.planSizeMb % 1024 ? 1 : 0)}GB` : `${campaign.planSizeMb}MB`} · {naira(campaign.promoPriceKobo)}
               <span className="ml-2 text-[10px] font-semibold text-white/75 line-through">{naira(campaign.normalPriceKobo)}</span>
             </p>
-            <p className="text-[10px] text-white/75">Fund Data Wallet ₦2,000+ in one day to unlock · {campaign.remainingSlots} slots · {timeLeft(campaign.endsAt, now)}</p>
+            <p className="text-[10px] text-white/75">Transfer ₦2,000+ to Data Wallet in one day to unlock · {campaign.remainingSlots} slots · {timeLeft(campaign.endsAt, now)}</p>
           </div>
           <Link to="/signup" className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-3 py-2 text-xs font-extrabold text-emerald-800 transition hover:bg-emerald-50">
             {campaign.soldOut ? "Sold out" : "View offer"} <ArrowRight className="size-3.5" />
