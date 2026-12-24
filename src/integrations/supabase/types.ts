@@ -499,6 +499,7 @@ export type Database = {
           id: string
           provider: string
           provider_transaction_id: string
+          selected_wallet_type: string | null
           status: string
           user_id: string | null
           wallet_transaction_id: string | null
@@ -512,6 +513,7 @@ export type Database = {
           id?: string
           provider?: string
           provider_transaction_id: string
+          selected_wallet_type?: string | null
           status: string
           user_id?: string | null
           wallet_transaction_id?: string | null
@@ -2660,6 +2662,24 @@ export type Database = {
           _product_id: string
           _request_id: string
           _user_id: string
+        }
+        Returns: Json
+      }
+      wallet_post_to_account: {
+        Args: {
+          _amount_kobo: number
+          _category: Database["public"]["Enums"]["wallet_txn_category"]
+          _description: string
+          _reference: string
+          _user_id: string
+          _wallet_type: string
+        }
+        Returns: string
+      }
+      allocate_paymentpoint_deposit: {
+        Args: {
+          _transaction_id: string
+          _wallet_type: string
         }
         Returns: Json
       }
