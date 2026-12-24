@@ -41,6 +41,7 @@ export function DepositAllocationPrompt() {
         queryClient.invalidateQueries({ queryKey: ["paymentpoint", "pending-wallet-allocations"] }),
         queryClient.invalidateQueries({ queryKey: ["wallet"] }),
         queryClient.invalidateQueries({ queryKey: ["data-wallet"] }),
+        queryClient.invalidateQueries({ queryKey: ["active-data-campaign"] }),
       ]);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not allocate this deposit.");
