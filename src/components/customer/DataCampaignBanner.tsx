@@ -30,14 +30,11 @@ export function DataCampaignBanner() {
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [requestKey, setRequestKey] = useState<{ id: string; campaignId: string; phone: string } | null>(null);
+  const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null);
 
-  const campaign = query.data;
-  if (
-    query.isLoading ||
-    query.error ||
-    !campaign ||
-    Number(campaign.claimed_slots) >= Number(campaign.total_slots)
-  ) return null;
+  const campaigns = query.data ?? [];
+  const campaign = campaigns.find((item: any) => item.id === selectedCampaignId) ?? campaigns[0] ?? null;
+  if (query.isLoading || query.error || !campaign) return null;
 
   const left = Math.max(0, Number(campaign.total_slots) - Number(campaign.claimed_slots));
 
@@ -104,6 +101,26 @@ export function DataCampaignBanner() {
               ? "Unlocked for you"
               : "Fund Data Wallet ₦2,000+ in one day to unlock"}
           </p>
+          {campaigns.length > 1 && (
+            <label className="mt-2 flex items-center gap-2 text-[10px] font-semibold text-white/90">
+              Network
+              <select
+                value={campaign.id}
+                onChange={(event) => {
+                  setSelectedCampaignId(event.target.value);
+                  setPhone("");
+                  setRequestKey(null);
+                }}
+                className="max-w-[150px] rounded-lg border border-white/25 bg-white px-2 py-1.5 text-xs font-semibold text-emerald-950"
+              >
+                {campaigns.map((item: any) => (
+                  <option key={item.id} value={item.id}>
+                    {item.network_name} · {item.plan_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
         <button
           type="button"
