@@ -469,6 +469,17 @@ BEGIN
     RAISE EXCEPTION 'All campaign slots have been claimed.';
   END IF;
 
+  -- One recipient phone can receive only one promo slot in this campaign,
+  -- even when the claimant uses another account or qualifying funding day.
+  IF EXISTS (
+    SELECT 1 FROM public.data_campaign_purchases
+    WHERE campaign_id = v_campaign.id
+      AND phone = v_phone
+      AND status IN ('pending', 'successful', 'uncertain')
+  ) THEN
+    RAISE EXCEPTION 'The phone number % has already received a promotional slot in this campaign.', v_phone;
+  END IF;
+
   SELECT * INTO v_entitlement
   FROM public.data_campaign_entitlements
   WHERE user_id=v_user AND status='available'
@@ -599,7 +610,7 @@ BEGIN
 
   SELECT * INTO v_refund FROM public.wallet_transactions WHERE reference = v_ref;
   IF NOT FOUND OR v_refund.user_id <> p.user_id OR v_refund.category <> 'refund'
-      OR v_refund.wallet_type <> 'data'
+      OR v_refund.wallet_type <> v_debit.wallet_type
       OR v_refund.amount_kobo <> p.amount_kobo THEN
     RAISE EXCEPTION 'Wallet refund could not be verified.';
   END IF;
