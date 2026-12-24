@@ -61,21 +61,20 @@ export const getActiveCampaign = createServerFn({ method: "GET" })
     );
     if (!campaigns.length) return [];
 
-    const { data: entitlements, error: entitlementError } = await (context.supabase as any)
+    const { data: entitlement, error: entitlementError } = await (context.supabase as any)
       .from("data_campaign_entitlements")
-      .select("campaign_id,qualifying_date")
+      .select("qualifying_date")
       .eq("user_id", context.userId)
       .eq("status", "available")
-      .in("campaign_id", campaigns.map((item: any) => item.id));
+      .order("qualifying_date", { ascending: true })
+      .limit(1)
+      .maybeSingle();
     if (entitlementError) throw new Error("Could not verify your Data Promo eligibility.");
 
-    const entitlementByCampaign = new Map(
-      (entitlements ?? []).map((item: any) => [item.campaign_id, item.qualifying_date])
-    );
     return campaigns.map((campaign: any) => ({
       ...campaign,
-      promo_unlocked: entitlementByCampaign.has(campaign.id),
-      qualifying_date: entitlementByCampaign.get(campaign.id) ?? null,
+      promo_unlocked: !!entitlement,
+      qualifying_date: entitlement?.qualifying_date ?? null,
     }));
   });
 
