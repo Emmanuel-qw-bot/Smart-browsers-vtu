@@ -41,12 +41,17 @@ export const getPublicHomepageOffers = createServerFn({ method: "GET" })
         }
       : null;
 
-    const rawData = (dataResult.error ? [] : (dataResult.data ?? [])).find((campaign: any) =>
-      campaign.ends_at && new Date(campaign.ends_at).getTime() > Date.now(),
-    ) ?? null;
+    const eligibleDataCampaigns = (dataResult.error ? [] : (dataResult.data ?? [])).filter((campaign: any) =>
+      campaign.ends_at &&
+      new Date(campaign.ends_at).getTime() > Date.now() &&
+      Number(campaign.claimed_slots) < Number(campaign.total_slots),
+    );
+    const rawData = eligibleDataCampaigns[0] ?? null;
+    const networkNames = [...new Set(eligibleDataCampaigns.map((campaign: any) => String(campaign.network_name)))];
     const dataCampaign = rawData ? {
       id: rawData.id,
       networkName: rawData.network_name,
+      networkNames,
       planName: rawData.plan_name,
       planSizeMb: Number(rawData.plan_size_mb),
       promoPriceKobo: Number(rawData.promo_price_kobo),
