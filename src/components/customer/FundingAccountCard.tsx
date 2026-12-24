@@ -232,7 +232,7 @@ export function FundingAccountCard() {
           </Button>
 
           <p className="text-xs text-muted-foreground">
-            Your permanent account will receive transfers 24/7 whenever you fund your wallet.
+            After each confirmed transfer, choose whether the funds go to your Airtime & Services Wallet or Data Wallet.
           </p>
         </form>
       )}
