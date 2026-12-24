@@ -526,6 +526,7 @@ export type Database = {
           id?: string
           provider?: string
           provider_transaction_id?: string
+          selected_wallet_type?: string | null
           status?: string
           user_id?: string | null
           wallet_transaction_id?: string | null
