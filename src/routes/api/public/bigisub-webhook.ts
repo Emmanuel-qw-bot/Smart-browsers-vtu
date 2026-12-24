@@ -133,9 +133,18 @@ export const Route = createFileRoute("/api/public/bigisub-webhook")({
         if (attempt.status === "refunded") return Response.json({ received: true, already_refunded: true });
         const amountKobo = Number(attempt.amount_kobo);
         if (!Number.isSafeInteger(amountKobo) || amountKobo <= 0) return new Response("Invalid saved purchase amount", { status: 500 });
+        const { data: originalDebit, error: originalDebitError } = await supabaseAdmin.from("wallet_transactions")
+          .select("wallet_type")
+          .eq("reference", attempt.reference)
+          .eq("category", "purchase")
+          .maybeSingle();
+        if (originalDebitError || !originalDebit) {
+          return new Response("Original purchase wallet could not be verified; retry", { status: 503 });
+        }
+        const refundWalletType = originalDebit.wallet_type === "data" ? "data" : "airtime";
         const { error: refundError } = await supabaseAdmin.rpc("wallet_post_to_account", {
           _user_id: attempt.user_id,
-          _wallet_type: "data",
+          _wallet_type: refundWalletType,
           _category: "refund",
           _amount_kobo: amountKobo,
           _reference: `refund:${attempt.reference}`,
@@ -144,7 +153,7 @@ export const Route = createFileRoute("/api/public/bigisub-webhook")({
         const posted = refundError ? null : await supabaseAdmin.from("wallet_transactions")
           .select("user_id,category,amount_kobo,wallet_type").eq("reference", `refund:${attempt.reference}`).maybeSingle();
         const verified = !refundError && !posted?.error && posted?.data?.user_id === attempt.user_id &&
-          posted?.data?.category === "refund" && posted?.data?.wallet_type === "data" && Number(posted?.data?.amount_kobo) === amountKobo;
+          posted?.data?.category === "refund" && posted?.data?.wallet_type === refundWalletType && Number(posted?.data?.amount_kobo) === amountKobo;
         if (!verified) {
           await supabaseAdmin.from("vtu_purchase_attempts").update({
             status: "refund_failed",
