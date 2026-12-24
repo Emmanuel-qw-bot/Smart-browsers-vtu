@@ -87,7 +87,10 @@ export const retryHeldPaymentPointDeposit = createServerFn({ method: "POST" })
       _credited_kobo: Number(deposit.credited_kobo),
     });
     if (retryError) throw new Error(`Held deposit retry failed: ${retryError.message}`);
-    const outcome = result as { credited?: boolean; reason?: string } | null;
+    const outcome = result as { credited?: boolean; awaiting_allocation?: boolean; reason?: string } | null;
+    if (outcome?.awaiting_allocation) {
+      return { credited: false, awaitingAllocation: true, message: "Payment verified. The customer can now choose which wallet receives it." };
+    }
     if (!outcome?.credited) {
       throw new Error(`Deposit remains held${outcome?.reason ? `: ${outcome.reason}` : ". Check funding settings and account/amount matching."}`);
     }
@@ -409,4 +412,38 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
       .eq("id", true);
 
     return { ok: true };
+  });
+
+
+export const getMyPendingWalletAllocations = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { adminDb } = await import("./paymentpoint.server");
+    const db = await adminDb();
+    const { data, error } = await db.from("payment_gateway_deposits")
+      .select("provider_transaction_id,amount_paid_kobo,credited_kobo,created_at")
+      .eq("provider", "paymentpoint")
+      .eq("user_id", context.userId)
+      .eq("status", "awaiting_allocation")
+      .order("created_at", { ascending: true })
+      .limit(10);
+    if (error) throw new Error("Could not load your confirmed deposits awaiting wallet choice.");
+    return data ?? [];
+  });
+
+export const allocateMyPendingWalletDeposit = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({
+    transactionId: z.string().min(3).max(160),
+    walletType: z.enum(["airtime", "data"]),
+  }).parse(input))
+  .handler(async ({ context, data }) => {
+    const { data: result, error } = await (context.supabase as any).rpc("allocate_paymentpoint_deposit", {
+      _transaction_id: data.transactionId,
+      _wallet_type: data.walletType,
+    });
+    if (error || result?.success !== true) {
+      throw new Error(error?.message ?? "Your deposit could not be allocated. Please try again.");
+    }
+    return { success: true, alreadyAllocated: !!result.already_allocated };
   });
