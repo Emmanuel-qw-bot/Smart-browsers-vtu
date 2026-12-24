@@ -99,7 +99,7 @@ export function DataCampaignBanner() {
           <p className="text-[10px] text-white/75">
             {left} slots left · {campaign.promo_unlocked
               ? "Unlocked for you"
-              : "Fund Data Wallet ₦2,000+ in one day to unlock"}
+              : "Transfer ₦2,000+ to Data Wallet in one day to unlock"}
           </p>
           {campaigns.length > 1 && (
             <label className="mt-2 flex items-center gap-2 text-[10px] font-semibold text-white/90">
@@ -166,7 +166,7 @@ export function DataCampaignBanner() {
         ) : (
           <div className="mt-3 rounded-xl border border-white/20 bg-black/10 p-3">
             <p className="text-xs text-white">
-              Fund your Data Wallet with at least ₦2,000 in one day. Once unlocked, this offer stays available until you use it, while the campaign is active.
+              Make successful transfers totaling ₦2,000+ into your Data Wallet in one day (before the 0.5% funding fee). Once unlocked, this offer stays available until you use it, while the campaign is active.
             </p>
             <Link
               to="/app/$section"
