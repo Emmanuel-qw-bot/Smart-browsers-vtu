@@ -298,7 +298,7 @@ BEGIN
   -- A qualifying Data Wallet funding day creates a saved entitlement.
   -- The customer can redeem it later while this campaign remains available.
   IF _wallet_type='data' THEN
-    v_lagos_date := (now() AT TIME ZONE 'Africa/Lagos')::date;
+    v_lagos_date := (v_dep.created_at AT TIME ZONE 'Africa/Lagos')::date;
     v_day_start := (v_lagos_date::timestamp AT TIME ZONE 'Africa/Lagos');
     v_day_end := ((v_lagos_date+1)::timestamp AT TIME ZONE 'Africa/Lagos');
     SELECT coalesce(sum(amount_paid_kobo),0) INTO v_daily_funding
