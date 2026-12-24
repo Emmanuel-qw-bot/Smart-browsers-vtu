@@ -95,6 +95,7 @@ export function DataCampaignBanner() {
             {campaign.plan_name} · {campaign.plan_size_mb >= 1024
               ? `${(campaign.plan_size_mb / 1024).toFixed(campaign.plan_size_mb % 1024 ? 1 : 0)}GB`
               : `${campaign.plan_size_mb}MB`} · {naira(campaign.promo_price_kobo)}
+            <span className="ml-1 text-[10px] font-semibold text-white/75 line-through">{naira(campaign.normal_price_kobo)}</span>
           </p>
           <p className="text-[10px] text-white/75">
             {left} slots left · {campaign.promo_unlocked
