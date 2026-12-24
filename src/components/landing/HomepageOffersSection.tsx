@@ -88,7 +88,7 @@ export function HomepageOffersSection() {
             <Flame className="size-4 text-lime-200" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[9px] font-extrabold uppercase tracking-wider text-emerald-100">Data promo · {campaign.networkName}</p>
+            <p className="text-[9px] font-extrabold uppercase tracking-wider text-emerald-100">Data promo · {campaign.networkNames?.join(", ") || campaign.networkName}</p>
             <p className="truncate text-sm font-extrabold leading-tight">
               {campaign.planName} · {campaign.planSizeMb >= 1024 ? `${(campaign.planSizeMb / 1024).toFixed(campaign.planSizeMb % 1024 ? 1 : 0)}GB` : `${campaign.planSizeMb}MB`} · {naira(campaign.promoPriceKobo)}
               <span className="ml-2 text-[10px] font-semibold text-white/75 line-through">{naira(campaign.normalPriceKobo)}</span>
