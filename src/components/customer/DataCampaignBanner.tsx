@@ -125,22 +125,35 @@ export function DataCampaignBanner() {
             </svg> {remainingTime(campaign.ends_at, now)}
           </div>
         </div>
-        <div className="relative mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-5">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wider text-emerald-100">{networkLabel(campaign.network_name)} · Limited slots</p>
-            <h2 className="mt-1 text-2xl font-black leading-tight">{campaign.plan_name}</h2>
-            <p className="mt-1 text-sm text-white/85">{campaign.plan_size_mb >= 1024 ? `${(campaign.plan_size_mb / 1024).toFixed(campaign.plan_size_mb % 1024 ? 1 : 0)}GB` : `${campaign.plan_size_mb}MB`} data bundle</p>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="text-2xl font-extrabold">{naira(campaign.promo_price_kobo)}</span>
-              <span className="text-base font-semibold text-white/95 line-through decoration-white decoration-2">{naira(campaign.normal_price_kobo)}</span>
-              {discount > 0 && <span className="rounded-full bg-lime-300 px-2 py-1 text-[11px] font-black text-emerald-950">{discount}% OFF</span>}
-            </div>
+        <div className="relative mt-4 overflow-hidden rounded-2xl border border-yellow-200/35 bg-gradient-to-br from-emerald-950/55 via-teal-950/35 to-emerald-800/30 p-3.5 shadow-inner sm:p-5">
+          <div className="pointer-events-none absolute -right-8 -top-10 size-36 rounded-full bg-yellow-300/15 blur-2xl" />
+          <div className="relative flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center rounded-md border border-yellow-200/60 bg-yellow-300 px-3 py-1 text-xs font-black uppercase tracking-widest text-emerald-950 shadow-md">
+              {networkLabel(campaign.network_name)} DEAL
+            </span>
+            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold text-white/90">
+              {remainingTime(campaign.ends_at, now)}
+            </span>
           </div>
-          <div className="flex max-w-56 items-center justify-self-end gap-3 text-right text-3xl font-extrabold leading-tight text-white">
-            <Gift className="size-8 shrink-0" />
+          <div className="relative mt-3 text-center">
+            <p className="text-xs font-black uppercase tracking-[0.24em] text-emerald-100">{campaign.plan_name}</p>
+            <div className="mt-1 text-[3.6rem] font-black italic leading-[0.95] tracking-tight text-transparent bg-gradient-to-b from-yellow-50 via-amber-200 to-amber-500 bg-clip-text drop-shadow-[0_4px_1px_rgba(80,35,0,0.75)] sm:text-7xl">
+              {campaign.plan_size_mb >= 1024 ? `${(campaign.plan_size_mb / 1024).toFixed(campaign.plan_size_mb % 1024 ? 1 : 0)}GB` : `${campaign.plan_size_mb}MB`}
+            </div>
+            <p className="mt-1 text-xs font-bold uppercase tracking-wider text-white/80">DATA FLASH SALE</p>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+              <span className="text-4xl font-black italic leading-none text-transparent bg-gradient-to-b from-yellow-50 via-yellow-300 to-amber-500 bg-clip-text drop-shadow-[0_3px_1px_rgba(80,35,0,0.8)] sm:text-5xl">{naira(campaign.promo_price_kobo)}</span>
+              <span className="text-base font-extrabold text-white/75 line-through decoration-rose-300 decoration-2">{naira(campaign.normal_price_kobo)}</span>
+            </div>
+            {discount > 0 && <span className="mt-3 inline-flex -rotate-2 items-center rounded-md border border-rose-200 bg-gradient-to-r from-rose-700 to-red-600 px-4 py-1.5 text-sm font-black uppercase tracking-wider text-white shadow-lg">SAVE {discount}%</span>}
+          </div>
+          <div className="relative mt-4 flex items-center justify-center gap-2 border-t border-white/15 pt-3 text-sm font-bold text-white">
+            <Gift className="size-5 text-yellow-200" />
             <span>{left} of {campaign.total_slots} slots left</span>
           </div>
-          <Button onClick={() => setOpen((value) => !value)} className="col-span-2 w-full bg-white font-bold text-emerald-800 hover:bg-emerald-50">
+        </div>
+        <div className="relative mt-3">
+          <Button onClick={() => setOpen((value) => !value)} className="w-full bg-gradient-to-r from-yellow-200 via-amber-300 to-yellow-400 font-black text-emerald-950 shadow-md hover:brightness-105">
             {open ? "Close" : "Grab this deal"}
           </Button>
         </div>
