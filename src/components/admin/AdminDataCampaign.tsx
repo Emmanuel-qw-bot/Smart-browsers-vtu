@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { CalendarClock, Megaphone, Plus, Save, Tag } from "lucide-react";
+import { CalendarClock, Megaphone, Plus, Save, Tag, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getAdminCampaignData, saveAdminCampaign } from "@/lib/campaign.functions";
+import { deleteAdminCampaign, getAdminCampaignData, saveAdminCampaign } from "@/lib/campaign.functions";
 
 type CampaignForm = {
   id?: string;
@@ -58,6 +58,8 @@ export function AdminDataCampaign() {
     queryFn: () => getAdminCampaignData(),
   });
   const save = useServerFn(saveAdminCampaign);
+  const deleteCampaign = useServerFn(deleteAdminCampaign);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [form, setForm] = useState<CampaignForm>({ ...emptyForm, endsAt: defaultExpiry() });
   const [busy, setBusy] = useState(false);
   const [initialized, setInitialized] = useState(false);
@@ -121,6 +123,25 @@ export function AdminDataCampaign() {
 
   function newCampaign() {
     setForm({ ...emptyForm, providerId: providers.find((item: any) => item.enabled && item.data_enabled)?.id ?? "", endsAt: defaultExpiry() });
+  }
+
+
+  async function removeCampaign(campaign: any) {
+    const eligible = !campaign.is_active || new Date(campaign.ends_at).getTime() <= Date.now();
+    if (!eligible || deletingId) return;
+    if (!window.confirm("Delete this inactive or ended campaign? Campaigns with purchase history cannot be deleted.")) return;
+    setDeletingId(campaign.id);
+    try {
+      await deleteCampaign({ data: { campaignId: campaign.id } });
+      toast.success("Campaign deleted.");
+      if (form.id === campaign.id) newCampaign();
+      await queryClient.invalidateQueries({ queryKey: ["admin-data-campaigns"] });
+      await queryClient.invalidateQueries({ queryKey: ["active-data-campaign"] });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not delete campaign.");
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -199,7 +220,7 @@ export function AdminDataCampaign() {
         <h3 className="font-semibold">Campaigns</h3>
         {!query.data.campaigns.length && <p className="rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">No campaigns yet. Create your first campaign above.</p>}
         {query.data.campaigns.map((campaign: any) => <article key={campaign.id} className="rounded-2xl border bg-card p-4">
-          <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex items-center gap-2"><Tag className="size-4 text-primary" /><h4 className="font-semibold">{campaign.network_name} · {campaign.plan_name}</h4></div><p className="mt-1 text-sm text-muted-foreground">{campaign.plan_size_mb}MB · {naira(campaign.promo_price_kobo)} promo · {campaign.claimed_slots}/{campaign.total_slots} slots claimed</p><p className="mt-1 text-xs text-muted-foreground">Expires {new Date(campaign.ends_at).toLocaleString("en-NG")}</p></div><div className="flex items-center gap-2"><span className={"rounded-full px-2.5 py-1 text-xs font-semibold " + (campaign.is_active && new Date(campaign.ends_at).getTime() > Date.now() ? "bg-emerald-100 text-emerald-800" : "bg-muted text-muted-foreground")}>{campaign.is_active && new Date(campaign.ends_at).getTime() > Date.now() ? "Active" : "Inactive / ended"}</span><Button type="button" size="sm" variant="outline" onClick={() => chooseCampaign(campaign)}>Edit</Button></div></div>
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex items-center gap-2"><Tag className="size-4 text-primary" /><h4 className="font-semibold">{campaign.network_name} · {campaign.plan_name}</h4></div><p className="mt-1 text-sm text-muted-foreground">{campaign.plan_size_mb}MB · {naira(campaign.promo_price_kobo)} promo · {campaign.claimed_slots}/{campaign.total_slots} slots claimed</p><p className="mt-1 text-xs text-muted-foreground">Expires {new Date(campaign.ends_at).toLocaleString("en-NG")}</p></div><div className="flex items-center gap-2"><span className={"rounded-full px-2.5 py-1 text-xs font-semibold " + (campaign.is_active && new Date(campaign.ends_at).getTime() > Date.now() ? "bg-emerald-100 text-emerald-800" : "bg-muted text-muted-foreground")}>{campaign.is_active && new Date(campaign.ends_at).getTime() > Date.now() ? "Active" : "Inactive / ended"}</span><Button type="button" size="sm" variant="outline" onClick={() => chooseCampaign(campaign)}>Edit</Button>{(!campaign.is_active || new Date(campaign.ends_at).getTime() <= Date.now()) && <Button type="button" size="sm" variant="destructive" disabled={deletingId === campaign.id} onClick={() => removeCampaign(campaign)}><Trash2 className="mr-1 size-4" />{deletingId === campaign.id ? "Deleting…" : "Delete"}</Button>}</div></div>
         </article>)}
       </section>
 
