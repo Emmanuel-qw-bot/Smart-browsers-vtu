@@ -166,11 +166,16 @@ export const deleteAdminCampaign = createServerFn({ method: "POST" })
     const { data: campaign, error: campaignError } = await (supabaseAdmin as any)
       .from("data_campaigns").select("id,is_active,ends_at").eq("id", data.campaignId).maybeSingle();
     if (campaignError || !campaign) throw new Error("Campaign not found.");
-    // Purchase rows are preserved by the database migration: their campaign_id
-    // is set to NULL when the campaign is deleted. All transaction snapshots remain.
-    const { error } = await (supabaseAdmin as any).from("data_campaigns").delete().eq("id", data.campaignId);
-    if (error) throw new Error("Could not delete this campaign.");
-    return { success: true };
+    // The database function detaches historical purchase rows and deletes the
+    // campaign in one transaction. Purchase, wallet and provider snapshots remain.
+    const { data: result, error } = await (supabaseAdmin as any).rpc(
+      "delete_data_campaign_preserve_history",
+      { _campaign_id: data.campaignId },
+    );
+    if (error || result?.success !== true) {
+      throw new Error(error?.message || result?.message || "Could not delete this campaign.");
+    }
+    return { success: true, preservedPurchases: Number(result.preserved_purchases ?? 0) };
   });
 
 export const purchaseCampaignData = createServerFn({ method: "POST" })
