@@ -127,9 +127,8 @@ export function AdminDataCampaign() {
 
 
   async function removeCampaign(campaign: any) {
-    const eligible = !campaign.is_active || new Date(campaign.ends_at).getTime() <= Date.now();
-    if (!eligible || deletingId) return;
-    if (!window.confirm("Delete this inactive or ended campaign? Campaigns with purchase history cannot be deleted.")) return;
+    if (deletingId) return;
+    if (!window.confirm("Delete this campaign? Its purchase and transaction history will be preserved.")) return;
     setDeletingId(campaign.id);
     try {
       await deleteCampaign({ data: { campaignId: campaign.id } });
@@ -220,7 +219,7 @@ export function AdminDataCampaign() {
         <h3 className="font-semibold">Campaigns</h3>
         {!query.data.campaigns.length && <p className="rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">No campaigns yet. Create your first campaign above.</p>}
         {query.data.campaigns.map((campaign: any) => <article key={campaign.id} className="rounded-2xl border bg-card p-4">
-          <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex items-center gap-2"><Tag className="size-4 text-primary" /><h4 className="font-semibold">{campaign.network_name} · {campaign.plan_name}</h4></div><p className="mt-1 text-sm text-muted-foreground">{campaign.plan_size_mb}MB · {naira(campaign.promo_price_kobo)} promo · {campaign.claimed_slots}/{campaign.total_slots} slots claimed</p><p className="mt-1 text-xs text-muted-foreground">Expires {new Date(campaign.ends_at).toLocaleString("en-NG")}</p></div><div className="flex items-center gap-2"><span className={"rounded-full px-2.5 py-1 text-xs font-semibold " + (campaign.is_active && new Date(campaign.ends_at).getTime() > Date.now() ? "bg-emerald-100 text-emerald-800" : "bg-muted text-muted-foreground")}>{campaign.is_active && new Date(campaign.ends_at).getTime() > Date.now() ? "Active" : "Inactive / ended"}</span><Button type="button" size="sm" variant="outline" onClick={() => chooseCampaign(campaign)}>Edit</Button>{(!campaign.is_active || new Date(campaign.ends_at).getTime() <= Date.now()) && <Button type="button" size="sm" variant="destructive" disabled={deletingId === campaign.id} onClick={() => removeCampaign(campaign)}><Trash2 className="mr-1 size-4" />{deletingId === campaign.id ? "Deleting…" : "Delete"}</Button>}</div></div>
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex items-center gap-2"><Tag className="size-4 text-primary" /><h4 className="font-semibold">{campaign.network_name} · {campaign.plan_name}</h4></div><p className="mt-1 text-sm text-muted-foreground">{campaign.plan_size_mb}MB · {naira(campaign.promo_price_kobo)} promo · {campaign.claimed_slots}/{campaign.total_slots} slots claimed</p><p className="mt-1 text-xs text-muted-foreground">Expires {new Date(campaign.ends_at).toLocaleString("en-NG")}</p></div><div className="flex items-center gap-2"><span className={"rounded-full px-2.5 py-1 text-xs font-semibold " + (campaign.is_active && new Date(campaign.ends_at).getTime() > Date.now() ? "bg-emerald-100 text-emerald-800" : "bg-muted text-muted-foreground")}>{campaign.is_active && new Date(campaign.ends_at).getTime() > Date.now() ? "Active" : "Inactive / ended"}</span><Button type="button" size="sm" variant="outline" onClick={() => chooseCampaign(campaign)}>Edit</Button><Button type="button" size="sm" variant="destructive" disabled={deletingId === campaign.id} onClick={() => removeCampaign(campaign)}><Trash2 className="mr-1 size-4" />{deletingId === campaign.id ? "Deleting…" : "Delete"}</Button></div></div>
         </article>)}
       </section>
 
