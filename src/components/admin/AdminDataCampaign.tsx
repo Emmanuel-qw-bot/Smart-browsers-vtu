@@ -58,10 +58,27 @@ export function AdminDataCampaign() {
   const providers = query.data?.providers ?? [];
   const products = query.data?.products ?? [];
   const selectedProducts = useMemo(
-    () => products.filter((product: any) => product.provider_id === form.providerId),
+    () => products.filter((product: any) => product.provider_id === form.providerId && product.active),
     [products, form.providerId],
   );
-  const selectedProduct = selectedProducts.find((product: any) =>
+  const networkOptions = useMemo(() => {
+    const allowed = (value: string) => {
+      const name = value.trim().toLowerCase();
+      if (name.includes("mtn")) return "MTN";
+      if (name.includes("airtel")) return "Airtel";
+      if (name === "glo" || name.includes("globacom")) return "Glo";
+      return null;
+    };
+    return ["MTN", "Airtel", "Glo"].filter((network) =>
+      selectedProducts.some((product: any) => allowed(product.network_name) === network)
+    );
+  }, [selectedProducts]);
+  const networkProducts = selectedProducts.filter((product: any) => {
+    const name = product.network_name.trim().toLowerCase();
+    const selected = form.networkName.trim().toLowerCase();
+    return name === selected || (selected === "glo" && name === "globacom");
+  });
+  const selectedProduct = networkProducts.find((product: any) =>
     product.network_name === form.networkName &&
     product.plan_name === form.planName &&
     Number(product.data_size_mb) === Number(form.planSizeMb),
@@ -160,13 +177,17 @@ export function AdminDataCampaign() {
             const first = products.find((product: any) => product.provider_id === providerId && product.active);
             setForm((current) => ({ ...current, providerId, networkName: first?.network_name ?? "", planName: first?.plan_name ?? "", planSizeMb: first?.data_size_mb ? String(first.data_size_mb) : "" }));
           }} required><option value="">Select provider</option>{providers.map((provider: any) => <option key={provider.id} value={provider.id}>{provider.name} · {provider.adapter}{provider.enabled && provider.data_enabled ? "" : " (disabled)"}</option>)}</select></label>
-          <label className="text-sm">Exact provider data plan<select className="mt-1 h-10 w-full rounded-xl border bg-background px-3" value={selectedProduct?.id ?? ""} onChange={(event) => {
-            const product = selectedProducts.find((item: any) => item.id === event.target.value);
-            if (product) setForm((current) => ({ ...current, networkName: product.network_name, planName: product.plan_name, planSizeMb: String(product.data_size_mb ?? "") }));
-          }} required><option value="">Select active plan</option>{selectedProducts.filter((product: any) => product.active).map((product: any) => <option key={product.id} value={product.id}>{product.network_name} · {product.plan_name} · {product.data_size_mb ?? "Size not set"}MB</option>)}</select></label>
-          <label className="text-sm">Network name<Input value={form.networkName} onChange={(event) => change("networkName", event.target.value)} required /></label>
-          <label className="text-sm">Plan name<Input value={form.planName} onChange={(event) => change("planName", event.target.value)} required /></label>
-          <label className="text-sm">Plan size (MB)<Input type="number" min="1" value={form.planSizeMb} onChange={(event) => change("planSizeMb", event.target.value)} required /></label>
+          <label className="text-sm">Campaign network<select className="mt-1 h-10 w-full rounded-xl border bg-background px-3" value={form.networkName} onChange={(event) => {
+            const networkName = event.target.value;
+            const first = selectedProducts.find((product: any) => product.network_name === networkName);
+            setForm((current) => ({ ...current, networkName, planName: first?.plan_name ?? "", planSizeMb: first?.data_size_mb ? String(first.data_size_mb) : "" }));
+          }} required><option value="">Select network</option>{networkOptions.map((network) => <option key={network} value={network}>{network}</option>)}</select></label>
+          <label className="text-sm">Exact matching provider plan<select className="mt-1 h-10 w-full rounded-xl border bg-background px-3" value={selectedProduct?.id ?? ""} onChange={(event) => {
+            const product = networkProducts.find((item: any) => item.id === event.target.value);
+            if (product) setForm((current) => ({ ...current, planName: product.plan_name, planSizeMb: String(product.data_size_mb ?? "") }));
+          }} required><option value="">Select active plan for {form.networkName || "network"}</option>{networkProducts.map((product: any) => <option key={product.id} value={product.id}>{product.plan_name} · {product.data_size_mb ?? "Size not set"}MB</option>)}</select></label>
+          <label className="text-sm">Matched plan name<Input value={form.planName} readOnly required /></label>
+          <label className="text-sm">Matched plan size (MB)<Input type="number" min="1" value={form.planSizeMb} readOnly required /></label>
           <label className="text-sm">Promotional price (₦)<Input type="number" min="0.01" step="0.01" value={form.promoPrice} onChange={(event) => change("promoPrice", event.target.value)} required /></label>
           <label className="text-sm">Normal price (₦)<Input type="number" min="0.01" step="0.01" value={form.normalPrice} onChange={(event) => change("normalPrice", event.target.value)} required /></label>
           <label className="text-sm">Total slots<Input type="number" min="1" max="100000" value={form.totalSlots} onChange={(event) => change("totalSlots", event.target.value)} required /></label>
