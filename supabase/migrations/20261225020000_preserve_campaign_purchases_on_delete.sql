@@ -26,6 +26,7 @@ DECLARE
   v_debit public.wallet_transactions%ROWTYPE;
   v_refund public.wallet_transactions%ROWTYPE;
   v_ref text;
+  v_campaign_found boolean := false;
 BEGIN
   SELECT * INTO p FROM public.data_campaign_purchases
   WHERE id = _purchase_id FOR UPDATE;
@@ -40,6 +41,7 @@ BEGIN
   IF p.campaign_id IS NOT NULL THEN
     SELECT * INTO v_campaign FROM public.data_campaigns
     WHERE id = p.campaign_id FOR UPDATE;
+    v_campaign_found := FOUND;
   END IF;
 
   SELECT * INTO v_debit FROM public.wallet_transactions
@@ -69,7 +71,7 @@ BEGIN
   SET status = 'refunded', provider_message = left(coalesce(_message,''),500), updated_at = now()
   WHERE id = p.id;
 
-  IF p.campaign_id IS NOT NULL AND FOUND THEN
+  IF v_campaign_found THEN
     UPDATE public.data_campaigns
     SET claimed_slots = greatest(0, claimed_slots - 1), updated_at = now()
     WHERE id = p.campaign_id;
