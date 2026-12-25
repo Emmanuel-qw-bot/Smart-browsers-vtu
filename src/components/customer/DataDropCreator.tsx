@@ -62,13 +62,12 @@ export function DataDropCreator() {
       const q = await quoteAction({ data: { campaignId: id } });
       const naira = (Number(q.total_charge_kobo) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const each = (Number(q.unit_price_kobo) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      if (!window.confirm(`Fund & activate this giveaway?\n\n${q.plan_name} · ${q.network}\n${q.per_claim_mb}MB × ${q.max_claims} recipients\n₦${each} per slot\nTotal Data Wallet deduction: ₦${naira}\n\nYour Data Wallet will be charged once. The share link goes live only after provider checks pass.`)) return;
+      if (!window.confirm(`Fund & activate this giveaway?\n\n${q.plan_name} · ${q.network}\n${q.per_claim_mb}MB × ${q.max_claims} recipients\n₦${each} per slot\nTotal wallet deduction: ₦${naira}\n\nYour wallet will be charged once. The share link goes live only after provider checks pass.`)) return;
       const result = await fundAction({ data: { campaignId: id } });
       const link = `${window.location.origin}/drop/${result.code}`;
       setLiveLink(link);
       setNotice("Your Data Drop is live!");
       await qc.invalidateQueries({ queryKey: ["my-data-drop-campaigns"] });
-      await qc.invalidateQueries({ queryKey: ["data-wallet"] });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not fund and activate this Data Drop.");
       await qc.invalidateQueries({ queryKey: ["my-data-drop-campaigns"] });

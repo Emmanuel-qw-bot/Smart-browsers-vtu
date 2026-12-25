@@ -55,27 +55,8 @@ export const getActiveCampaign = createServerFn({ method: "GET" })
       .gt("ends_at", new Date().toISOString())
       .order("created_at", { ascending: false })
       .limit(20);
-    if (error) throw new Error("Could not load the active data campaigns.");
-    const campaigns = (data ?? []).filter((item: any) =>
-      Number(item.claimed_slots) < Number(item.total_slots)
-    );
-    if (!campaigns.length) return [];
-
-    const { data: entitlement, error: entitlementError } = await (context.supabase as any)
-      .from("data_campaign_entitlements")
-      .select("qualifying_date")
-      .eq("user_id", context.userId)
-      .eq("status", "available")
-      .order("qualifying_date", { ascending: true })
-      .limit(1)
-      .maybeSingle();
-    if (entitlementError) throw new Error("Could not verify your Data Promo eligibility.");
-
-    return campaigns.map((campaign: any) => ({
-      ...campaign,
-      promo_unlocked: !!entitlement,
-      qualifying_date: entitlement?.qualifying_date ?? null,
-    }));
+    if (error) throw new Error("Could not load the active data campaign.");
+    return (data ?? []).find((campaign: any) => campaign.claimed_slots < campaign.total_slots) ?? null;
   });
 
 export const getAdminCampaignData = createServerFn({ method: "GET" })

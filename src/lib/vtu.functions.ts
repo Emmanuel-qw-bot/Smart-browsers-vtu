@@ -855,8 +855,7 @@ export const purchaseData = createServerFn({ method: "POST" })
         throw new Error("A matching data purchase is already being processed, or its safety record could not be created. Do not retry yet.");
       }
 
-      const { error: debitError } = await supabaseAdmin.rpc("wallet_post_to_account", {
-        _wallet_type: "data",
+      const { error: debitError } = await supabaseAdmin.rpc("wallet_post", {
         _user_id: context.userId,
         _category: "purchase",
         _amount_kobo: -amountKobo,
@@ -865,7 +864,7 @@ export const purchaseData = createServerFn({ method: "POST" })
       });
       if (debitError) {
         await supabaseAdmin.from("vtu_purchase_attempts").update({ status: "debit_failed", updated_at: new Date().toISOString() }).eq("reference", purchaseRef);
-        if ((debitError.message?.includes("Insufficient wallet balance") || debitError.message?.includes("Insufficient Data Wallet balance"))) {
+        if (debitError.message?.includes("Insufficient wallet balance")) {
           throw new Error("Insufficient wallet balance. No Bigisub request was sent.");
         }
         throw new Error("Wallet debit failed. No Bigisub request was sent.");
@@ -882,8 +881,7 @@ export const purchaseData = createServerFn({ method: "POST" })
 
       let requestSent = false;
       const refundBigisubData = async (reason: string) => {
-        const { error: refundError } = await supabaseAdmin.rpc("wallet_post_to_account", {
-          _wallet_type: "data",
+        const { error: refundError } = await supabaseAdmin.rpc("wallet_post", {
           _user_id: context.userId,
           _category: "refund",
           _amount_kobo: amountKobo,
@@ -891,9 +889,9 @@ export const purchaseData = createServerFn({ method: "POST" })
           _description: `Refund: Bigisub data purchase failed (${purchaseRef})`,
         });
         const posted = refundError ? null : await supabaseAdmin.from("wallet_transactions")
-          .select("user_id,category,amount_kobo,wallet_type").eq("reference", `refund:${purchaseRef}`).maybeSingle();
+          .select("user_id,category,amount_kobo").eq("reference", `refund:${purchaseRef}`).maybeSingle();
         const verified = !refundError && !posted?.error && posted?.data?.user_id === context.userId &&
-          posted?.data?.category === "refund" && posted?.data?.wallet_type === "data" && Number(posted?.data?.amount_kobo) === amountKobo;
+          posted?.data?.category === "refund" && Number(posted?.data?.amount_kobo) === amountKobo;
         if (!verified) {
           await supabaseAdmin.from("vtu_purchase_attempts").update({
             status: "refund_failed", provider_message: reason.slice(0, 450), updated_at: new Date().toISOString(),

@@ -32,21 +32,6 @@ export const myWalletQuery = queryOptions({
   },
 });
 
-export const myDataWalletQuery = queryOptions({
-  queryKey: ["data-wallet", "me"],
-  queryFn: async () => {
-    const { data: u } = await supabase.auth.getUser();
-    if (!u.user) throw new Error("Not signed in");
-    const { data, error } = await supabase
-      .from("data_wallets")
-      .select("balance_kobo")
-      .eq("user_id", u.user.id)
-      .maybeSingle();
-    if (error) throw error;
-    return data?.balance_kobo ?? 0;
-  },
-});
-
 export const myTransactionsQuery = (limit: number) =>
   queryOptions({
     queryKey: ["wallet", "me", "transactions", limit],
@@ -55,7 +40,7 @@ export const myTransactionsQuery = (limit: number) =>
       if (!u.user) throw new Error("Not signed in");
       const { data, error } = await supabase
         .from("wallet_transactions")
-        .select("id, category, wallet_type, amount_kobo, balance_after_kobo, reference, description, created_at")
+        .select("id, category, amount_kobo, balance_after_kobo, reference, description, created_at")
         .eq("user_id", u.user.id)
         .order("created_at", { ascending: false })
         .limit(limit);

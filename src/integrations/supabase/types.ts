@@ -499,7 +499,6 @@ export type Database = {
           id: string
           provider: string
           provider_transaction_id: string
-          selected_wallet_type: string | null
           status: string
           user_id: string | null
           wallet_transaction_id: string | null
@@ -513,7 +512,6 @@ export type Database = {
           id?: string
           provider?: string
           provider_transaction_id: string
-          selected_wallet_type?: string | null
           status: string
           user_id?: string | null
           wallet_transaction_id?: string | null
@@ -526,7 +524,6 @@ export type Database = {
           id?: string
           provider?: string
           provider_transaction_id?: string
-          selected_wallet_type?: string | null
           status?: string
           user_id?: string | null
           wallet_transaction_id?: string | null
@@ -2042,7 +2039,6 @@ export type Database = {
           id: string
           reference: string
           user_id: string
-          wallet_type: string
         }
         ComputedFields: never
         Insert: {
@@ -2054,7 +2050,6 @@ export type Database = {
           id?: string
           reference: string
           user_id: string
-          wallet_type?: string
         }
         Update: {
           amount_kobo?: number
@@ -2065,7 +2060,6 @@ export type Database = {
           id?: string
           reference?: string
           user_id?: string
-          wallet_type?: string
         }
         Relationships: [
           {
@@ -2074,35 +2068,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "wallets"
             referencedColumns: ["user_id"]
-          },
-        ]
-      }
-      data_wallets: {
-        Row: {
-          balance_kobo: number
-          created_at: string
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          balance_kobo?: number
-          created_at?: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          balance_kobo?: number
-          created_at?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "data_wallets_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
           },
         ]
       }
@@ -2663,24 +2628,6 @@ export type Database = {
           _product_id: string
           _request_id: string
           _user_id: string
-        }
-        Returns: Json
-      }
-      wallet_post_to_account: {
-        Args: {
-          _amount_kobo: number
-          _category: Database["public"]["Enums"]["wallet_txn_category"]
-          _description: string
-          _reference: string
-          _user_id: string
-          _wallet_type: string
-        }
-        Returns: string
-      }
-      allocate_paymentpoint_deposit: {
-        Args: {
-          _transaction_id: string
-          _wallet_type: string
         }
         Returns: Json
       }

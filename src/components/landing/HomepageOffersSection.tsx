@@ -83,20 +83,36 @@ export function HomepageOffersSection() {
       )}
 
       {campaign && (
-        <article className="relative col-span-2 flex min-w-0 items-center gap-3 overflow-hidden rounded-xl border border-emerald-300/70 bg-gradient-to-r from-green-700 via-emerald-700 to-teal-800 px-3 py-2.5 text-white shadow-sm sm:rounded-2xl sm:px-4 sm:py-3">
-          <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-white/15">
-            <Flame className="size-4 text-lime-200" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[9px] font-extrabold uppercase tracking-wider text-emerald-100">Data promo · {campaign.networkNames?.join(", ") || campaign.networkName}</p>
-            <p className="truncate text-sm font-extrabold leading-tight">
-              {campaign.planName} · {campaign.planSizeMb >= 1024 ? `${(campaign.planSizeMb / 1024).toFixed(campaign.planSizeMb % 1024 ? 1 : 0)}GB` : `${campaign.planSizeMb}MB`} · {naira(campaign.promoPriceKobo)}
-              <span className="ml-2 text-[10px] font-semibold text-white/75 line-through">{naira(campaign.normalPriceKobo)}</span>
-            </p>
-            <p className="text-[10px] text-white/75">Transfer ₦2,000+ to Data Wallet in one day to unlock · {campaign.remainingSlots} slots · {timeLeft(campaign.endsAt, now)}</p>
+        <article className="relative min-w-0 overflow-hidden rounded-xl border border-emerald-300/70 bg-gradient-to-br from-green-700 via-emerald-700 to-teal-800 p-2.5 text-white shadow-md sm:rounded-2xl sm:p-4 sm:shadow-lg">
+          <div className="pointer-events-none absolute -right-8 -top-10 size-20 rounded-full bg-lime-200/20 blur-xl sm:size-32 sm:blur-2xl" />
+          <div className="relative flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider">
+              <Flame className="size-3 shrink-0 sm:size-3.5" /> Data campaign
+            </span>
+            <span className="inline-flex items-center gap-1 text-[8px] font-semibold text-white/85 sm:text-[10px]">
+              <Clock3 className="size-3 shrink-0 sm:size-3.5" /> {timeLeft(campaign.endsAt, now)}
+            </span>
           </div>
-          <Link to="/signup" className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-3 py-2 text-xs font-extrabold text-emerald-800 transition hover:bg-emerald-50">
-            {campaign.soldOut ? "Sold out" : "View offer"} <ArrowRight className="size-3.5" />
+          <p className="relative mt-2 text-[8px] font-semibold uppercase tracking-wide text-emerald-100 sm:mt-3 sm:text-xs sm:tracking-widest">{campaign.networkName} · Data campaign</p>
+          <p className="relative mt-0.5 text-sm font-black leading-tight sm:text-xl">{campaign.planName}</p>
+          <p className="relative mt-0.5 text-[8px] text-white/80 sm:text-xs">
+            {campaign.planSizeMb >= 1024 ? `${(campaign.planSizeMb / 1024).toFixed(campaign.planSizeMb % 1024 ? 1 : 0)}GB` : `${campaign.planSizeMb}MB`} data bundle
+          </p>
+          <div className="relative mt-1 flex flex-wrap items-baseline gap-1 sm:mt-2 sm:gap-2">
+            <strong className="text-lg font-black sm:text-2xl">{naira(campaign.promoPriceKobo)}</strong>
+            <span className="text-[9px] font-semibold text-white/75 line-through decoration-white/90 decoration-2 sm:text-sm">{naira(campaign.normalPriceKobo)}</span>
+            {campaign.normalPriceKobo > campaign.promoPriceKobo && (
+              <span className="rounded-full bg-lime-300 px-1.5 py-0.5 text-[8px] font-black text-emerald-950 sm:px-2 sm:text-[10px]">
+                {Math.round((1 - campaign.promoPriceKobo / campaign.normalPriceKobo) * 100)}% OFF
+              </span>
+            )}
+          </div>
+          <div className="relative mt-2 flex flex-col items-start justify-between gap-0.5 rounded-lg border border-white/15 bg-black/10 px-2 py-1.5 sm:flex-row sm:items-center sm:gap-2 sm:rounded-xl sm:px-3 sm:py-2">
+            <span className="text-xs font-semibold text-white/90">Slots</span>
+            <strong className="text-sm tabular-nums">{campaign.remainingSlots}/{campaign.totalSlots} left</strong>
+          </div>
+          <Link to="/signup" className="relative mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-white px-2 py-2 text-[9px] font-extrabold text-emerald-800 transition hover:bg-emerald-50 sm:mt-3 sm:gap-2 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-sm">
+            {campaign.soldOut ? "Sold out" : "View offer"} <ArrowRight className="size-3 sm:size-4" />
           </Link>
         </article>
       )}

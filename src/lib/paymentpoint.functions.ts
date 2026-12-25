@@ -16,7 +16,7 @@ export const getPaymentPointAdmin = createServerFn({ method: "GET" })
     const { data, error } = await db.from("payment_gateway_settings")
       .select("enabled, business_id, api_key_encrypted, api_secret_encrypted, connection_status, last_checked_at, last_error").eq("id", true).maybeSingle();
     if (error || !data) return { ready: false as const };
-    const deposits = await db.from("payment_gateway_deposits").select("provider_transaction_id, account_number, amount_paid_kobo, credited_kobo, status, selected_wallet_type, created_at").order("created_at", { ascending: false }).limit(20);
+    const deposits = await db.from("payment_gateway_deposits").select("provider_transaction_id, account_number, amount_paid_kobo, credited_kobo, status, created_at").order("created_at", { ascending: false }).limit(20);
     const accountRequests = await db.from("paymentpoint_dynamic_accounts")
       .select("id, user_id, provider_customer_id, account_number, amount_kobo, status, last_error, created_at")
       .in("status", ["review_required", "failed"])
@@ -26,7 +26,7 @@ export const getPaymentPointAdmin = createServerFn({ method: "GET" })
       ready: true as const, enabled: !!data.enabled, businessId: (data.business_id as string | null) ?? "",
       hasApiKey: !!data.api_key_encrypted, hasApiSecret: !!data.api_secret_encrypted,
       status: data.connection_status as string, lastCheckedAt: data.last_checked_at as string | null, lastError: data.last_error as string | null,
-      deposits: (deposits.data ?? []) as Array<{ provider_transaction_id: string; account_number: string; amount_paid_kobo: number; credited_kobo: number; status: string; selected_wallet_type: string | null; created_at: string }>,
+      deposits: (deposits.data ?? []) as Array<{ provider_transaction_id: string; account_number: string; amount_paid_kobo: number; credited_kobo: number; status: string; created_at: string }>,
       accountRequests: (accountRequests.data ?? []) as Array<{ id: string; user_id: string; provider_customer_id: string | null; account_number: string | null; amount_kobo: number; status: string; last_error: string | null; created_at: string }>,
     };
   });
@@ -87,10 +87,7 @@ export const retryHeldPaymentPointDeposit = createServerFn({ method: "POST" })
       _credited_kobo: Number(deposit.credited_kobo),
     });
     if (retryError) throw new Error(`Held deposit retry failed: ${retryError.message}`);
-    const outcome = result as { credited?: boolean; awaiting_allocation?: boolean; reason?: string } | null;
-    if (outcome?.awaiting_allocation) {
-      return { credited: false, awaitingAllocation: true, message: "Payment verified. The customer can now choose which wallet receives it." };
-    }
+    const outcome = result as { credited?: boolean; reason?: string } | null;
     if (!outcome?.credited) {
       throw new Error(`Deposit remains held${outcome?.reason ? `: ${outcome.reason}` : ". Check funding settings and account/amount matching."}`);
     }
@@ -412,38 +409,4 @@ export const createMyFundingAccount = createServerFn({ method: "POST" })
       .eq("id", true);
 
     return { ok: true };
-  });
-
-
-export const getMyPendingWalletAllocations = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { adminDb } = await import("./paymentpoint.server");
-    const db = await adminDb();
-    const { data, error } = await db.from("payment_gateway_deposits")
-      .select("provider_transaction_id,amount_paid_kobo,credited_kobo,created_at")
-      .eq("provider", "paymentpoint")
-      .eq("user_id", context.userId)
-      .eq("status", "awaiting_allocation")
-      .order("created_at", { ascending: true })
-      .limit(10);
-    if (error) throw new Error("Could not load your confirmed deposits awaiting wallet choice.");
-    return data ?? [];
-  });
-
-export const allocateMyPendingWalletDeposit = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({
-    transactionId: z.string().min(3).max(160),
-    walletType: z.enum(["airtime", "data"]),
-  }).parse(input))
-  .handler(async ({ context, data }) => {
-    const { data: result, error } = await (context.supabase as any).rpc("allocate_paymentpoint_deposit", {
-      _transaction_id: data.transactionId,
-      _wallet_type: data.walletType,
-    });
-    if (error || result?.success !== true) {
-      throw new Error(error?.message ?? "Your deposit could not be allocated. Please try again.");
-    }
-    return { success: true, alreadyAllocated: !!result.already_allocated };
   });
