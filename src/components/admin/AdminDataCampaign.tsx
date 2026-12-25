@@ -33,6 +33,13 @@ const emptyForm: CampaignForm = {
 };
 
 const naira = (kobo: number) => "₦" + (Number(kobo) / 100).toLocaleString("en-NG", { maximumFractionDigits: 2 });
+function campaignNetworkKey(value: string) {
+  const name = value.trim().toLowerCase();
+  if (name.includes("mtn")) return "MTN";
+  if (name.includes("airtel")) return "Airtel";
+  if (name === "glo" || name.includes("globacom")) return "Glo";
+  return "";
+}
 function localDateTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
@@ -61,23 +68,15 @@ export function AdminDataCampaign() {
     () => products.filter((product: any) => product.provider_id === form.providerId && product.active),
     [products, form.providerId],
   );
-  const networkOptions = useMemo(() => {
-    const allowed = (value: string) => {
-      const name = value.trim().toLowerCase();
-      if (name.includes("mtn")) return "MTN";
-      if (name.includes("airtel")) return "Airtel";
-      if (name === "glo" || name.includes("globacom")) return "Glo";
-      return null;
-    };
-    return ["MTN", "Airtel", "Glo"].filter((network) =>
-      selectedProducts.some((product: any) => allowed(product.network_name) === network)
-    );
-  }, [selectedProducts]);
-  const networkProducts = selectedProducts.filter((product: any) => {
-    const name = product.network_name.trim().toLowerCase();
-    const selected = form.networkName.trim().toLowerCase();
-    return name === selected || (selected === "glo" && name === "globacom");
-  });
+  const networkOptions = useMemo(
+    () => ["MTN", "Airtel", "Glo"].filter((network) =>
+      selectedProducts.some((product: any) => campaignNetworkKey(product.network_name) === network)
+    ),
+    [selectedProducts],
+  );
+  const networkProducts = selectedProducts.filter((product: any) =>
+    campaignNetworkKey(product.network_name) === campaignNetworkKey(form.networkName)
+  );
   const selectedProduct = networkProducts.find((product: any) =>
     product.network_name === form.networkName &&
     product.plan_name === form.planName &&
@@ -177,10 +176,9 @@ export function AdminDataCampaign() {
             const first = products.find((product: any) => product.provider_id === providerId && product.active);
             setForm((current) => ({ ...current, providerId, networkName: first?.network_name ?? "", planName: first?.plan_name ?? "", planSizeMb: first?.data_size_mb ? String(first.data_size_mb) : "" }));
           }} required><option value="">Select provider</option>{providers.map((provider: any) => <option key={provider.id} value={provider.id}>{provider.name} · {provider.adapter}{provider.enabled && provider.data_enabled ? "" : " (disabled)"}</option>)}</select></label>
-          <label className="text-sm">Campaign network<select className="mt-1 h-10 w-full rounded-xl border bg-background px-3" value={form.networkName} onChange={(event) => {
-            const networkName = event.target.value;
-            const first = selectedProducts.find((product: any) => product.network_name === networkName);
-            setForm((current) => ({ ...current, networkName, planName: first?.plan_name ?? "", planSizeMb: first?.data_size_mb ? String(first.data_size_mb) : "" }));
+          <label className="text-sm">Campaign network<select className="mt-1 h-10 w-full rounded-xl border bg-background px-3" value={campaignNetworkKey(form.networkName)} onChange={(event) => {
+            const first = selectedProducts.find((product: any) => campaignNetworkKey(product.network_name) === event.target.value);
+            setForm((current) => ({ ...current, networkName: first?.network_name ?? "", planName: first?.plan_name ?? "", planSizeMb: first?.data_size_mb ? String(first.data_size_mb) : "" }));
           }} required><option value="">Select network</option>{networkOptions.map((network) => <option key={network} value={network}>{network}</option>)}</select></label>
           <label className="text-sm">Exact matching provider plan<select className="mt-1 h-10 w-full rounded-xl border bg-background px-3" value={selectedProduct?.id ?? ""} onChange={(event) => {
             const product = networkProducts.find((item: any) => item.id === event.target.value);
