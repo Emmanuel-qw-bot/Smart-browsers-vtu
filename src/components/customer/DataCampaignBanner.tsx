@@ -25,8 +25,6 @@ function remainingTime(target: string, now: number) {
   return days ? `${days}d ${hours}h left` : `${hours}h ${minutes}m left`;
 }
 
-const NETWORK_ORDER = ["MTN", "Airtel", "Glo"];
-
 function networkLabel(value: string) {
   const normalized = value.trim().toLowerCase();
   if (normalized.includes("mtn")) return "MTN";
@@ -46,7 +44,6 @@ export function DataCampaignBanner() {
   const [now, setNow] = useState(() => Date.now());
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState("");
-  const [selectedCampaignId, setSelectedCampaignId] = useState("");
   const [busy, setBusy] = useState(false);
   const [requestKey, setRequestKey] = useState<{ id: string; campaignId: string; phone: string } | null>(null);
 
@@ -56,22 +53,12 @@ export function DataCampaignBanner() {
   }, []);
 
   const campaigns = useMemo(() => (query.data ?? []).filter((item: any) =>
+    networkLabel(item.network_name) === "MTN" &&
     new Date(item.ends_at).getTime() > now &&
     Number(item.claimed_slots) < Number(item.total_slots)
   ), [query.data, now]);
 
-  const availableNetworks = useMemo(() => {
-    const names = campaigns.map((item: any) => networkLabel(item.network_name));
-    return NETWORK_ORDER.filter((name) => names.includes(name));
-  }, [campaigns]);
-
-  const selectedCampaign = campaigns.find((item: any) => item.id === selectedCampaignId) ?? campaigns[0] ?? null;
-
-  useEffect(() => {
-    if (selectedCampaign && selectedCampaign.id !== selectedCampaignId) {
-      setSelectedCampaignId(selectedCampaign.id);
-    }
-  }, [selectedCampaign, selectedCampaignId]);
+  const selectedCampaign = campaigns[0] ?? null;
 
   if (query.isLoading || query.error || !selectedCampaign) return null;
 
@@ -159,24 +146,6 @@ export function DataCampaignBanner() {
         </div>
         {open && (
           <form onSubmit={submitPurchase} className="relative mt-4 space-y-3 rounded-2xl border border-white/20 bg-black/10 p-3 sm:p-4">
-            <label className="block text-sm font-semibold" htmlFor="data-campaign-network">Select network</label>
-            <select
-              id="data-campaign-network"
-              value={networkLabel(campaign.network_name)}
-              onChange={(event) => {
-                const networkCampaign = campaigns.find((item: any) => networkLabel(item.network_name) === event.target.value);
-                if (networkCampaign) {
-                  setSelectedCampaignId(networkCampaign.id);
-                  setRequestKey(null);
-                }
-              }}
-              className="h-11 w-full rounded-xl border border-white/25 bg-white px-3 text-sm font-semibold text-foreground"
-              disabled={busy}
-            >
-              {availableNetworks.map((network) => (
-                <option key={network} value={network}>{network}</option>
-              ))}
-            </select>
             <label className="block text-sm font-semibold" htmlFor="data-campaign-phone">Recipient phone number</label>
             <div className="flex gap-2">
               <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-white/15"><Smartphone className="size-5" /></div>
