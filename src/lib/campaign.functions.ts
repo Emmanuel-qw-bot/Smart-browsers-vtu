@@ -56,7 +56,9 @@ export const getActiveCampaign = createServerFn({ method: "GET" })
       .order("created_at", { ascending: false })
       .limit(20);
     if (error) throw new Error("Could not load the active data campaign.");
-    return (data ?? []).find((campaign: any) => campaign.claimed_slots < campaign.total_slots) ?? null;
+    return (data ?? []).filter((campaign: any) =>
+      Number(campaign.claimed_slots) < Number(campaign.total_slots)
+    );
   });
 
 export const getAdminCampaignData = createServerFn({ method: "GET" })
