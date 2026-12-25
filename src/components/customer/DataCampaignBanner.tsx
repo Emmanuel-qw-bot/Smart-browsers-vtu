@@ -162,20 +162,20 @@ export function DataCampaignBanner() {
             <label className="block text-sm font-semibold" htmlFor="data-campaign-network">Select network</label>
             <select
               id="data-campaign-network"
-              value={campaign.id}
+              value={networkLabel(campaign.network_name)}
               onChange={(event) => {
-                setSelectedCampaignId(event.target.value);
-                setRequestKey(null);
+                const networkCampaign = campaigns.find((item: any) => networkLabel(item.network_name) === event.target.value);
+                if (networkCampaign) {
+                  setSelectedCampaignId(networkCampaign.id);
+                  setRequestKey(null);
+                }
               }}
               className="h-11 w-full rounded-xl border border-white/25 bg-white px-3 text-sm font-semibold text-foreground"
               disabled={busy}
             >
-              {campaigns
-                .filter((item: any) => NETWORK_ORDER.includes(networkLabel(item.network_name)))
-                .sort((a: any, b: any) => NETWORK_ORDER.indexOf(networkLabel(a.network_name)) - NETWORK_ORDER.indexOf(networkLabel(b.network_name)))
-                .map((item: any) => (
-                  <option key={item.id} value={item.id}>{networkLabel(item.network_name)} — {item.plan_name} ({naira(item.promo_price_kobo)})</option>
-                ))}
+              {availableNetworks.map((network) => (
+                <option key={network} value={network}>{network}</option>
+              ))}
             </select>
             <label className="block text-sm font-semibold" htmlFor="data-campaign-phone">Recipient phone number</label>
             <div className="flex gap-2">
