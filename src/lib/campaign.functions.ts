@@ -166,16 +166,8 @@ export const deleteAdminCampaign = createServerFn({ method: "POST" })
     const { data: campaign, error: campaignError } = await (supabaseAdmin as any)
       .from("data_campaigns").select("id,is_active,ends_at").eq("id", data.campaignId).maybeSingle();
     if (campaignError || !campaign) throw new Error("Campaign not found.");
-    if (campaign.is_active && new Date(campaign.ends_at).getTime() > Date.now()) {
-      throw new Error("Deactivate or end the campaign before deleting it.");
-    }
-    const { count, error: purchaseError } = await (supabaseAdmin as any)
-      .from("data_campaign_purchases").select("id", { count: "exact", head: true })
-      .eq("campaign_id", data.campaignId);
-    if (purchaseError) throw new Error("Could not verify campaign purchase history.");
-    if ((count ?? 0) > 0) {
-      throw new Error("This campaign has purchase history and cannot be deleted. Keep it inactive so transaction records remain intact.");
-    }
+    // Purchase rows are preserved by the database migration: their campaign_id
+    // is set to NULL when the campaign is deleted. All transaction snapshots remain.
     const { error } = await (supabaseAdmin as any).from("data_campaigns").delete().eq("id", data.campaignId);
     if (error) throw new Error("Could not delete this campaign.");
     return { success: true };
