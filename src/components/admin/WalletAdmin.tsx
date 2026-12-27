@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { FormMessage } from "@/components/auth/AuthLayout";
-import { CATEGORY_LABELS, formatNaira, nairaToKobo } from "@/lib/wallet";
+import { CATEGORY_LABELS, formatNaira } from "@/lib/wallet";
 import { adjustCustomerWallet } from "@/lib/vtu.functions";
 
 interface CustomerOption {
