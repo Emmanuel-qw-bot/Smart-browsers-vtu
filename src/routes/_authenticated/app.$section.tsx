@@ -19,6 +19,7 @@ import { CustomerMiniShop } from "@/components/customer/CustomerMiniShop";
 import { FundingAccountCard } from "@/components/customer/FundingAccountCard";
 import { FeaturedMarketDeals } from "@/components/customer/FeaturedMarketDeals";
 import { DataCampaignBanner } from "@/components/customer/DataCampaignBanner";
+import { WeeklyReferralCompetitionCard } from "@/components/customer/WeeklyReferralCompetitionCard";
 import { WelcomeAirtimeModal } from "@/components/customer/WelcomeAirtimeModal";
 import { InstallAppButton } from "@/components/customer/InstallAppButton";
 import { PushNotificationBanner } from "@/components/customer/PushNotificationBanner";
@@ -121,6 +122,7 @@ function SectionPageContent() {
       <PushNotificationBanner />
       <BalanceCard />
       <DataCampaignBanner />
+      <WeeklyReferralCompetitionCard />
       <FeaturedMarketDeals />
       <CustomerAnnouncementPopup />
       <div className="grid grid-cols-4 gap-3 sm:grid-cols-8">
