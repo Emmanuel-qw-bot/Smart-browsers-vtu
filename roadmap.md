@@ -14,7 +14,6 @@
 - [x] Verify data and airtime buttons disable during purchases, then re-enable after a response; regression tests also confirm one submission per repeated click and request ID reuse after errors.
 
 ## Targeted security fixes
-- [x] Restrict DataLock settings to administrators and provide safe customer reads.
 - [x] Enforce airtime conversion payouts in the database and verify regression tests.
 
 - [ ] Verify official API response, authentication, callback and sandbox documentation.
