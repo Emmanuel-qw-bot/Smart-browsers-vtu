@@ -22,8 +22,6 @@ export function normalizeNigerianPhone(input: string): string | null {
   return /^[789][01]\d{8}$/.test(local) ? `+234${local}` : null;
 }
 
-export const INVITE_CODE_RE = /^SB-[A-Z0-9]{6}$/;
-
 const password = z
   .string()
   .min(8, "Use at least 8 characters")
@@ -43,12 +41,6 @@ export const signupSchema = z
       errorMap: () => ({ message: "Tell us how you heard about us" }),
     }),
     sourceOther: z.string().trim().max(100).optional(),
-    inviteCode: z
-      .string()
-      .trim()
-      .transform((v) => v.toUpperCase())
-      .refine((v) => v === "" || INVITE_CODE_RE.test(v), "Codes look like SB-8KX92P")
-      .optional(),
   })
   .refine((d) => d.password === d.confirmPassword, { path: ["confirmPassword"], message: "Passwords don't match" });
 
@@ -62,7 +54,7 @@ export const newPasswordSchema = z
   .refine((d) => d.password === d.confirmPassword, { path: ["confirmPassword"], message: "Passwords don't match" });
 
 export type FormErrors = {
-  [K in "fullName" | "username" | "email" | "phone" | "password" | "confirmPassword" | "source" | "sourceOther" | "inviteCode" | "current"]?: string | undefined;
+  [K in "fullName" | "username" | "email" | "phone" | "password" | "confirmPassword" | "source" | "sourceOther" | "current"]?: string | undefined;
 };
 
 export function fieldErrors(err: z.ZodError): FormErrors {
