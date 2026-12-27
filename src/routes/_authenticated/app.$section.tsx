@@ -14,6 +14,7 @@ import { CustomerAnnouncementPopup } from "@/components/customer/CustomerAnnounc
 import { DashboardWelcome } from "@/components/customer/DashboardWelcome";
 import { CustomerAirtimeCash } from "@/components/customer/CustomerAirtimeCash";
 import { CustomerReferrals } from "@/components/customer/CustomerReferrals";
+import { CustomerWeeklyReferralCompetition } from "@/components/customer/CustomerWeeklyReferralCompetition";
 import { CustomerSquadRecharge } from "@/components/customer/CustomerSquadRecharge";
 import { CustomerMiniShop } from "@/components/customer/CustomerMiniShop";
 import { FundingAccountCard } from "@/components/customer/FundingAccountCard";
@@ -73,6 +74,7 @@ function SectionPageContent() {
         }
 
         if (slug === "referrals") return <PageScaffold item={item} live><CustomerReferrals /></PageScaffold>;
+  if (slug === "weekly-competition") return <PageScaffold item={item} live><CustomerWeeklyReferralCompetition /></PageScaffold>;
 
       if (slug === "transactions") {
           return <PageScaffold item={item} live><TransactionList limit={200} /></PageScaffold>;
@@ -113,7 +115,7 @@ function SectionPageContent() {
                                               if (slug !== "dashboard") {
                                                 return <PageScaffold item={item} />;
                                               }
-  const quick = customerNav.filter((n) => ["wallet", "buy-data", "squad-recharge", "buy-airtime", "airtime-to-cash", "data-drop", "referrals", "mini-shop", "weekend-rush", "support"].includes(n.slug));
+  const quick = customerNav.filter((n) => ["wallet", "buy-data", "squad-recharge", "buy-airtime", "airtime-to-cash", "data-drop", "referrals", "weekly-competition", "mini-shop", "weekend-rush", "support"].includes(n.slug));
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 animate-rise">
