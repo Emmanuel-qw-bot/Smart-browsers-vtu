@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Clock, Copy, LogOut, Shield } from "lucide-react";
+import { CheckCircle2, Clock, LogOut, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
@@ -27,7 +27,6 @@ export function AccountPanel() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [referralName, setReferralName] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [edit, setEdit] = useState({ fullName: "", username: "", phone: "" });
@@ -46,8 +45,6 @@ export function AccountPanel() {
       if (error || !data) { setLoadError("We couldn't load your profile."); return; }
       setProfile(data);
       setEdit({ fullName: data.full_name, username: data.username, phone: data.phone.replace(/^\+234/, "0") });
-      const { data: name } = await (supabase as any).rpc("invite_code_referrer_label", { _code: data.invite_code });
-      if (name) setReferralName(String(name));
     })();
   }, []);
 
@@ -104,19 +101,6 @@ export function AccountPanel() {
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <section className="rounded-3xl bg-brand p-6 text-primary-foreground shadow-brand md:col-span-2">
-        <p className="text-sm opacity-85">Your invitation code</p>
-        <div className="mt-2 flex items-center gap-3">
-          <span className="font-display text-3xl font-bold tracking-wider">{profile.invite_code}</span>
-          <button onClick={() => { navigator.clipboard.writeText(profile.invite_code); toast.success("Code copied"); }}
-            className="grid size-9 place-items-center rounded-full bg-primary-foreground/15" aria-label="Copy invitation code">
-            <Copy className="size-4" />
-          </button>
-        </div>
-        {referralName && <p className="mt-2 text-sm font-semibold">Your referral name: {referralName}</p>}
-        <p className="mt-2 text-xs opacity-75">This code is permanently yours. Share it with friends when they sign up.</p>
-      </section>
-
       {isAdmin && (
         <section className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-5 shadow-soft md:col-span-2">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
