@@ -309,7 +309,7 @@ export const adjustCustomerWallet = createServerFn({ method: "POST" })
     .inputValidator((input) =>
         z.object({
               userId: z.string().uuid(),
-                    category: z.enum(["deposit", "promotional", "reward"]),
+                    category: z.enum(["deposit", "promotional"]),
                           amountNaira: z.number().positive().max(1000000),
                                 action: z.enum(["credit", "debit"]),
                                       description: z.string().min(2).max(120),
