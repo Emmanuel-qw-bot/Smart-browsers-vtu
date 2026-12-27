@@ -125,30 +125,30 @@ export function DataCampaignBanner() {
               {networkLabel(campaign.network_name)} DEAL
             </span>
           </div>
-          <div className="relative mt-3 grid grid-cols-[minmax(0,1fr)_224px] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="relative mt-2 grid grid-cols-[minmax(0,1fr)_224px] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_300px]">
             <div className="min-w-0 -translate-x-1 text-left">
             <p className="text-xs font-black uppercase tracking-[0.24em] text-emerald-100">{campaign.plan_name}</p>
             <div className="mt-1 text-[3.6rem] font-black italic leading-[0.95] tracking-tight text-transparent bg-gradient-to-b from-yellow-50 via-amber-200 to-amber-500 bg-clip-text drop-shadow-[0_4px_1px_rgba(80,35,0,0.75)] sm:text-7xl">
               {campaign.plan_size_mb >= 1024 ? `${(campaign.plan_size_mb / 1024).toFixed(campaign.plan_size_mb % 1024 ? 1 : 0)}GB` : `${campaign.plan_size_mb}MB`}
             </div>
             <p className="mt-1 text-xs font-bold uppercase tracking-wider text-white/80">DATA FLASH SALE</p>
-            <div className="mt-3 flex flex-wrap items-center justify-start gap-x-3 gap-y-1">
+            <div className="mt-2 flex flex-wrap items-center justify-start gap-x-3 gap-y-1">
               <span className="text-4xl font-black italic leading-none text-transparent bg-gradient-to-b from-yellow-50 via-yellow-300 to-amber-500 bg-clip-text drop-shadow-[0_3px_1px_rgba(80,35,0,0.8)] sm:text-5xl">{naira(campaign.promo_price_kobo)}</span>
               <span className="text-base font-extrabold text-white/75 line-through decoration-rose-300 decoration-2">{naira(campaign.normal_price_kobo)}</span>
             </div>
-            {discount > 0 && <span className="mt-3 inline-flex -rotate-2 items-center rounded-md border border-rose-200 bg-gradient-to-r from-rose-700 to-red-600 px-4 py-1.5 text-sm font-black uppercase tracking-wider text-white shadow-lg">SAVE {discount}%</span>}
+            {discount > 0 && <span className="mt-2 inline-flex -rotate-2 items-center rounded-md border border-rose-200 bg-gradient-to-r from-rose-700 to-red-600 px-4 py-1.5 text-sm font-black uppercase tracking-wider text-white shadow-lg">SAVE {discount}%</span>}
             </div>
-            <aside className="relative z-10 rounded-2xl border border-white/25 bg-white/10 px-4 py-6 text-center shadow-inner sm:px-6 sm:py-7">
-              <p className="text-[22px] font-extrabold uppercase leading-tight tracking-wide text-yellow-100">{isComingSoon ? "Coming soon in" : "Ends in"}</p>
-              <div className="mt-4 grid grid-cols-2 gap-x-2 gap-y-3">
-                {countdown.map((value, index) => <div key={index} className="rounded-xl bg-emerald-950/35 px-2 py-3">
+            <aside className="relative z-10 rounded-2xl border border-white/25 bg-white/10 px-3 py-3 text-center shadow-inner sm:px-4 sm:py-4">
+              <p className="text-lg font-extrabold uppercase leading-tight tracking-wide text-yellow-100">{isComingSoon ? "Coming soon in" : "Ends in"}</p>
+              <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-2">
+                {countdown.map((value, index) => <div key={index} className="rounded-lg bg-emerald-950/35 px-2 py-2">
                   <strong className="block text-4xl font-black tabular-nums leading-none sm:text-[40px]">{value}</strong>
-                  <span className="mt-2 block text-base uppercase tracking-wide text-white/80">{["days", "h", "min", "sec"][index]}</span>
+                  <span className="mt-1 block text-xs uppercase tracking-wide text-white/80">{["days", "h", "min", "sec"][index]}</span>
                 </div>)}
               </div>
             </aside>
           </div>
-          <div className="relative mt-4 flex items-center justify-center gap-2 border-t border-white/15 pt-3 text-sm font-bold text-white">
+          <div className="relative mt-2 flex items-center justify-center gap-2 border-t border-white/15 pt-2 text-sm font-bold text-white">
             <Gift className="size-5 text-yellow-200" />
             <span>{left} of {campaign.total_slots} slots left</span>
           </div>
