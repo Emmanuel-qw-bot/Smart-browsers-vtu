@@ -43,6 +43,13 @@
       "when": 1796138713456,
       "tag": "0005_secure_datalock_and_airtime_payouts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798371600000,
+      "tag": "0006_remove_datalock_vault",
+      "breakpoints": true
     }
   ]
 }
