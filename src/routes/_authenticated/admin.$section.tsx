@@ -2,24 +2,24 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { adminNav, findNav } from "@/config/navigation";
 import { PageScaffold, EmptyPanel } from "@/components/shared/PageScaffold";
 import { CustomersTable } from "@/components/admin/CustomersTable";
-import { WalletsTable, WelcomeBonusSettings } from "@/components/admin/WalletAdmin";
+import { WalletsTable } from "@/components/admin/WalletAdmin";
 import { ProviderControl, providerControlQuery } from "@/components/admin/ProviderControl";
 import { SupportSettings, supportSettingsQuery } from "@/components/admin/SupportSettings";
 import { HomepageSlidesSettings } from "@/components/admin/HomepageSlidesSettings";
-import { WeekendGiveawaySettings, weekendGiveawayQuery } from "@/components/admin/WeekendGiveawaySettings";
+
 import { AnnouncementSettings } from "@/components/admin/AnnouncementSettings";
 import { PendingBigisubTransactions } from "@/components/admin/PendingBigisubTransactions";
 import { PendingVtuPurchaseMonitoring } from "@/components/admin/PendingVtuPurchaseMonitoring";
-import { PendingWelcomeAirtimeClaims } from "@/components/admin/PendingWelcomeAirtimeClaims";
+
 import { AdminAirtimeCash } from "@/components/admin/AdminAirtimeCash";
-import { AdminReferralSettings } from "@/components/admin/AdminReferralSettings";
+
 import { VendorSubscriptionSettings } from "@/components/admin/VendorSubscriptionSettings";
-import { WeekendRushClaimAdmin } from "@/components/admin/WeekendRushClaimAdmin";
+
 import { AdminFeatureAvailability } from "@/components/admin/AdminFeatureAvailability";
 import { AdminCustomerActivity } from "@/components/admin/AdminCustomerActivity";
 import { AdminPaymentPoint } from "@/components/admin/AdminPaymentPoint";
 import { AdminDataCampaign } from "@/components/admin/AdminDataCampaign";
-import { WelcomeAirtimeSettings } from "@/components/admin/WelcomeAirtimeSettings";
+
 import { AdminPushBroadcast } from "@/components/admin/AdminPushBroadcast";
 
 export const Route = createFileRoute("/_authenticated/admin/$section")({
@@ -28,7 +28,6 @@ export const Route = createFileRoute("/_authenticated/admin/$section")({
     if (!item) throw notFound();
     if (params.section === "vtu-providers" || params.section === "products-pricing") await context.queryClient.ensureQueryData(providerControlQuery);
     if (params.section === "support-settings") await context.queryClient.ensureQueryData(supportSettingsQuery);
-    if (params.section === "weekend-giveaways") await context.queryClient.ensureQueryData(weekendGiveawayQuery);
     return { slug: item.slug };
   },
   head: ({ loaderData }) => {
@@ -55,18 +54,7 @@ function AdminSection() {
   if (slug === "vtu-providers" || slug === "products-pricing") return <PageScaffold item={item} live><ProviderControl /></PageScaffold>;
   if (slug === "customers") return <PageScaffold item={item} live><CustomersTable /></PageScaffold>;
   if (slug === "customer-activity") return <PageScaffold item={item} live><AdminCustomerActivity /></PageScaffold>;
-  if (slug === "wallet-management" || slug === "transactions") return <PageScaffold item={item} live><div className="space-y-5"><WalletsTable /><PendingVtuPurchaseMonitoring /><PendingBigisubTransactions /><PendingWelcomeAirtimeClaims /></div></PageScaffold>;
-  if (slug === "welcome-bonus") {
-    return (
-      <PageScaffold item={item} live>
-        <div className="space-y-6">
-          <WelcomeAirtimeSettings />
-          <WelcomeBonusSettings />
-        </div>
-      </PageScaffold>
-    );
-  }
-  if (slug === "referral-settings") return <PageScaffold item={item} live><AdminReferralSettings /></PageScaffold>;
+  if (slug === "wallet-management" || slug === "transactions") return <PageScaffold item={item} live><div className="space-y-5"><WalletsTable /><PendingVtuPurchaseMonitoring /><PendingBigisubTransactions /></div></PageScaffold>;
   if (slug === "support-settings") return <PageScaffold item={item} live><SupportSettings /><HomepageSlidesSettings /></PageScaffold>;
   if (slug === "weekend-giveaways") return <PageScaffold item={item} live><div className="space-y-5"><WeekendGiveawaySettings /><WeekendRushClaimAdmin /></div></PageScaffold>;
   if (slug === "announcements") return <PageScaffold item={item} live><AnnouncementSettings /></PageScaffold>;
