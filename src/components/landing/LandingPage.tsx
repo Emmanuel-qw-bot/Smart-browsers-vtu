@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowRight, CheckCircle2, Gift, ShieldCheck, Wifi, Smartphone, Store, Users, Zap, Wallet, MessageCircle, Mail, MapPin, Phone, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, CheckCircle2, ShieldCheck, Wifi, Smartphone, Store, Users, Zap, Wallet, MessageCircle, Mail, MapPin, Phone, Sparkles } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { HomepageSlideshow } from "./HomepageSlideshow";
 import { HomepageOffersSection } from "./HomepageOffersSection";
@@ -22,11 +22,10 @@ const serviceCards = [
   { icon: Wifi, color: "blue", title: "Data Bundles", text: "Explore affordable bundles across major Nigerian networks.", href: "/signup", action: "Buy Data" },
   { icon: Smartphone, color: "emerald", title: "Airtime", text: "Top up your line whenever you need to.", href: "/signup", action: "Buy Airtime" },
   { icon: Users, color: "violet", title: "Squad Recharge", text: "Recharge multiple people conveniently in one go.", href: "/signup", action: "Get Started" },
-  { icon: Gift, color: "amber", title: "Rewards & Referrals", text: "Your loyalty matters. Invite friends and unlock rewards.", href: "/signup", action: "Join & Earn" },
+  { icon: Users, color: "violet", title: "Referrals", text: "Invite friends to join Smart Browsers using your referral code.", href: "/signup", action: "Join Smart Browsers" },
   { icon: Store, color: "rose", title: "Mini Shop", text: "Create a simple storefront and manage your products.", href: "/signup", action: "Explore Mini Shop" },
   { icon: Wallet, color: "teal", title: "Airtime to Cash", text: "Submit eligible airtime conversion requests.", href: "/signup", action: "Get Started" },
   { icon: Zap, color: "orange", title: "Weekend Rush", text: "Watch out for special weekend deals and giveaways.", href: "/signup", action: "Join Smart Browsers" },
-  { icon: ShieldCheck, color: "slate", title: "DataLock Vault", text: "Explore controlled data delivery features.", href: "/signup", action: "Explore" },
  ] as const;
 
 const serviceColors: Record<(typeof serviceCards)[number]["color"], { card: string; icon: string; link: string; accent: string }> = {
@@ -37,7 +36,6 @@ const serviceColors: Record<(typeof serviceCards)[number]["color"], { card: stri
   rose: { card: "border-rose-200/70 bg-rose-50/60 hover:border-rose-300 dark:border-rose-900/60 dark:bg-rose-950/20", icon: "bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300", link: "text-rose-700 dark:text-rose-300", accent: "bg-rose-500" },
   teal: { card: "border-teal-200/70 bg-teal-50/60 hover:border-teal-300 dark:border-teal-900/60 dark:bg-teal-950/20", icon: "bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300", link: "text-teal-700 dark:text-teal-300", accent: "bg-teal-500" },
   orange: { card: "border-orange-200/70 bg-orange-50/60 hover:border-orange-300 dark:border-orange-900/60 dark:bg-orange-950/20", icon: "bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300", link: "text-orange-700 dark:text-orange-300", accent: "bg-orange-500" },
-  slate: { card: "border-slate-200/70 bg-slate-50/60 hover:border-slate-300 dark:border-slate-800/60 dark:bg-slate-900/20", icon: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300", link: "text-slate-700 dark:text-slate-300", accent: "bg-slate-500" },
 };
 
 const steps = [
@@ -86,7 +84,7 @@ export function LandingPage() {
     ["How do I get started?", "Create an account, verify your email, fund your wallet using an available option, and choose a service."],
     ["Do I need an account to buy data?", "Yes. Press Buy Data to create an account or log in before purchasing."],
     ["Where can I get help?", "Use the contact details published below or the support options available after you sign in."],
-    ["How do rewards work?", "Eligible activities may earn rewards. Current reward rules and availability are shown inside your account."],
+    ["How do referrals work?", "Invite friends using your invitation code. Your account shows the current referral details."],
   ];
 
   return (
