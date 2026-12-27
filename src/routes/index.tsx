@@ -10,9 +10,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Smart Browsers — Data, Airtime & More | SBR 2026" },
-      { name: "description", content: "Buy data and airtime, convert airtime to cash and earn rewards with Smart Browsers." },
+      { name: "description", content: "Buy data and airtime, convert airtime to cash, invite friends and join Weekend Rush with Smart Browsers." },
       { property: "og:title", content: "Smart Browsers — SBR 2026" },
-      { property: "og:description", content: "Create an account and enjoy Smart Browsers welcome rewards, data, airtime and more." },
+      { property: "og:description", content: "Create an account to use Smart Browsers data, airtime, referrals and more." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
