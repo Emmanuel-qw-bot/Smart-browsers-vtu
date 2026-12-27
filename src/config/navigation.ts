@@ -2,7 +2,7 @@ import {
   LayoutDashboard, Wallet, Wifi, Smartphone, ArrowLeftRight, Receipt, Gift, Users,
   Zap, Megaphone, Bell, LifeBuoy, BarChart3, UserCog, Server, CreditCard, Tags,
   BadgePercent, Share2, Crown, PartyPopper, Sparkles, ShieldCheck, LineChart,
-  Headphones, Settings, UserCircle, Store, LockKeyhole, Activity, type LucideIcon,
+  Headphones, Settings, UserCircle, Store, Activity, type LucideIcon,
 } from "lucide-react";
 
 export interface NavItem {
@@ -26,7 +26,6 @@ export const customerNav: NavItem[] = [
   { slug: "subscriptions", label: "Seller Plans", icon: Crown, description: "Unlock more products and seller tools." },
   { slug: "social-data-wallet", label: "Social Data Wallet", icon: Wallet, description: "Save, split, schedule and gift data from one place." },
   { slug: "data-drop", label: "Create Data Drop", icon: Share2, description: "Create and manage data giveaway links for friends." },
-  { slug: "datalock-vault", label: "My Data Vault", icon: LockKeyhole, description: "Save a data allowance and redeem it in smaller portions." },
   { slug: "weekend-rush", label: "Weekend Rush", icon: Zap, description: "Weekend-only deals and giveaways." },
   { slug: "promotions", label: "Promotions", icon: Megaphone, description: "Current offers and discounts." },
   { slug: "notifications", label: "Notifications", icon: Bell, description: "Alerts about your account and purchases." },
@@ -57,8 +56,7 @@ export const adminNav: NavItem[] = [
   { slug: "support-settings", label: "Homepage & Business Contacts", icon: Headphones, description: "Edit public homepage business identity, address, phone, WhatsApp and email." },
   { slug: "airtime-cash", label: "Airtime-to-Cash Requests", icon: ArrowLeftRight, description: "Configure conversion rates and verify customer requests." },
   { slug: "vendor-subscriptions", label: "Vendor Subscriptions", icon: Crown, description: "Manage Starter, Pro and Enterprise plan prices and features." },
-  { slug: "datalock-vault", label: "DataLock Vault Settings", icon: LockKeyhole, description: "Configure premium access, fees and vault rules." },
-  { slug: "platform-settings", label: "Feature Availability", icon: Settings, description: "Manually enable/disable Mini Shop and DataLock with customer countdown notices." },
+  { slug: "platform-settings", label: "Feature Availability", icon: Settings, description: "Manually enable/disable Mini Shop with customer countdown notices." },
 ];
 
 export const findNav = (items: NavItem[], slug: string) => items.find((i) => i.slug === slug);
