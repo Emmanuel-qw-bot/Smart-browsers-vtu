@@ -2,7 +2,7 @@ import {
   LayoutDashboard, Wallet, Wifi, Smartphone, ArrowLeftRight, Receipt, Users,
   Zap, Megaphone, Bell, LifeBuoy, BarChart3, UserCog, Server, CreditCard, Tags,
   BadgePercent, Share2, Crown, PartyPopper, Sparkles, ShieldCheck, LineChart,
-  Headphones, Settings, UserCircle, Store, Activity, type LucideIcon,
+  Headphones, Settings, UserCircle, Store, Activity, Trophy, type LucideIcon,
 } from "lucide-react";
 
 export interface NavItem {
@@ -22,6 +22,7 @@ export const customerNav: NavItem[] = [
   { slug: "transactions", label: "Transactions", icon: Receipt, description: "Every purchase, funding and conversion in one place." },
   { slug: "data-drop", label: "Data Drop", icon: Share2, description: "Create and manage data giveaway links for friends." },
   { slug: "referrals", label: "Referrals", icon: Users, description: "Invite friends and earn when they join." },
+  { slug: "weekly-competition", label: "Weekly Competition", icon: Trophy, description: "Compete for weekly cash prizes with valid referrals." },
   { slug: "mini-shop", label: "My Mini Shop", icon: Store, description: "Create a small online catalogue and issue receipts for customers." },
   { slug: "subscriptions", label: "Seller Plans", icon: Crown, description: "Unlock more products and seller tools." },
   { slug: "weekend-rush", label: "Weekend Rush", icon: Zap, description: "Weekend-only deals and giveaways." },
@@ -45,6 +46,7 @@ export const adminNav: NavItem[] = [
   { slug: "products-pricing", label: "Products and Pricing", icon: Tags, description: "Data plans, airtime rates and margins." },
   { slug: "welcome-bonus", label: "Welcome Bonus Settings", icon: BadgePercent, description: "Control the new-account bonus amount and rules." },
   { slug: "referral-settings", label: "Referral Settings", icon: Share2, description: "Referral rewards and eligibility rules." },
+  { slug: "weekly-referral-competition", label: "Weekly Referral Competition", icon: Trophy, description: "Set cash prizes and manage winner payouts." },
   { slug: "weekend-giveaways", label: "Weekend Giveaways", icon: PartyPopper, description: "Schedule and manage Weekend Rush giveaways." },
   { slug: "announcements", label: "Announcements", icon: Megaphone, description: "Publish messages on customer dashboards." },
   { slug: "promotions", label: "Special Promotions", icon: Sparkles, description: "Create and schedule promotional campaigns." },
