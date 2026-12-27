@@ -70,11 +70,8 @@ Prepare navigation and page layouts for:
 
 - Transactions
 
-- Rewards
 
-- Referrals
 
-- Weekend Rush
 
 - Promotions
 
@@ -106,13 +103,9 @@ Create a separate, private admin dashboard with navigation for:
 
 - Products and Pricing
 
-- Welcome Bonus Settings
 
-- Referral Settings
 
-- Loyalty Programme
 
-- Weekend Giveaways
 
 - Special Promotions
 
