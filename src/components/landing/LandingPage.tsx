@@ -112,7 +112,7 @@ export function LandingPage() {
           <div data-reveal className="scroll-reveal">
             <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-sm font-bold text-primary"><Sparkles className="size-4" /> Browse more. Spend less.</p>
             <h1 className="font-display text-4xl font-extrabold leading-[1.08] sm:text-6xl">Your everyday digital services, <span className="text-primary">made simpler.</span></h1>
-            <p className="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground sm:mt-5 sm:text-lg">Data, airtime, rewards and handy tools for everyday life — all in one place with Smart Browsers.</p>
+            <p className="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground sm:mt-5 sm:text-lg">Data, airtime, referrals and handy tools for everyday life — all in one place with Smart Browsers.</p>
             <HomepageOffersSection />
             <div className="mt-3 hidden flex-wrap gap-3 sm:mt-5 sm:flex">
               <Link to="/signup" className="inline-flex items-center gap-2 rounded-2xl bg-primary px-5 py-3.5 font-bold text-primary-foreground shadow-brand transition hover:-translate-y-0.5">Create Account <ArrowRight className="size-4" /></Link>
@@ -125,13 +125,13 @@ export function LandingPage() {
             <div className="float-soft rounded-[2rem] border bg-card p-5 shadow-2xl sm:p-7">
               <div className="flex items-center justify-between"><LogoMark/><span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">Welcome</span></div>
               <div className="mt-6 rounded-2xl bg-brand p-5 text-primary-foreground">
-                <p className="text-sm opacity-80"><span className="brand-write">Smart Browsers</span></p><p className="mt-1 text-2xl font-extrabold">Everything you need.</p><p className="mt-2 text-sm opacity-80">Simple. Convenient. Rewarding.</p>
+                <p className="text-sm opacity-80"><span className="brand-write">Smart Browsers</span></p><p className="mt-1 text-2xl font-extrabold">Everything you need.</p><p className="mt-2 text-sm opacity-80">Simple. Convenient. Connected.</p>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3">
-                {[[Wifi,"Data"],[Smartphone,"Airtime"],[Gift,"Rewards"],[Store,"Mini Shop"]].map(([Icon,label]:any,i)=><div key={label} className={`rounded-2xl border p-3 transition hover:-translate-y-1 ${i===0?"bg-primary/5":""}`}><Icon className="size-5 text-primary"/><p className="mt-2 font-semibold">{label}</p><p className="text-xs text-muted-foreground">Explore service</p></div>)}
+                {[[Wifi,"Data"],[Smartphone,"Airtime"],[Share2,"Referrals"],[Store,"Mini Shop"]].map(([Icon,label]:any,i)=><div key={label} className={`rounded-2xl border p-3 transition hover:-translate-y-1 ${i===0?"bg-primary/5":""}`}><Icon className="size-5 text-primary"/><p className="mt-2 font-semibold">{label}</p><p className="text-xs text-muted-foreground">Explore service</p></div>)}
               </div>
             </div>
-            <span className="absolute -bottom-5 -left-4 rounded-2xl border bg-card px-4 py-3 shadow-lg"><span className="text-sm font-bold text-primary">Loyalty is rewarded ✨</span></span>
+            <span className="absolute -bottom-5 -left-4 rounded-2xl border bg-card px-4 py-3 shadow-lg"><span className="text-sm font-bold text-primary">Useful tools in one place ✨</span></span>
           </div>
         </div>
         <a href="#how-it-works" className="mx-auto mb-8 flex w-fit items-center gap-2 text-sm text-muted-foreground"><ArrowDown className="size-4 animate-bounce"/> Scroll to explore</a>
@@ -159,7 +159,7 @@ export function LandingPage() {
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div data-reveal className="scroll-reveal text-center"><p className="font-bold uppercase tracking-widest text-primary-foreground/70">Why Smart Browsers?</p><h2 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">More than just top-ups.</h2><p className="mx-auto mt-3 max-w-xl text-primary-foreground/75">Convenience, useful features and reasons to keep coming back.</p></div>
           <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {["Convenient access to everyday services","Rewards and referral opportunities","Simple account and transaction history","Useful tools for small vendors"].map((text,i)=><div data-reveal key={text} className={`scroll-reveal rounded-2xl border border-white/15 bg-white/5 p-5 reveal-delay-${i+1}`}><CheckCircle2 className={`size-6 ${["text-sky-300","text-amber-300","text-violet-300","text-emerald-300"][i]}`}/><p className="mt-3 font-semibold">{text}</p></div>)}
+            {["Convenient access to everyday services","Referral opportunities and Weekend Rush","Simple account and transaction history","Useful tools for small vendors"].map((text,i)=><div data-reveal key={text} className={`scroll-reveal rounded-2xl border border-white/15 bg-white/5 p-5 reveal-delay-${i+1}`}><CheckCircle2 className={`size-6 ${["text-sky-300","text-amber-300","text-violet-300","text-emerald-300"][i]}`}/><p className="mt-3 font-semibold">{text}</p></div>)}
           </div>
         </div>
       </section>
