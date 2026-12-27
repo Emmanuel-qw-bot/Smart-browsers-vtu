@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { MailCheck, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,9 +9,9 @@ export const Route = createFileRoute("/signup")({
   head: () => ({
     meta: [
       { title: "Create Account — Smart Browsers" },
-      { name: "description", content: "Create your Smart Browsers account for data, airtime and rewards." },
+      { name: "description", content: "Create your Smart Browsers account for data and airtime." },
       { property: "og:title", content: "Create Account — Smart Browsers" },
-      { property: "og:description", content: "Join Smart Browsers and enjoy our configurable welcome offer." },
+      { property: "og:description", content: "Join Smart Browsers for data and airtime services." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/signup")({
 function SignupPage() {
   const [form, setForm] = useState({
     fullName: "", username: "", email: "", phone: "", password: "", confirmPassword: "",
-    source: "", sourceOther: "", inviteCode: "",
+    source: "", sourceOther: "",
   });
   const [errors, setErrors] = useState<FormErrors>({});
   const [serverError, setServerError] = useState("");
@@ -34,57 +34,6 @@ function SignupPage() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
 
-  useEffect(() => {
-    const raw = form.inviteCode.trim().toUpperCase();
-    let cancelled = false;
-
-    if (!raw) {
-      setReferrerLabel("");
-      setReferralConfirmed(false);
-      setErrors((prev) => ({ ...prev, inviteCode: undefined }));
-      setCheckingInvite(false);
-      return;
-    }
-
-    if (raw.length < 6) {
-      setReferrerLabel("");
-      setReferralConfirmed(false);
-      setErrors((prev) => ({ ...prev, inviteCode: undefined }));
-      setCheckingInvite(false);
-      return;
-    }
-
-    const timer = window.setTimeout(async () => {
-      if (cancelled) return;
-      setCheckingInvite(true);
-      try {
-        const { data: label, error } = await (supabase as any).rpc("invite_code_referrer_label", { _code: raw });
-        if (cancelled) return;
-        if (error || !label) {
-          setReferrerLabel("");
-          setReferralConfirmed(false);
-          setErrors((prev) => ({ ...prev, inviteCode: "This invitation code doesn't exist." }));
-        } else {
-          setReferrerLabel(String(label));
-          setReferralConfirmed(false);
-          setErrors((prev) => ({ ...prev, inviteCode: undefined }));
-        }
-      } catch {
-        if (cancelled) return;
-        setReferrerLabel("");
-        setReferralConfirmed(false);
-        setErrors((prev) => ({ ...prev, inviteCode: "Could not verify code. Please check your network." }));
-      } finally {
-        if (!cancelled) setCheckingInvite(false);
-      }
-    }, 400);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [form.inviteCode]);
-
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   async function onSubmit(e: FormEvent) {
@@ -94,8 +43,6 @@ function SignupPage() {
     if (!parsed.success) return setErrors(fieldErrors(parsed.error));
     setErrors({});
     const d = parsed.data;
-    const code = d.inviteCode ?? "";
-    if (d.source === "friends" && !code) { setErrors({ inviteCode: "Enter your friend's invitation code." }); return; }
     setLoading(true);
     try {
       const phone = normalizeNigerianPhone(d.phone)!;
@@ -109,13 +56,6 @@ function SignupPage() {
           username: t.username ? "That username is already taken. Choose another." : undefined,
         });
         return;
-      }
-      if (code) {
-        if (errors.inviteCode) return;
-        if (!referralConfirmed || !referrerLabel) {
-          setErrors({ inviteCode: "Please confirm your inviter before submitting." });
-          return;
-        }
       }
       const { error } = await supabase.auth.signUp({
         email: d.email,
@@ -137,7 +77,6 @@ function SignupPage() {
             phone,
             registration_source: d.source,
             registration_source_other: d.source === "other" ? d.sourceOther : "",
-            referral_code: code,
           },
         },
       });
@@ -163,7 +102,7 @@ function SignupPage() {
         footer={<Link to="/login" className="font-semibold text-primary">Go to Login</Link>}>
         <div className="flex flex-col items-center gap-3 rounded-2xl bg-secondary p-6 text-center text-sm text-secondary-foreground">
           <MailCheck className="size-10" />
-          <p>We sent a confirmation link to <strong>{sentTo}</strong>. Open it to verify your email — that activates your account and adds your welcome bonus if the offer is running. Then log in.</p>
+          <p>We sent a confirmation link to <strong>{sentTo}</strong>. Open it to verify your email, then log in.</p>
           <p className="text-xs opacity-75">Can't find it? Check your spam folder.</p>
         </div>
       </AuthLayout>
@@ -195,45 +134,8 @@ function SignupPage() {
           <Field label="Please tell us where" maxLength={100} value={form.sourceOther} onChange={set("sourceOther")} error={errors.sourceOther} />
         )}
 
-        <Field
-          label={form.source === "friends" ? "Your friend's invitation code" : "Referral / invitation code (optional)"}
-          placeholder="SB-8KX92P" autoCapitalize="characters" value={form.inviteCode}
-          onChange={(e) => {
-            const val = e.target.value.toUpperCase();
-            setForm((f) => ({ ...f, inviteCode: val }));
-            setReferrerLabel("");
-            setReferralConfirmed(false);
-          }}
-          error={errors.inviteCode}
-        />
-
-        {checkingInvite && (
-          <p className="text-xs text-muted-foreground animate-pulse">Checking invitation code...</p>
-        )}
-
-        {referrerLabel && !checkingInvite && (
-          <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm">
-            <p>Invitation code belongs to <strong>{referrerLabel}</strong>.</p>
-            {!referralConfirmed ? (
-              <button
-                type="button"
-                className="mt-2 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
-                onClick={() => {
-                  setReferralConfirmed(true);
-                  setErrors((prev) => ({ ...prev, inviteCode: undefined }));
-                }}
-              >
-                Confirm inviter
-              </button>
-            ) : (
-              <p className="mt-1.5 text-xs font-semibold text-primary">✓ Inviter confirmed</p>
-            )}
-            <p className="mt-1 text-xs text-muted-foreground">If this is not your friend, edit or clear the code before creating your account.</p>
-          </div>
-        )}
         {serverError && <FormMessage>{serverError}</FormMessage>}
         <SubmitButton loading={loading}>Create Account</SubmitButton>
-        <p className="text-center text-[11px] text-muted-foreground">Welcome bonus terms will be announced when wallets go live.</p>
       </form>
     </AuthLayout>
   );
