@@ -26,7 +26,6 @@ const serviceCards = [
   { icon: Store, color: "rose", title: "Mini Shop", text: "Create a simple storefront and manage your products.", href: "/signup", action: "Explore Mini Shop" },
   { icon: Wallet, color: "teal", title: "Airtime to Cash", text: "Submit eligible airtime conversion requests.", href: "/signup", action: "Get Started" },
   { icon: Zap, color: "orange", title: "Weekend Rush", text: "Watch out for special weekend deals and giveaways.", href: "/signup", action: "Join Smart Browsers" },
-  { icon: ShieldCheck, color: "slate", title: "DataLock Vault", text: "Explore controlled data delivery features.", href: "/signup", action: "Explore" },
  ] as const;
 
 const serviceColors: Record<(typeof serviceCards)[number]["color"], { card: string; icon: string; link: string; accent: string }> = {
