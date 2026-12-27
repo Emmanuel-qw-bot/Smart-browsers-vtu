@@ -667,10 +667,8 @@ export type Database = {
           email_verified: boolean
           full_name: string
           id: string
-          invite_code: string
           phone: string
           phone_verified: boolean
-          referred_by: string | null
           registration_source: Database["public"]["Enums"]["registration_source"]
           registration_source_other: string | null
           updated_at: string
@@ -686,7 +684,6 @@ export type Database = {
           invite_code: string
           phone: string
           phone_verified?: boolean
-          referred_by?: string | null
           registration_source?: Database["public"]["Enums"]["registration_source"]
           registration_source_other?: string | null
           updated_at?: string
@@ -698,7 +695,6 @@ export type Database = {
           email_verified?: boolean
           full_name?: string
           id?: string
-          invite_code?: string
           phone?: string
           phone_verified?: boolean
           referred_by?: string | null
@@ -706,256 +702,6 @@ export type Database = {
           registration_source_other?: string | null
           updated_at?: string
           username?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "profiles_referred_by_fkey"
-            columns: ["referred_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      referral_audit: {
-        Row: {
-          actor_id: string | null
-          created_at: string
-          details: NonNullable<Json>
-          event: string
-          id: string
-          subject_user_id: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          actor_id?: string | null
-          created_at?: string
-          details?: NonNullable<Json>
-          event: string
-          id?: string
-          subject_user_id?: string | null
-        }
-        Update: {
-          actor_id?: string | null
-          created_at?: string
-          details?: NonNullable<Json>
-          event?: string
-          id?: string
-          subject_user_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "referral_audit_subject_user_id_fkey"
-            columns: ["subject_user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      referral_qualifications: {
-        Row: {
-          id: string
-          note: string | null
-          qualifying_amount_kobo: number
-          qualifying_wallet_transaction_id: string
-          referred_user_id: string
-          referrer_user_id: string
-          verified_at: string
-          verified_by: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          id?: string
-          note?: string | null
-          qualifying_amount_kobo: number
-          qualifying_wallet_transaction_id: string
-          referred_user_id: string
-          referrer_user_id: string
-          verified_at?: string
-          verified_by?: string | null
-        }
-        Update: {
-          id?: string
-          note?: string | null
-          qualifying_amount_kobo?: number
-          qualifying_wallet_transaction_id?: string
-          referred_user_id?: string
-          referrer_user_id?: string
-          verified_at?: string
-          verified_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "referral_qualifications_qualifying_wallet_transaction_id_fkey"
-            columns: ["qualifying_wallet_transaction_id"]
-            isOneToOne: true
-            referencedRelation: "wallet_transactions"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "referral_qualifications_referred_user_id_fkey"
-            columns: ["referred_user_id"]
-            isOneToOne: true
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "referral_qualifications_referrer_user_id_fkey"
-            columns: ["referrer_user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      referral_reward_claim_qualifications: {
-        Row: {
-          claim_id: string
-          qualification_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          claim_id: string
-          qualification_id: string
-        }
-        Update: {
-          claim_id?: string
-          qualification_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "referral_reward_claim_qualifications_claim_id_fkey"
-            columns: ["claim_id"]
-            isOneToOne: false
-            referencedRelation: "referral_reward_claims"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "referral_reward_claim_qualifications_qualification_id_fkey"
-            columns: ["qualification_id"]
-            isOneToOne: true
-            referencedRelation: "referral_qualifications"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      referral_reward_claims: {
-        Row: {
-          created_at: string
-          data_mb: number
-          data_plan_id: string | null
-          delivered_at: string | null
-          failure_reason: string | null
-          id: string
-          network: string
-          network_id: string | null
-          product_id: string | null
-          provider_reference: string | null
-          recipient_phone: string
-          referrer_user_id: string
-          reward_cycle: number
-          status: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          data_mb: number
-          data_plan_id?: string | null
-          delivered_at?: string | null
-          failure_reason?: string | null
-          id?: string
-          network: string
-          network_id?: string | null
-          product_id?: string | null
-          provider_reference?: string | null
-          recipient_phone: string
-          referrer_user_id: string
-          reward_cycle: number
-          status?: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          data_mb?: number
-          data_plan_id?: string | null
-          delivered_at?: string | null
-          failure_reason?: string | null
-          id?: string
-          network?: string
-          network_id?: string | null
-          product_id?: string | null
-          provider_reference?: string | null
-          recipient_phone?: string
-          referrer_user_id?: string
-          reward_cycle?: number
-          status?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "referral_reward_claims_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "vtu_products"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "referral_reward_claims_referrer_user_id_fkey"
-            columns: ["referrer_user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      referral_reward_settings: {
-        Row: {
-          airtel_data_plan_id: string | null
-          airtel_network_id: string | null
-          enabled: boolean
-          glo_data_plan_id: string | null
-          glo_network_id: string | null
-          id: boolean
-          minimum_funding_kobo: number
-          mtn_data_plan_id: string | null
-          mtn_network_id: string | null
-          required_referrals: number
-          reward_data_mb: number
-          updated_at: string
-          updated_by: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          airtel_data_plan_id?: string | null
-          airtel_network_id?: string | null
-          enabled?: boolean
-          glo_data_plan_id?: string | null
-          glo_network_id?: string | null
-          id?: boolean
-          minimum_funding_kobo?: number
-          mtn_data_plan_id?: string | null
-          mtn_network_id?: string | null
-          required_referrals?: number
-          reward_data_mb?: number
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          airtel_data_plan_id?: string | null
-          airtel_network_id?: string | null
-          enabled?: boolean
-          glo_data_plan_id?: string | null
-          glo_network_id?: string | null
-          id?: boolean
-          minimum_funding_kobo?: number
-          mtn_data_plan_id?: string | null
-          mtn_network_id?: string | null
-          required_referrals?: number
-          reward_data_mb?: number
-          updated_at?: string
-          updated_by?: string | null
         }
         Relationships: []
       }
@@ -2034,258 +1780,6 @@ export type Database = {
           },
         ]
       }
-      weekend_giveaway_applications: {
-        Row: {
-          applied_at: string
-          campaign_key: string
-          id: string
-          status: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          applied_at?: string
-          campaign_key: string
-          id?: string
-          status?: string
-          user_id: string
-        }
-        Update: {
-          applied_at?: string
-          campaign_key?: string
-          id?: string
-          status?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "weekend_giveaway_applications_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      weekend_giveaway_claim_details: {
-        Row: {
-          admin_resolution_note: string | null
-          admin_resolved_by: string | null
-          campaign_key: string
-          created_at: string
-          data_plan_id: string | null
-          id: string
-          network: string | null
-          network_id: string | null
-          provider_message: string | null
-          provider_reference: string | null
-          recipient_phone: string | null
-          slot_id: string
-          status: string
-          updated_at: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          admin_resolution_note?: string | null
-          admin_resolved_by?: string | null
-          campaign_key: string
-          created_at?: string
-          data_plan_id?: string | null
-          id?: string
-          network?: string | null
-          network_id?: string | null
-          provider_message?: string | null
-          provider_reference?: string | null
-          recipient_phone?: string | null
-          slot_id: string
-          status?: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          admin_resolution_note?: string | null
-          admin_resolved_by?: string | null
-          campaign_key?: string
-          created_at?: string
-          data_plan_id?: string | null
-          id?: string
-          network?: string | null
-          network_id?: string | null
-          provider_message?: string | null
-          provider_reference?: string | null
-          recipient_phone?: string | null
-          slot_id?: string
-          status?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "weekend_giveaway_claim_details_slot_id_fkey"
-            columns: ["slot_id"]
-            isOneToOne: true
-            referencedRelation: "weekend_giveaway_slots"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "weekend_giveaway_claim_details_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      weekend_giveaway_eligibility: {
-        Row: {
-          campaign_key: string
-          successful_data_purchases: number
-          user_id: string
-          verified_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          campaign_key: string
-          successful_data_purchases?: number
-          user_id: string
-          verified_at?: string
-        }
-        Update: {
-          campaign_key?: string
-          successful_data_purchases?: number
-          user_id?: string
-          verified_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "weekend_giveaway_eligibility_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      weekend_giveaway_settings: {
-        Row: {
-          airtel_data_plan_id: string | null
-          airtel_network_id: string | null
-          announcement: string
-          closes_at: string | null
-          enabled: boolean
-          glo_data_plan_id: string | null
-          glo_network_id: string | null
-          id: boolean
-          maximum_winners: number
-          minimum_data_purchases: number
-          mtn_data_plan_id: string | null
-          mtn_network_id: string | null
-          opens_at: string | null
-          reward_data_mb: number
-          updated_at: string
-          updated_by: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          airtel_data_plan_id?: string | null
-          airtel_network_id?: string | null
-          announcement?: string
-          closes_at?: string | null
-          enabled?: boolean
-          glo_data_plan_id?: string | null
-          glo_network_id?: string | null
-          id?: boolean
-          maximum_winners?: number
-          minimum_data_purchases?: number
-          mtn_data_plan_id?: string | null
-          mtn_network_id?: string | null
-          opens_at?: string | null
-          reward_data_mb?: number
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          airtel_data_plan_id?: string | null
-          airtel_network_id?: string | null
-          announcement?: string
-          closes_at?: string | null
-          enabled?: boolean
-          glo_data_plan_id?: string | null
-          glo_network_id?: string | null
-          id?: boolean
-          maximum_winners?: number
-          minimum_data_purchases?: number
-          mtn_data_plan_id?: string | null
-          mtn_network_id?: string | null
-          opens_at?: string | null
-          reward_data_mb?: number
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: []
-      }
-      weekend_giveaway_slots: {
-        Row: {
-          campaign_key: string
-          claimed_at: string | null
-          id: string
-          slot_number: number
-          status: string
-          user_id: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          campaign_key: string
-          claimed_at?: string | null
-          id?: string
-          slot_number: number
-          status?: string
-          user_id?: string | null
-        }
-        Update: {
-          campaign_key?: string
-          claimed_at?: string | null
-          id?: string
-          slot_number?: number
-          status?: string
-          user_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "weekend_giveaway_slots_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      welcome_bonus_settings: {
-        Row: {
-          amount_kobo: number
-          enabled: boolean
-          id: boolean
-          updated_at: string
-          updated_by: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          amount_kobo?: number
-          enabled?: boolean
-          id?: boolean
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          amount_kobo?: number
-          enabled?: boolean
-          id?: boolean
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: []
-      }
     }
     Views: {
       [_ in never]: never
@@ -2300,17 +1794,9 @@ export type Database = {
         }
         Returns: Json
       }
-      admin_resolve_referral_reward_claim: {
-        Args: { _claim_id: string; _note?: string; _status: string }
-        Returns: boolean
-      }
       admin_revoke_vendor_subscription: {
         Args: { _reason?: string; _subscription_id: string }
         Returns: boolean
-      }
-      admin_verify_referral_deposit: {
-        Args: { _note?: string; _transaction_id: string }
-        Returns: Json
       }
       arewabundle_apply_webhook: {
         Args: { _request_id: string; _response?: string; _status: string }
@@ -2460,19 +1946,11 @@ export type Database = {
         }[]
       }
       data_drop_reserve: { Args: { _code: string }; Returns: Json }
-      generate_invite_code: {
-        Args: Record<PropertyKey, never>
-        Returns: string
-      }
       get_active_market_campaigns: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
       get_featured_market_deals: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
-      }
-      get_my_referral_dashboard: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
@@ -2490,13 +1968,6 @@ export type Database = {
       }
       get_vendor_product: { Args: { _product_id: string }; Returns: Json }
       get_vendor_storefront: { Args: { _slug: string }; Returns: Json }
-      get_weekend_rush_slot_statuses: {
-        Args: { _campaign_key: string }
-        Returns: {
-          slot_number: number
-          status: string
-        }[]
-      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -2505,7 +1976,6 @@ export type Database = {
         Returns: boolean
       }
       invite_code_is_valid: { Args: { _code: string }; Returns: boolean }
-      invite_code_referrer_label: { Args: { _code: string }; Returns: string }
       purchase_vendor_subscription: {
         Args: { _billing_period: string; _plan_key: string }
         Returns: Json
@@ -2528,14 +1998,6 @@ export type Database = {
             Args: { _email: string; _phone: string; _username: string }
             Returns: Json
           }
-      reserve_referral_reward_claim: {
-        Args: { _network: string; _phone: string; _product_id?: string }
-        Returns: string
-      }
-      retry_referral_reward_claim: {
-        Args: { _claim_id: string }
-        Returns: string
-      }
       vendor_active_product_limit: { Args: { _owner: string }; Returns: number }
       vendor_current_plan_key: { Args: { _owner: string }; Returns: string }
       vendor_feature_enabled: {
@@ -2569,22 +2031,6 @@ export type Database = {
           _user_id: string
         }
         Returns: string
-      }
-      weekend_rush_campaign_key: {
-        Args: { p_opens_at: string }
-        Returns: string
-      }
-      weekend_rush_claim_slot: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
-      }
-      weekend_rush_refresh_eligibility: {
-        Args: { p_campaign: string }
-        Returns: undefined
-      }
-      weekend_rush_save_recipient: {
-        Args: { _network: string; _phone: string }
-        Returns: Json
       }
     }
     Enums: {
