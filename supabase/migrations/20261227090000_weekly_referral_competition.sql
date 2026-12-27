@@ -118,9 +118,9 @@ DECLARE v_user uuid:=auth.uid(); v_now timestamp:=now() AT TIME ZONE 'Africa/Lag
 BEGIN
   IF v_user IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
   IF _method NOT IN ('wallet','bank') THEN RAISE EXCEPTION 'Choose wallet or bank payout'; END IF;
-  v_week:=v_now::date-(extract(isodow FROM v_now)::int-1);
+  -- Payout requests during this week are for the most recently completed week.
+  v_week:=(v_now::date-(extract(isodow FROM v_now)::int-1))-7;
   v_end:=((v_week+7)::timestamp AT TIME ZONE 'Africa/Lagos');
-  IF now()<v_end THEN RAISE EXCEPTION 'Payout requests open after the competition week ends'; END IF;
   WITH counts AS (
     SELECT referrer_user_id,count(*)::int AS referral_count,
       (array_agg(qualified_at ORDER BY qualified_at,id))[count(*)] AS reached_at
