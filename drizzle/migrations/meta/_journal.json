@@ -50,6 +50,13 @@
       "when": 1798371600000,
       "tag": "0006_remove_datalock_vault",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798374000000,
+      "tag": "0007_remove_customer_rewards",
+      "breakpoints": true
     }
   ]
 }
