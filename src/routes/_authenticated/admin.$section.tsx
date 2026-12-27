@@ -15,7 +15,6 @@ import { AdminAirtimeCash } from "@/components/admin/AdminAirtimeCash";
 import { AdminReferralSettings } from "@/components/admin/AdminReferralSettings";
 import { VendorSubscriptionSettings } from "@/components/admin/VendorSubscriptionSettings";
 import { WeekendRushClaimAdmin } from "@/components/admin/WeekendRushClaimAdmin";
-import { AdminDataLockSettings } from "@/components/admin/AdminDataLockSettings";
 import { AdminFeatureAvailability } from "@/components/admin/AdminFeatureAvailability";
 import { AdminCustomerActivity } from "@/components/admin/AdminCustomerActivity";
 import { AdminPaymentPoint } from "@/components/admin/AdminPaymentPoint";
@@ -73,7 +72,6 @@ function AdminSection() {
   if (slug === "announcements") return <PageScaffold item={item} live><AnnouncementSettings /></PageScaffold>;
   if (slug === "airtime-cash") return <PageScaffold item={item} live><AdminAirtimeCash /></PageScaffold>;
   if (slug === "vendor-subscriptions") return <PageScaffold item={item} live><VendorSubscriptionSettings /></PageScaffold>;
-  if (slug === "datalock-vault") return <PageScaffold item={item} live><AdminDataLockSettings /></PageScaffold>;
   if (slug === "promotions") return <PageScaffold item={item} live><div className="space-y-6"><AdminPushBroadcast /><AdminDataCampaign /></div></PageScaffold>;
   if (slug === "payment-gateways") return <PageScaffold item={item} live><AdminPaymentPoint /></PageScaffold>;
   if (slug === "platform-settings") return <PageScaffold item={item} live><AdminFeatureAvailability /></PageScaffold>;
