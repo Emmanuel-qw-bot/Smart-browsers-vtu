@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { HOMEPAGE_SLIDES_BUCKET, MAX_HOMEPAGE_SLIDES, FALLBACK_SLIDE_URL, loadHomepageSlides, type HomepageSlide } from "@/components/landing/homepage-slides";
+import { HOMEPAGE_SLIDES_BUCKET, MAX_HOMEPAGE_SLIDES, loadHomepageSlides, type HomepageSlide } from "@/components/landing/homepage-slides";
 
 type LooseDb = { from: (t: string) => any; storage: any };
 
@@ -54,9 +54,8 @@ export function HomepageSlidesSettings() {
   return (
     <section className="mt-6 rounded-2xl border bg-card p-4 sm:p-6">
       <h2 className="font-display text-lg font-semibold">Homepage pictures</h2>
-      <p className="mb-4 text-sm text-muted-foreground">The default Smart Browsers picture always appears first. You can add up to {MAX_HOMEPAGE_SLIDES} more pictures; they appear after the default and rotate every 2 seconds.</p>
+      <p className="mb-4 text-sm text-muted-foreground">Upload up to {MAX_HOMEPAGE_SLIDES} homepage pictures. They rotate every 2 seconds.</p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="relative overflow-hidden rounded-xl border-2 border-primary"><img src={FALLBACK_SLIDE_URL} alt="Default homepage picture — always first" className="aspect-square w-full object-cover" /><span className="absolute inset-x-0 bottom-0 bg-primary px-2 py-1 text-center text-xs font-bold text-primary-foreground">Default · Always first</span></div>
         {slides.map((s, i) => (
           <div key={s.id} className="relative overflow-hidden rounded-xl border">
             <img src={s.url} alt={`Homepage picture ${i + 1}`} className="aspect-square w-full object-cover" />
@@ -70,7 +69,7 @@ export function HomepageSlidesSettings() {
           </label>
         )}
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">{slides.length}/{MAX_HOMEPAGE_SLIDES} additional pictures uploaded · 1 default picture always included</p>
+      <p className="mt-3 text-xs text-muted-foreground">{slides.length}/{MAX_HOMEPAGE_SLIDES} pictures uploaded</p>
     </section>
   );
 }
