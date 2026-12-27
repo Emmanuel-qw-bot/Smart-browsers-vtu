@@ -125,7 +125,7 @@ export function DataCampaignBanner() {
               {networkLabel(campaign.network_name)} DEAL
             </span>
           </div>
-          <div className="relative mt-3 grid grid-cols-[minmax(0,1fr)_112px] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_150px]">
+          <div className="relative mt-3 grid grid-cols-[minmax(0,1fr)_224px] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_300px]">
             <div className="min-w-0 -translate-x-1 text-left">
             <p className="text-xs font-black uppercase tracking-[0.24em] text-emerald-100">{campaign.plan_name}</p>
             <div className="mt-1 text-[3.6rem] font-black italic leading-[0.95] tracking-tight text-transparent bg-gradient-to-b from-yellow-50 via-amber-200 to-amber-500 bg-clip-text drop-shadow-[0_4px_1px_rgba(80,35,0,0.75)] sm:text-7xl">
@@ -138,12 +138,12 @@ export function DataCampaignBanner() {
             </div>
             {discount > 0 && <span className="mt-3 inline-flex -rotate-2 items-center rounded-md border border-rose-200 bg-gradient-to-r from-rose-700 to-red-600 px-4 py-1.5 text-sm font-black uppercase tracking-wider text-white shadow-lg">SAVE {discount}%</span>}
             </div>
-            <aside className="relative z-10 rounded-xl border border-white/20 bg-white/10 px-2 py-3 text-center shadow-inner sm:px-3">
-              <p className="text-[11px] font-extrabold uppercase leading-tight tracking-wide text-yellow-100">{isComingSoon ? "Coming soon in" : "Ends in"}</p>
-              <div className="mt-2 grid grid-cols-2 gap-x-1 gap-y-2">
-                {countdown.map((value, index) => <div key={index} className="rounded-md bg-emerald-950/35 px-1 py-1">
-                  <strong className="block text-lg font-black tabular-nums leading-none sm:text-xl">{value}</strong>
-                  <span className="mt-1 block text-[8px] uppercase tracking-wide text-white/80">{["days", "h", "min", "sec"][index]}</span>
+            <aside className="relative z-10 rounded-2xl border border-white/25 bg-white/10 px-4 py-6 text-center shadow-inner sm:px-6 sm:py-7">
+              <p className="text-[22px] font-extrabold uppercase leading-tight tracking-wide text-yellow-100">{isComingSoon ? "Coming soon in" : "Ends in"}</p>
+              <div className="mt-4 grid grid-cols-2 gap-x-2 gap-y-3">
+                {countdown.map((value, index) => <div key={index} className="rounded-xl bg-emerald-950/35 px-2 py-3">
+                  <strong className="block text-4xl font-black tabular-nums leading-none sm:text-[40px]">{value}</strong>
+                  <span className="mt-2 block text-base uppercase tracking-wide text-white/80">{["days", "h", "min", "sec"][index]}</span>
                 </div>)}
               </div>
             </aside>
