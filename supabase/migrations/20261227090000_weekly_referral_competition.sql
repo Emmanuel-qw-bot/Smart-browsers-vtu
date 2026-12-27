@@ -124,6 +124,9 @@ BEGIN
   -- Payout requests during this week are for the most recently completed week.
   v_week:=(v_now::date-(extract(isodow FROM v_now)::int-1))-7;
   v_end:=((v_week+7)::timestamp AT TIME ZONE 'Africa/Lagos');
+  SELECT id INTO v_id FROM public.weekly_referral_payout_requests
+    WHERE week_start=v_week AND user_id=v_user;
+  IF FOUND THEN RETURN v_id; END IF;
   WITH counts AS (
     SELECT referrer_user_id,count(*)::int AS referral_count,
       (array_agg(qualified_at ORDER BY qualified_at,id))[count(*)] AS reached_at
