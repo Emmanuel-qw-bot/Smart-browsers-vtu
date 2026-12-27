@@ -70,7 +70,6 @@ Prepare navigation and page layouts for:
 
 - Transactions
 
-- Rewards
 
 - Referrals
 
@@ -110,7 +109,6 @@ Create a separate, private admin dashboard with navigation for:
 
 - Referral Settings
 
-- Loyalty Programme
 
 - Weekend Giveaways
 
