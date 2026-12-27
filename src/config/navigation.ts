@@ -1,8 +1,8 @@
 import {
-  LayoutDashboard, Wallet, Wifi, Smartphone, ArrowLeftRight, Receipt, Gift, Users,
+  LayoutDashboard, Wallet, Wifi, Smartphone, ArrowLeftRight, Receipt, Users,
   Zap, Megaphone, Bell, LifeBuoy, BarChart3, UserCog, Server, CreditCard, Tags,
   BadgePercent, Share2, Crown, PartyPopper, Sparkles, ShieldCheck, LineChart,
-  Headphones, Settings, UserCircle, Store, LockKeyhole, Activity, type LucideIcon,
+  Headphones, Settings, UserCircle, Store, Activity, type LucideIcon,
 } from "lucide-react";
 
 export interface NavItem {
@@ -20,10 +20,10 @@ export const customerNav: NavItem[] = [
   { slug: "buy-airtime", label: "Buy Airtime", icon: Smartphone, description: "Instant airtime top-up for any Nigerian network." },
   { slug: "airtime-to-cash", label: "Airtime to Cash", icon: ArrowLeftRight, description: "Convert surplus airtime into wallet cash." },
   { slug: "transactions", label: "Transactions", icon: Receipt, description: "Every purchase, funding and conversion in one place." },
+  { slug: "data-drop", label: "Data Drop", icon: Share2, description: "Create and manage data giveaway links for friends." },
   { slug: "referrals", label: "Referrals", icon: Users, description: "Invite friends and earn when they join." },
   { slug: "mini-shop", label: "My Mini Shop", icon: Store, description: "Create a small online catalogue and issue receipts for customers." },
   { slug: "subscriptions", label: "Seller Plans", icon: Crown, description: "Unlock more products and seller tools." },
-  { slug: "data-drop", label: "Data Drop", icon: Share2, description: "Create and manage data giveaway links for friends." },
   { slug: "weekend-rush", label: "Weekend Rush", icon: Zap, description: "Weekend-only deals and giveaways." },
   { slug: "promotions", label: "Promotions", icon: Megaphone, description: "Current offers and discounts." },
   { slug: "notifications", label: "Notifications", icon: Bell, description: "Alerts about your account and purchases." },
