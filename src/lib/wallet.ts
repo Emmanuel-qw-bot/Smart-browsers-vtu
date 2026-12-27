@@ -49,11 +49,3 @@ export const myTransactionsQuery = (limit: number) =>
     },
   });
 
-export const bonusSettingsQuery = queryOptions({
-  queryKey: ["welcome-bonus-settings"],
-  queryFn: async () => {
-    const { data, error } = await supabase.from("welcome_bonus_settings").select("enabled, amount_kobo, updated_at").maybeSingle();
-    if (error) throw error;
-    return data;
-  },
-});
