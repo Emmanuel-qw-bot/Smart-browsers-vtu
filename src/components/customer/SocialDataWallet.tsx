@@ -1,17 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, CalendarClock, Gift, Layers3, LockKeyhole, Share2, Users, WalletCards, Sparkles, ShieldCheck } from "lucide-react";
+import { ArrowRight, CalendarClock, Gift, Layers3, Share2, Users, WalletCards, Sparkles, ShieldCheck } from "lucide-react";
 
 const tools = [
-  {
-    title: "My Data Vault",
-    description: "Buy a larger data allowance once, then redeem smaller portions whenever you need them.",
-    detail: "Save data for later · Redeem in portions",
-    icon: LockKeyhole,
-    tone: "from-violet-600 to-indigo-600",
-    tag: "Vault",
-    href: "/app/datalock-vault",
-    live: true,
-  },
   {
     title: "Data Drop",
     description: "Create a shareable data giveaway link and let friends claim their own portions.",
@@ -68,12 +58,12 @@ export function SocialDataWallet() {
             </div>
           </div>
           <p className="mt-4 max-w-2xl text-sm leading-6 text-white/80 sm:text-base">
-            Your data, your people, your timing. Save it, share it, plan it and send it — all from one simple place.
+            Your data, your people, your timing. Share it, plan it and send it — all from one simple place.
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             {[
-              { label: "Save", icon: LockKeyhole },
-              { label: "Split", icon: Layers3 },
+              { label: "Share", icon: Share2 },
+              { label: "Plan", icon: Layers3 },
               { label: "Schedule", icon: CalendarClock },
               { label: "Gift", icon: Gift },
             ].map(({ label, icon: Icon }) => (
@@ -118,7 +108,7 @@ export function SocialDataWallet() {
               </div>
             </article>
           );
-          return tool.live ? <Link key={tool.title} to="/app/$section" params={{ section: tool.href === "/app/data-drop" ? "data-drop" : "datalock-vault" }} className="block">{content}</Link> : <div key={tool.title}>{content}</div>;
+          return tool.live ? <Link key={tool.title} to="/app/$section" params={{ section: "data-drop" }} className="block">{content}</Link> : <div key={tool.title}>{content}</div>;
         })}
       </div>
 
