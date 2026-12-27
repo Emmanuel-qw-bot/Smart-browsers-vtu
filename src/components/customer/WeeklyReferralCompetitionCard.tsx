@@ -1,4 +1,5 @@
 import { Trophy, ArrowRight } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 
 export function WeeklyReferralCompetitionCard() {
   return (
@@ -27,7 +28,7 @@ export function WeeklyReferralCompetitionCard() {
         </span>
       </div>
       <p className="relative mt-3 text-center text-xs font-semibold text-emerald-100">
-        Competition setup in progress
+        View leaderboard and compete
       </p>
     </section>
   );
