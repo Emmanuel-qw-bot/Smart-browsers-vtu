@@ -13,6 +13,7 @@ import { PendingVtuPurchaseMonitoring } from "@/components/admin/PendingVtuPurch
 import { PendingWelcomeAirtimeClaims } from "@/components/admin/PendingWelcomeAirtimeClaims";
 import { AdminAirtimeCash } from "@/components/admin/AdminAirtimeCash";
 import { AdminReferralSettings } from "@/components/admin/AdminReferralSettings";
+import { AdminWeeklyReferralCompetition } from "@/components/admin/AdminWeeklyReferralCompetition";
 import { VendorSubscriptionSettings } from "@/components/admin/VendorSubscriptionSettings";
 import { WeekendRushClaimAdmin } from "@/components/admin/WeekendRushClaimAdmin";
 import { AdminFeatureAvailability } from "@/components/admin/AdminFeatureAvailability";
@@ -67,6 +68,7 @@ function AdminSection() {
     );
   }
   if (slug === "referral-settings") return <PageScaffold item={item} live><AdminReferralSettings /></PageScaffold>;
+  if (slug === "weekly-referral-competition") return <PageScaffold item={item} live><AdminWeeklyReferralCompetition /></PageScaffold>;
   if (slug === "support-settings") return <PageScaffold item={item} live><SupportSettings /><HomepageSlidesSettings /></PageScaffold>;
   if (slug === "weekend-giveaways") return <PageScaffold item={item} live><div className="space-y-5"><WeekendGiveawaySettings /><WeekendRushClaimAdmin /></div></PageScaffold>;
   if (slug === "announcements") return <PageScaffold item={item} live><AnnouncementSettings /></PageScaffold>;
