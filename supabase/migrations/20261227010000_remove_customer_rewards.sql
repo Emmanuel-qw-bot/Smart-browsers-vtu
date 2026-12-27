@@ -86,6 +86,7 @@ DROP FUNCTION IF EXISTS public.retry_referral_reward_claim(uuid);
 DROP FUNCTION IF EXISTS public.admin_resolve_referral_reward_claim(uuid,text,text);
 DROP FUNCTION IF EXISTS public.reserve_referral_reward_claim(text,text,uuid);
 DROP FUNCTION IF EXISTS public.generate_invite_code();
+DROP FUNCTION IF EXISTS public.invite_code_is_valid(text);
 
 DROP FUNCTION IF EXISTS public.weekend_rush_claim_slot();
 DROP FUNCTION IF EXISTS public.weekend_rush_save_recipient(text,text);
