@@ -56,7 +56,6 @@ function AdminSection() {
   if (slug === "customer-activity") return <PageScaffold item={item} live><AdminCustomerActivity /></PageScaffold>;
   if (slug === "wallet-management" || slug === "transactions") return <PageScaffold item={item} live><div className="space-y-5"><WalletsTable /><PendingVtuPurchaseMonitoring /><PendingBigisubTransactions /></div></PageScaffold>;
   if (slug === "support-settings") return <PageScaffold item={item} live><SupportSettings /><HomepageSlidesSettings /></PageScaffold>;
-  if (slug === "weekend-giveaways") return <PageScaffold item={item} live><div className="space-y-5"><WeekendGiveawaySettings /><WeekendRushClaimAdmin /></div></PageScaffold>;
   if (slug === "announcements") return <PageScaffold item={item} live><AnnouncementSettings /></PageScaffold>;
   if (slug === "airtime-cash") return <PageScaffold item={item} live><AdminAirtimeCash /></PageScaffold>;
   if (slug === "vendor-subscriptions") return <PageScaffold item={item} live><VendorSubscriptionSettings /></PageScaffold>;
