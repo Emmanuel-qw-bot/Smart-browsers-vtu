@@ -154,11 +154,11 @@ export function DataCampaignBanner() {
           </div>
         </div>
         <div className="relative mt-3">
-          <Button onClick={() => setOpen((value) => !value)} className="w-full bg-gradient-to-r from-yellow-200 via-amber-300 to-yellow-400 font-black text-emerald-950 shadow-md hover:brightness-105">
-            {open ? "Close" : "Grab this deal"}
+          <Button onClick={() => setOpen((value) => !value)} disabled={isComingSoon} className="w-full bg-gradient-to-r from-yellow-200 via-amber-300 to-yellow-400 font-black text-emerald-950 shadow-md hover:brightness-105">
+            {isComingSoon ? "Coming soon" : open ? "Close" : "Grab this deal"}
           </Button>
         </div>
-        {open && (
+        {open && !isComingSoon && (
           <form onSubmit={submitPurchase} className="relative mt-4 space-y-3 rounded-2xl border border-white/20 bg-black/10 p-3 sm:p-4">
             <label className="block text-sm font-semibold" htmlFor="data-campaign-phone">Recipient phone number</label>
             <div className="flex gap-2">
