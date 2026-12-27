@@ -48,7 +48,7 @@ export function DataCampaignBanner() {
   const [requestKey, setRequestKey] = useState<{ id: string; campaignId: string; phone: string } | null>(null);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => window.clearInterval(timer);
   }, []);
 
