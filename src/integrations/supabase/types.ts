@@ -371,63 +371,8 @@ export type Database = {
           },
         ]
       }
-      datalock_vault_settings: {
-        Row: {
-          admin_notes: string
-          daily_drip_enabled: boolean
-          enabled: boolean
-          id: boolean
-          maximum_release_mb: number
-          minimum_release_mb: number
-          pocket_safe_enabled: boolean
-          premium_upgrade_price_kobo: number
-          schedules: NonNullable<Json>
-          service_fee_kobo: number
-          service_fee_mode: string
-          service_fee_percent: number
-          updated_at: string
-          updated_by: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          admin_notes?: string
-          daily_drip_enabled?: boolean
-          enabled?: boolean
-          id?: boolean
-          maximum_release_mb?: number
-          minimum_release_mb?: number
-          pocket_safe_enabled?: boolean
-          premium_upgrade_price_kobo?: number
-          schedules?: NonNullable<Json>
-          service_fee_kobo?: number
-          service_fee_mode?: string
-          service_fee_percent?: number
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          admin_notes?: string
-          daily_drip_enabled?: boolean
-          enabled?: boolean
-          id?: boolean
-          maximum_release_mb?: number
-          minimum_release_mb?: number
-          pocket_safe_enabled?: boolean
-          premium_upgrade_price_kobo?: number
-          schedules?: NonNullable<Json>
-          service_fee_kobo?: number
-          service_fee_mode?: string
-          service_fee_percent?: number
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: []
-      }
       feature_availability_settings: {
         Row: {
-          datalock_countdown_until: string | null
-          datalock_disabled_message: string
-          datalock_enabled: boolean
           id: boolean
           mini_shop_countdown_until: string | null
           mini_shop_disabled_message: string
@@ -437,9 +382,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          datalock_countdown_until?: string | null
-          datalock_disabled_message?: string
-          datalock_enabled?: boolean
           id?: boolean
           mini_shop_countdown_until?: string | null
           mini_shop_disabled_message?: string
@@ -448,9 +390,6 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
-          datalock_countdown_until?: string | null
-          datalock_disabled_message?: string
-          datalock_enabled?: boolean
           id?: boolean
           mini_shop_countdown_until?: string | null
           mini_shop_disabled_message?: string
@@ -723,9 +662,7 @@ export type Database = {
       }
       profiles: {
         Row: {
-          account_tier: string
           created_at: string
-          datalock_premium_activated_at: string | null
           email: string
           email_verified: boolean
           full_name: string
@@ -741,9 +678,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          account_tier?: string
           created_at?: string
-          datalock_premium_activated_at?: string | null
           email: string
           email_verified?: boolean
           full_name: string
@@ -758,9 +693,7 @@ export type Database = {
           username: string
         }
         Update: {
-          account_tier?: string
           created_at?: string
-          datalock_premium_activated_at?: string | null
           email?: string
           email_verified?: boolean
           full_name?: string
@@ -2532,10 +2465,6 @@ export type Database = {
         Returns: string
       }
       get_active_market_campaigns: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
-      }
-      get_customer_datalock_settings: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
