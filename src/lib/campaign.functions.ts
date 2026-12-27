@@ -50,7 +50,7 @@ export const getActiveCampaign = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data, error } = await (context.supabase as any)
       .from("data_campaigns")
-      .select("id,is_active,network_name,plan_name,plan_size_mb,provider_id,promo_price_kobo,normal_price_kobo,total_slots,claimed_slots,ends_at")
+      .select("id,is_active,network_name,plan_name,plan_size_mb,provider_id,promo_price_kobo,normal_price_kobo,total_slots,claimed_slots,starts_at,ends_at")
       .eq("is_active", true)
       .gt("ends_at", new Date().toISOString())
       .order("created_at", { ascending: false })
@@ -103,6 +103,7 @@ const campaignSaveSchema = z.object({
   promoPriceKobo: z.number().int().positive().max(10_000_000),
   normalPriceKobo: z.number().int().positive().max(10_000_000),
   totalSlots: z.number().int().min(1).max(100_000),
+  startsAt: z.string().datetime(),
   endsAt: z.string().datetime(),
 }).refine((value) => value.normalPriceKobo >= value.promoPriceKobo, {
   message: "Normal price must be at least the promotional price.",
@@ -114,8 +115,11 @@ export const saveAdminCampaign = createServerFn({ method: "POST" })
   .inputValidator((input) => campaignSaveSchema.parse(input))
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
+    if (new Date(data.endsAt).getTime() <= new Date(data.startsAt).getTime()) {
+      throw new Error("Sale end time must be later than its start time.");
+    }
     if (data.isActive && new Date(data.endsAt).getTime() <= Date.now()) {
-      throw new Error("An active campaign must have an expiry time in the future.");
+      throw new Error("An active campaign must have an end time in the future.");
     }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: provider, error: providerError } = await (supabaseAdmin as any).from("vtu_providers")
@@ -146,6 +150,7 @@ export const saveAdminCampaign = createServerFn({ method: "POST" })
       promo_price_kobo: data.promoPriceKobo,
       normal_price_kobo: data.normalPriceKobo,
       total_slots: data.totalSlots,
+      starts_at: data.startsAt,
       ends_at: data.endsAt,
       updated_at: new Date().toISOString(),
     };
