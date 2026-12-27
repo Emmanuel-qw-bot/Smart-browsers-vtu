@@ -171,8 +171,8 @@ function DataDropClaimPage() {
               <p className="mt-3 rounded-xl bg-muted p-3 text-sm font-semibold">{claim.claim_mb}MB · {claim.network}</p>
               {claim.reference && <p className="mt-2 break-all text-xs text-muted-foreground">Reference: {claim.reference}</p>}
               {claim.status !== "delivered" && <p className="mt-3 text-xs text-muted-foreground">Please don't submit another claim while this reference is being resolved.</p>}
-              <Link to="/app/$section" params={{ section: "social-data-wallet" }} className="mt-5 inline-flex w-full justify-center rounded-xl bg-primary px-4 py-3 font-bold text-primary-foreground">
-                Go to Social Data Wallet
+              <Link to="/app/$section" params={{ section: "data-drop" }} className="mt-5 inline-flex w-full justify-center rounded-xl bg-primary px-4 py-3 font-bold text-primary-foreground">
+                Go to Data Drop
               </Link>
             </div>
           ) : (
