@@ -53,7 +53,7 @@ export const adminNav: NavItem[] = [
   { slug: "support-settings", label: "Homepage & Business Contacts", icon: Headphones, description: "Edit public homepage business identity, address, phone, WhatsApp and email." },
   { slug: "airtime-cash", label: "Airtime-to-Cash Requests", icon: ArrowLeftRight, description: "Configure conversion rates and verify customer requests." },
   { slug: "vendor-subscriptions", label: "Vendor Subscriptions", icon: Crown, description: "Manage Starter, Pro and Enterprise plan prices and features." },
-  { slug: "platform-settings", label: "Feature Availability", icon: Settings, description: "Manually enable/disable Mini Shop and DataLock with customer countdown notices." },
+  { slug: "platform-settings", label: "Feature Availability", icon: Settings, description: "Manually enable/disable Mini Shop with customer countdown notices." },
 ];
 
 export const findNav = (items: NavItem[], slug: string) => items.find((i) => i.slug === slug);
