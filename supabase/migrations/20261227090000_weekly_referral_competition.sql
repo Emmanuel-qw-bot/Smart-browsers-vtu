@@ -58,6 +58,9 @@ BEGIN
   IF NEW.status <> 'successful' OR OLD.status IS NOT DISTINCT FROM 'successful' OR NEW.service <> 'data' THEN
     RETURN NEW;
   END IF;
+  IF NOT COALESCE((SELECT enabled FROM public.weekly_referral_competition_settings WHERE id=true),false) THEN
+    RETURN NEW;
+  END IF;
   -- A referred customer qualifies only on their first-ever successful data purchase.
   IF EXISTS (
     SELECT 1 FROM public.vtu_purchase_attempts p
