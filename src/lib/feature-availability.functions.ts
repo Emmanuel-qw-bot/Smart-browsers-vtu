@@ -1,10 +1,10 @@
 import {createServerFn} from "@tanstack/react-start";
 import {z} from "zod";
 import {requireSupabaseAuth} from "@/integrations/supabase/auth-middleware";
-const schema=z.object({mini_shop_enabled:z.boolean(),mini_shop_countdown_until:z.string().datetime().nullable(),mini_shop_disabled_message:z.string().min(1).max(180),datalock_enabled:z.boolean(),datalock_countdown_until:z.string().datetime().nullable(),datalock_disabled_message:z.string().min(1).max(180)});
+const schema=z.object({mini_shop_enabled:z.boolean(),mini_shop_countdown_until:z.string().datetime().nullable(),mini_shop_disabled_message:z.string().min(1).max(180)});
 export const getFeatureAvailability=createServerFn({method:"GET"}).middleware([requireSupabaseAuth]).handler(async({context})=>{
  const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
- const {data,error}=await (supabaseAdmin as any).from("feature_availability_settings").select("mini_shop_enabled,mini_shop_countdown_until,mini_shop_disabled_message,datalock_enabled,datalock_countdown_until,datalock_disabled_message").eq("id",true).single();
+ const {data,error}=await (supabaseAdmin as any).from("feature_availability_settings").select("mini_shop_enabled,mini_shop_countdown_until,mini_shop_disabled_message").eq("id",true).single();
  if(error)throw new Error("Feature availability settings unavailable. Apply the migration.");
  return data;
 });
