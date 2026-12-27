@@ -16,13 +16,13 @@ function phoneRequestKey(value: string) {
   return digits;
 }
 
-function remainingTime(target: string, now: number) {
-  const ms = new Date(target).getTime() - now;
-  if (ms <= 0) return "Ended";
+function countdownParts(target: string, now: number) {
+  const ms = Math.max(0, new Date(target).getTime() - now);
   const days = Math.floor(ms / 86_400_000);
   const hours = Math.floor((ms % 86_400_000) / 3_600_000);
   const minutes = Math.floor((ms % 3_600_000) / 60_000);
-  return days ? `${days}d ${hours}h left` : `${hours}h ${minutes}m left`;
+  const seconds = Math.floor((ms % 60_000) / 1_000);
+  return [days, hours, minutes, seconds].map((value) => String(value).padStart(2, "0"));
 }
 
 function networkLabel(value: string) {
@@ -58,11 +58,13 @@ export function DataCampaignBanner() {
     Number(item.claimed_slots) < Number(item.total_slots)
   ), [query.data, now]);
 
-  const selectedCampaign = campaigns[0] ?? null;
+  const selectedCampaign = campaigns.sort((a: any, b: any) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())[0] ?? null;
 
   if (query.isLoading || query.error || !selectedCampaign) return null;
 
   const campaign = selectedCampaign;
+  const isComingSoon = new Date(campaign.starts_at).getTime() > now;
+  const countdown = countdownParts(isComingSoon ? campaign.starts_at : campaign.ends_at, now);
   const left = Number(campaign.total_slots) - Number(campaign.claimed_slots);
   const discount = Math.max(0, Math.round((1 - Number(campaign.promo_price_kobo) / Number(campaign.normal_price_kobo)) * 100));
 
@@ -111,41 +113,40 @@ export function DataCampaignBanner() {
     <div className="campaign-banner-frame">
       <section className="campaign-banner-compact wallet-heartbeat wallet-shine relative overflow-hidden rounded-3xl border border-emerald-300/40 bg-gradient-to-br from-emerald-600 via-green-600 to-teal-700 p-4 text-white shadow-lg sm:p-5">
         <div className="campaign-banner-orb pointer-events-none absolute -right-10 -top-10 size-44 rounded-full bg-lime-200/15 blur-3xl" />
-        <div className="relative flex flex-wrap items-start justify-between gap-3">
+        <div className="relative flex items-center">
           <div className="flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold tracking-wide">
             <Flame className="size-4" /> DATA FLASH SALE
-          </div>
-          <div className="flex items-center gap-1 text-xs text-white/85">
-            <svg className="campaign-clock size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <g>
-                <path d="M12 6v6l4 2" />
-                <animateTransform attributeName="transform" attributeType="XML" type="rotate" from="0 12 12" to="360 12 12" dur="2.6s" repeatCount="indefinite" />
-              </g>
-            </svg> {remainingTime(campaign.ends_at, now)}
           </div>
         </div>
         <div className="relative mt-4 overflow-hidden rounded-2xl border border-yellow-200/35 bg-gradient-to-br from-emerald-950/55 via-teal-950/35 to-emerald-800/30 p-3.5 shadow-inner sm:p-5">
           <div className="pointer-events-none absolute -right-8 -top-10 size-36 rounded-full bg-yellow-300/15 blur-2xl" />
-          <div className="relative flex flex-wrap items-center justify-between gap-2">
+          <div className="relative flex items-center">
             <span className="inline-flex items-center rounded-md border border-yellow-200/60 bg-yellow-300 px-3 py-1 text-xs font-black uppercase tracking-widest text-emerald-950 shadow-md">
               {networkLabel(campaign.network_name)} DEAL
             </span>
-            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold text-white/90">
-              {remainingTime(campaign.ends_at, now)}
-            </span>
           </div>
-          <div className="relative mt-3 text-center">
+          <div className="relative mt-3 grid grid-cols-[minmax(0,1fr)_112px] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_150px]">
+            <div className="min-w-0 -translate-x-1 text-left">
             <p className="text-xs font-black uppercase tracking-[0.24em] text-emerald-100">{campaign.plan_name}</p>
             <div className="mt-1 text-[3.6rem] font-black italic leading-[0.95] tracking-tight text-transparent bg-gradient-to-b from-yellow-50 via-amber-200 to-amber-500 bg-clip-text drop-shadow-[0_4px_1px_rgba(80,35,0,0.75)] sm:text-7xl">
               {campaign.plan_size_mb >= 1024 ? `${(campaign.plan_size_mb / 1024).toFixed(campaign.plan_size_mb % 1024 ? 1 : 0)}GB` : `${campaign.plan_size_mb}MB`}
             </div>
             <p className="mt-1 text-xs font-bold uppercase tracking-wider text-white/80">DATA FLASH SALE</p>
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <div className="mt-3 flex flex-wrap items-center justify-start gap-x-3 gap-y-1">
               <span className="text-4xl font-black italic leading-none text-transparent bg-gradient-to-b from-yellow-50 via-yellow-300 to-amber-500 bg-clip-text drop-shadow-[0_3px_1px_rgba(80,35,0,0.8)] sm:text-5xl">{naira(campaign.promo_price_kobo)}</span>
               <span className="text-base font-extrabold text-white/75 line-through decoration-rose-300 decoration-2">{naira(campaign.normal_price_kobo)}</span>
             </div>
             {discount > 0 && <span className="mt-3 inline-flex -rotate-2 items-center rounded-md border border-rose-200 bg-gradient-to-r from-rose-700 to-red-600 px-4 py-1.5 text-sm font-black uppercase tracking-wider text-white shadow-lg">SAVE {discount}%</span>}
+            </div>
+            <aside className="relative z-10 rounded-xl border border-white/20 bg-white/10 px-2 py-3 text-center shadow-inner sm:px-3">
+              <p className="text-[11px] font-extrabold uppercase leading-tight tracking-wide text-yellow-100">{isComingSoon ? "Coming soon in" : "Ends in"}</p>
+              <div className="mt-2 grid grid-cols-2 gap-x-1 gap-y-2">
+                {countdown.map((value, index) => <div key={index} className="rounded-md bg-emerald-950/35 px-1 py-1">
+                  <strong className="block text-lg font-black tabular-nums leading-none sm:text-xl">{value}</strong>
+                  <span className="mt-1 block text-[8px] uppercase tracking-wide text-white/80">{["days", "h", "min", "sec"][index]}</span>
+                </div>)}
+              </div>
+            </aside>
           </div>
           <div className="relative mt-4 flex items-center justify-center gap-2 border-t border-white/15 pt-3 text-sm font-bold text-white">
             <Gift className="size-5 text-yellow-200" />
