@@ -25,7 +25,6 @@ import { WelcomeAirtimeModal } from "@/components/customer/WelcomeAirtimeModal";
 import { InstallAppButton } from "@/components/customer/InstallAppButton";
 import { PushNotificationBanner } from "@/components/customer/PushNotificationBanner";
 import { VendorSubscriptions } from "@/components/customer/VendorSubscriptions";
-import { CustomerDataLockVault } from "@/components/customer/CustomerDataLockVault";
 import { SocialDataWallet } from "@/components/customer/SocialDataWallet";
 import { DataDropCreator } from "@/components/customer/DataDropCreator";
 
@@ -100,7 +99,6 @@ function SectionPageContent() {
   if (slug === "subscriptions") return <PageScaffold item={item} live><VendorSubscriptions /></PageScaffold>;
   if (slug === "social-data-wallet") return <PageScaffold item={item} live><SocialDataWallet /></PageScaffold>;
   if (slug === "data-drop") return <PageScaffold item={item} live><DataDropCreator /></PageScaffold>;
-  if (slug === "datalock-vault") return <PageScaffold item={item} live><CustomerDataLockVault /></PageScaffold>;
 
   if (slug === "buy-data") {
     return (
