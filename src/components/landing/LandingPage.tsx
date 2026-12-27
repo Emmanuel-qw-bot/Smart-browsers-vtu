@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowRight, CheckCircle2, ShieldCheck, Wifi, Smartphone, Store, Users, Wallet, MessageCircle, Mail, MapPin, Phone, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, CheckCircle2, Wifi, Smartphone, Store, Users, Wallet, MessageCircle, Mail, MapPin, Phone, Sparkles } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { HomepageSlideshow } from "./HomepageSlideshow";
-import { HomepageOffersSection } from "./HomepageOffersSection";
 
 type PublicBusiness = {
   business_name: string;
@@ -110,7 +109,6 @@ export function LandingPage() {
             <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-sm font-bold text-primary"><Sparkles className="size-4" /> Browse more. Spend less.</p>
             <h1 className="font-display text-4xl font-extrabold leading-[1.08] sm:text-6xl">Your everyday digital services, <span className="text-primary">made simpler.</span></h1>
             <p className="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground sm:mt-5 sm:text-lg">Data, airtime and handy tools for everyday life — all in one place with Smart Browsers.</p>
-            <HomepageOffersSection />
             <div className="mt-3 hidden flex-wrap gap-3 sm:mt-5 sm:flex">
               <Link to="/signup" className="inline-flex items-center gap-2 rounded-2xl bg-primary px-5 py-3.5 font-bold text-primary-foreground shadow-brand transition hover:-translate-y-0.5">Create Account <ArrowRight className="size-4" /></Link>
               <Link to="/login" className="rounded-2xl border bg-card px-5 py-3.5 font-bold transition hover:-translate-y-0.5">Login</Link>
