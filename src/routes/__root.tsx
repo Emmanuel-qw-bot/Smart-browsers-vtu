@@ -81,7 +81,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Smart Browsers" },
-      { name: "description", content: "Smart Browsers — data, airtime and rewards." },
+      { name: "description", content: "Smart Browsers — data, airtime and digital services." },
       { name: "theme-color", content: "#1f7a4d" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
