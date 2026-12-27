@@ -121,8 +121,8 @@ function SectionPageContent() {
       <InstallAppButton />
       <PushNotificationBanner />
       <BalanceCard />
-      <DataCampaignBanner />
       <WeeklyReferralCompetitionCard />
+      <DataCampaignBanner />
       <FeaturedMarketDeals />
       <CustomerAnnouncementPopup />
       <div className="grid grid-cols-4 gap-3 sm:grid-cols-8">
