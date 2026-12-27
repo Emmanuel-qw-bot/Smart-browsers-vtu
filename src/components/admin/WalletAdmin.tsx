@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { FormMessage } from "@/components/auth/AuthLayout";
-import { CATEGORY_LABELS, bonusSettingsQuery, formatNaira, nairaToKobo } from "@/lib/wallet";
+import { CATEGORY_LABELS, formatNaira, nairaToKobo } from "@/lib/wallet";
 import { adjustCustomerWallet } from "@/lib/vtu.functions";
 
 interface CustomerOption {
@@ -19,7 +19,7 @@ interface CustomerOption {
                 }) {
                   const [userId, setUserId] = useState<string>(customers[0]?.id || "");
                     const [action, setAction] = useState<"credit" | "debit">("credit");
-                      const [category, setCategory] = useState<"deposit" | "promotional" | "reward">("deposit");
+                      const [category, setCategory] = useState<"deposit" | "promotional">("deposit");
                         const [amount, setAmount] = useState<string>("");
                           const [note, setNote] = useState<string>("");
                             const [submitting, setSubmitting] = useState<boolean>(false);
@@ -117,12 +117,11 @@ interface CustomerOption {
                                                                                                                                               </label>
                                                                                                                                                           <select
                                                                                                                                                                         value={category}
-                                                                                                                                                                                      onChange={(e) => setCategory(e.target.value as "deposit" | "promotional" | "reward")}
+                                                                                                                                                                                      onChange={(e) => setCategory(e.target.value as "deposit" | "promotional")}
                                                                                                                                                                                                     className="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                                                                                                                                                                                                                 >
                                                                                                                                                                                                                               <option value="deposit">Deposit (Cash Funding)</option>
                                                                                                                                                                                                                                             <option value="promotional">Promotional</option>
-                                                                                                                                                                                                                                                          <option value="reward">Reward</option>
                                                                                                                                                                                                                                                                       </select>
                                                                                                                                                                                                                                                                                 </div>
                                                                                                                                                                                                                                                                                         </div>
@@ -247,79 +246,3 @@ interface CustomerOption {
                                                                                                                                                                                                                                                                                                               </div>
                                                                                                                                                                                                                                                                                                                 );
                                                                                                                                                                                                                                                                                                                 }
-
-                                                                                        export function WelcomeBonusSettings() {
-                                                                                              const qc = useQueryClient();
-                                                                                                const { data, isLoading } = useQuery(bonusSettingsQuery);
-                                                                                                  const [enabled, setEnabled] = useState(true);
-                                                                                                    const [amount, setAmount] = useState("100");
-                                                                                                      const [saving, setSaving] = useState(false);
-
-                                                                                                        useEffect(() => {
-                                                                                                            if (data) {
-                                                                                                                  setEnabled(data.enabled);
-                                                                                                                        setAmount((data.amount_kobo / 100).toString());
-                                                                                                                            }
-                                                                                                                              }, [data]);
-                                                                                       if (isLoading) return <div className="h-40 animate-pulse rounded-2xl bg-card" />;
-                                                                                         if (!data) return <FormMessage>Welcome bonus settings not configured in database.</FormMessage>;
-
-                                                                                           async function save() {
-                                                                                               setSaving(true);
-                                                                                                   const kobo = nairaToKobo(amount);
-                                                                                                       if (kobo === null) { setSaving(false); toast.error("Enter a valid bonus amount."); return; }
-                                                                                                       const { error } = await supabase
-                                                                                                             .from("welcome_bonus_settings")
-                                                                                                                   .update({ enabled, amount_kobo: kobo, updated_at: new Date().toISOString() })
-                                                                                                                         .eq("id", true);
-                                                                                                                             setSaving(false);
-                                                                                                                                 if (error) {
-                                                                                                                                       toast.error(error.message);
-                                                                                                                                             return;
-                                                                                                                                                 }
-                                                                                                                                                     toast.success("Welcome bonus updated");
-                                                                                                                                                         await qc.invalidateQueries({ queryKey: bonusSettingsQuery.queryKey });
-                                                                                                                                                           }
-                                                                                       return (
-                                                                                            <div className="space-y-4 rounded-2xl bg-card p-5 shadow-soft">
-                                                                                                  <label className="flex items-center justify-between gap-4">
-                                                                                                          <span>
-                                                                                                                    <span className="font-medium">Welcome bonus active</span>
-                                                                                                                              <span className="block text-xs text-muted-foreground">
-                                                                                                                                          Turning it off only stops new bonuses; bonuses already credited stay.
-                                                                                                                                                    </span>
-                                                                                                                                                            </span>
-                                                                                                                                                                    <input
-                                                                                                                                                                              type="checkbox"
-                                                                                                                                                                                        className="size-5 accent-[var(--color-primary)]"
-                                                                                                                                                                                                  checked={enabled}
-                                                                                                                                                                                                            onChange={(e) => setEnabled(e.target.checked)}
-                                                                                                                                                                                                                    />
-                                                                                                                                                                                                                          </label>
-                                                                                        <label className="block">
-                                                                                                    <span className="text-sm font-medium">Bonus amount (₦)</span>
-                                                                                                            <input
-                                                                                                                      inputMode="decimal"
-                                                                                                                                value={amount}
-                                                                                                                                          onChange={(e) => setAmount(e.target.value)}
-                                                                                                                                                    className="mt-1 w-full rounded-xl border bg-background px-3 py-2.5"
-                                                                                                                                                            />
-                                                                                                                                                                  </label>
-
-                                                                                                                                                                        <p className="text-xs text-muted-foreground">
-                                                                                                                                                                                Credited exactly once per customer after successful email verification. SMS verification is not required.
-                                                                                                                                                                                      </p>
-                                                                                        <button
-                                                                                                onClick={save}
-                                                                                                        disabled={saving}
-                                                                                                                className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
-                                                                                                                      >
-                                                                                                                              {saving ? "Saving…" : "Save settings"}
-                                                                                                                                    </button>
-
-                                                                                                                                          <p className="text-[11px] text-muted-foreground">
-                                                                                                                                                  Last changed {new Date(data.updated_at).toLocaleString("en-NG")}
-                                                                                                                                                        </p>
-                                                                                                                                                            </div>
-                                                                                                                                                              );
-                                                                                                                                                              }
