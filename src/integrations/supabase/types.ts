@@ -681,7 +681,6 @@ export type Database = {
           email_verified?: boolean
           full_name: string
           id: string
-          invite_code: string
           phone: string
           phone_verified?: boolean
           registration_source?: Database["public"]["Enums"]["registration_source"]
@@ -697,7 +696,6 @@ export type Database = {
           id?: string
           phone?: string
           phone_verified?: boolean
-          referred_by?: string | null
           registration_source?: Database["public"]["Enums"]["registration_source"]
           registration_source_other?: string | null
           updated_at?: string
@@ -1975,7 +1973,6 @@ export type Database = {
         }
         Returns: boolean
       }
-      invite_code_is_valid: { Args: { _code: string }; Returns: boolean }
       purchase_vendor_subscription: {
         Args: { _billing_period: string; _plan_key: string }
         Returns: Json
