@@ -31,7 +31,6 @@ const serviceColors: Record<(typeof serviceCards)[number]["color"], { card: stri
   violet: { card: "border-violet-200/70 bg-violet-50/60 hover:border-violet-300 dark:border-violet-900/60 dark:bg-violet-950/20", icon: "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300", link: "text-violet-700 dark:text-violet-300", accent: "bg-violet-500" },
   rose: { card: "border-rose-200/70 bg-rose-50/60 hover:border-rose-300 dark:border-rose-900/60 dark:bg-rose-950/20", icon: "bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300", link: "text-rose-700 dark:text-rose-300", accent: "bg-rose-500" },
   teal: { card: "border-teal-200/70 bg-teal-50/60 hover:border-teal-300 dark:border-teal-900/60 dark:bg-teal-950/20", icon: "bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300", link: "text-teal-700 dark:text-teal-300", accent: "bg-teal-500" },
-  slate: { card: "border-slate-200/70 bg-slate-50/60 hover:border-slate-300 dark:border-slate-800/60 dark:bg-slate-900/20", icon: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300", link: "text-slate-700 dark:text-slate-300", accent: "bg-slate-500" },
 };
 
 const steps = [
