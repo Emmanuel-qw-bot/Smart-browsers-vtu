@@ -58,7 +58,7 @@ $signup_fn$;
 -- Remove triggers and helper functions belonging only to reward programmes.
 DROP TRIGGER IF EXISTS profiles_welcome_bonus ON public.profiles;
 DROP TRIGGER IF EXISTS purchase_milestone_notify ON public.wallet_transactions;
-DO $
+DO $do$
 BEGIN
   IF to_regclass('public.welcome_bonus_settings') IS NOT NULL THEN
     EXECUTE 'DROP TRIGGER IF EXISTS welcome_bonus_settings_stamp ON public.welcome_bonus_settings';
@@ -71,7 +71,7 @@ BEGIN
   IF to_regclass('public.vtu_purchase_attempts') IS NOT NULL THEN
     EXECUTE 'DROP TRIGGER IF EXISTS weekend_rush_vtu_eligibility_refresh ON public.vtu_purchase_attempts';
   END IF;
-END $;
+END $do$;
 
 DROP FUNCTION IF EXISTS public.grant_welcome_bonus();
 DROP FUNCTION IF EXISTS public.stamp_bonus_settings();
