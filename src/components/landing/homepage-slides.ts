@@ -1,8 +1,5 @@
-import fallbackSlide from "@/assets/data-vault-first-title.png.asset.json";
-
 export const HOMEPAGE_SLIDES_BUCKET = "homepage-slides";
 export const MAX_HOMEPAGE_SLIDES = 5;
-export const FALLBACK_SLIDE_URL = fallbackSlide.url;
 
 export type HomepageSlide = { id: string; storage_path: string; position: number; url: string };
 
