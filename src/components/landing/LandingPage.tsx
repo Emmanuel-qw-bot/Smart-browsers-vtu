@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowRight, CheckCircle2, ShieldCheck, Wifi, Smartphone, Store, Users, Zap, Wallet, MessageCircle, Mail, MapPin, Phone, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, CheckCircle2, ShieldCheck, Wifi, Smartphone, Store, Users, Share2, Zap, Wallet, MessageCircle, Mail, MapPin, Phone, Sparkles } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { HomepageSlideshow } from "./HomepageSlideshow";
 import { HomepageOffersSection } from "./HomepageOffersSection";
@@ -22,7 +22,7 @@ const serviceCards = [
   { icon: Wifi, color: "blue", title: "Data Bundles", text: "Explore affordable bundles across major Nigerian networks.", href: "/signup", action: "Buy Data" },
   { icon: Smartphone, color: "emerald", title: "Airtime", text: "Top up your line whenever you need to.", href: "/signup", action: "Buy Airtime" },
   { icon: Users, color: "violet", title: "Squad Recharge", text: "Recharge multiple people conveniently in one go.", href: "/signup", action: "Get Started" },
-  { icon: Users, color: "violet", title: "Referrals", text: "Invite friends to join Smart Browsers using your referral code.", href: "/signup", action: "Join Smart Browsers" },
+  { icon: Share2, color: "violet", title: "Referrals", text: "Invite friends to join Smart Browsers using your referral code.", href: "/signup", action: "Join Smart Browsers" },
   { icon: Store, color: "rose", title: "Mini Shop", text: "Create a simple storefront and manage your products.", href: "/signup", action: "Explore Mini Shop" },
   { icon: Wallet, color: "teal", title: "Airtime to Cash", text: "Submit eligible airtime conversion requests.", href: "/signup", action: "Get Started" },
   { icon: Zap, color: "orange", title: "Weekend Rush", text: "Watch out for special weekend deals and giveaways.", href: "/signup", action: "Join Smart Browsers" },
@@ -32,7 +32,6 @@ const serviceColors: Record<(typeof serviceCards)[number]["color"], { card: stri
   blue: { card: "border-blue-200/70 bg-blue-50/60 hover:border-blue-300 dark:border-blue-900/60 dark:bg-blue-950/20", icon: "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300", link: "text-blue-700 dark:text-blue-300", accent: "bg-blue-500" },
   emerald: { card: "border-emerald-200/70 bg-emerald-50/60 hover:border-emerald-300 dark:border-emerald-900/60 dark:bg-emerald-950/20", icon: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300", link: "text-emerald-700 dark:text-emerald-300", accent: "bg-emerald-500" },
   violet: { card: "border-violet-200/70 bg-violet-50/60 hover:border-violet-300 dark:border-violet-900/60 dark:bg-violet-950/20", icon: "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300", link: "text-violet-700 dark:text-violet-300", accent: "bg-violet-500" },
-  amber: { card: "border-amber-200/70 bg-amber-50/60 hover:border-amber-300 dark:border-amber-900/60 dark:bg-amber-950/20", icon: "bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300", link: "text-amber-700 dark:text-amber-300", accent: "bg-amber-500" },
   rose: { card: "border-rose-200/70 bg-rose-50/60 hover:border-rose-300 dark:border-rose-900/60 dark:bg-rose-950/20", icon: "bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300", link: "text-rose-700 dark:text-rose-300", accent: "bg-rose-500" },
   teal: { card: "border-teal-200/70 bg-teal-50/60 hover:border-teal-300 dark:border-teal-900/60 dark:bg-teal-950/20", icon: "bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300", link: "text-teal-700 dark:text-teal-300", accent: "bg-teal-500" },
   orange: { card: "border-orange-200/70 bg-orange-50/60 hover:border-orange-300 dark:border-orange-900/60 dark:bg-orange-950/20", icon: "bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300", link: "text-orange-700 dark:text-orange-300", accent: "bg-orange-500" },
