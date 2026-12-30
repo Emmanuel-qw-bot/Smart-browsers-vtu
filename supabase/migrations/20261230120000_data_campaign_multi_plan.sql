@@ -281,7 +281,7 @@ BEGIN
   FROM public.data_campaign_purchases
   WHERE user_id = v_user AND request_id = _request_id;
   IF FOUND THEN
-    IF v_existing.campaign_id IS DISTINCT FROM _campaign_id
+    IF (v_existing.campaign_id IS NOT NULL AND v_existing.campaign_id <> _campaign_id)
        OR v_existing.phone <> v_phone
        OR v_existing.campaign_plan_id IS DISTINCT FROM _campaign_plan_id THEN
       RAISE EXCEPTION 'Purchase request ID conflicts with another campaign purchase.';
@@ -319,7 +319,8 @@ BEGIN
   FROM public.vtu_providers
   WHERE id = v_campaign.provider_id
     AND enabled = true AND data_enabled = true
-    AND adapter IN ('arewabundle','bigisub');
+    AND adapter IN ('arewabundle','bigisub')
+    AND (adapter <> 'bigisub' OR connection_status = 'authenticated');
   IF NOT FOUND THEN RAISE EXCEPTION 'The campaign provider is not enabled for data purchases.'; END IF;
 
   SELECT count(*) INTO v_product_matches
