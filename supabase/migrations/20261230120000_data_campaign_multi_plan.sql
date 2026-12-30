@@ -39,6 +39,11 @@ WHERE NOT EXISTS (
   SELECT 1 FROM public.data_campaign_plans cp WHERE cp.campaign_id = c.id
 );
 
+-- Keep the selected plan identity with the purchase even if an admin later edits
+-- or removes that plan from the campaign. It is intentionally not a foreign key.
+ALTER TABLE public.data_campaign_purchases
+  ADD COLUMN IF NOT EXISTS campaign_plan_id uuid;
+
 CREATE INDEX IF NOT EXISTS data_campaign_plans_campaign_order_idx
   ON public.data_campaign_plans(campaign_id, sort_order);
 
@@ -264,15 +269,9 @@ BEGIN
   WHERE user_id = v_user AND request_id = _request_id;
   IF FOUND THEN
     IF v_existing.campaign_id IS DISTINCT FROM _campaign_id
-       OR v_existing.phone <> v_phone THEN
-      RAISE EXCEPTION 'Purchase request ID conflicts with another purchase.';
-    END IF;
-    SELECT * INTO v_plan FROM public.data_campaign_plans
-    WHERE id = _campaign_plan_id AND campaign_id = _campaign_id;
-    IF NOT FOUND OR v_existing.plan_name <> v_plan.plan_name
-       OR v_existing.plan_size_mb <> v_plan.plan_size_mb
-       OR v_existing.amount_kobo <> v_plan.promo_price_kobo THEN
-      RAISE EXCEPTION 'Purchase request ID was already used for a different campaign plan.';
+       OR v_existing.phone <> v_phone
+       OR v_existing.campaign_plan_id IS DISTINCT FROM _campaign_plan_id THEN
+      RAISE EXCEPTION 'Purchase request ID conflicts with another campaign purchase.';
     END IF;
     RETURN jsonb_build_object(
       'success', true, 'already_initialized', true,
@@ -352,11 +351,11 @@ BEGIN
   );
 
   INSERT INTO public.data_campaign_purchases (
-    id, campaign_id, user_id, request_id, reference, provider_id, product_id,
+    id, campaign_id, campaign_plan_id, user_id, request_id, reference, provider_id, product_id,
     provider_adapter, network_id, data_plan_id, plan_name, plan_size_mb,
     phone, network_name, amount_kobo, status
   ) VALUES (
-    v_purchase_id, v_campaign.id, v_user, _request_id, v_reference,
+    v_purchase_id, v_campaign.id, _campaign_plan_id, v_user, _request_id, v_reference,
     v_provider.id, v_product.id, v_provider.adapter, v_product.network_id,
     v_product.data_plan_id, v_product.plan_name, v_product.data_size_mb,
     v_phone, v_campaign.network_name, v_plan.promo_price_kobo, 'pending'
