@@ -94,6 +94,7 @@ DECLARE
   v_promo bigint;
   v_normal bigint;
   v_count integer := 0;
+  v_matching_count integer := 0;
   v_order integer := 0;
   v_campaign public.data_campaigns%ROWTYPE;
 BEGIN
@@ -148,6 +149,18 @@ BEGIN
     IF v_promo IS NULL OR v_normal IS NULL OR v_promo <= 0
        OR v_promo > 10000000 OR v_normal < v_promo OR v_normal > 10000000 THEN
       RAISE EXCEPTION 'Each normal price must be greater than or equal to its campaign price.';
+    END IF;
+    SELECT count(*) INTO v_matching_count
+    FROM public.vtu_products p
+    WHERE p.provider_id = _provider_id
+      AND p.service = 'data'
+      AND p.active = true AND p.archived = false
+      AND p.data_plan_id IS NOT NULL
+      AND lower(trim(p.network_name)) = lower(trim(_network_name))
+      AND lower(trim(p.plan_name)) = lower(trim(v_product.plan_name))
+      AND p.data_size_mb = v_product.data_size_mb;
+    IF v_matching_count <> 1 THEN
+      RAISE EXCEPTION 'Exactly one active provider product must match each campaign plan.';
     END IF;
     IF EXISTS (
       SELECT 1
@@ -309,38 +322,29 @@ BEGIN
     AND adapter IN ('arewabundle','bigisub');
   IF NOT FOUND THEN RAISE EXCEPTION 'The campaign provider is not enabled for data purchases.'; END IF;
 
-  IF v_plan.product_id IS NOT NULL THEN
-    SELECT * INTO v_product
-    FROM public.vtu_products
-    WHERE id = v_plan.product_id
-      AND provider_id = v_provider.id
-      AND service = 'data' AND active = true AND archived = false
-      AND data_plan_id IS NOT NULL
-      AND lower(trim(network_name)) = lower(trim(v_campaign.network_name))
-      AND lower(trim(plan_name)) = lower(trim(v_plan.plan_name))
-      AND data_size_mb = v_plan.plan_size_mb;
-    IF NOT FOUND THEN RAISE EXCEPTION 'This campaign plan is no longer available from the provider.'; END IF;
-    v_product_matches := 1;
-  ELSE
-    SELECT count(*) INTO v_product_matches
-    FROM public.vtu_products
-    WHERE provider_id = v_provider.id
-      AND service = 'data' AND active = true AND archived = false
-      AND lower(trim(network_name)) = lower(trim(v_campaign.network_name))
-      AND lower(trim(plan_name)) = lower(trim(v_plan.plan_name))
-      AND data_size_mb = v_plan.plan_size_mb
-      AND data_plan_id IS NOT NULL;
-    IF v_product_matches <> 1 THEN
-      RAISE EXCEPTION 'Exactly one active provider plan must match this campaign plan. Resolve duplicate or missing mappings first.';
-    END IF;
-    SELECT * INTO v_product
-    FROM public.vtu_products
-    WHERE provider_id = v_provider.id
-      AND service = 'data' AND active = true AND archived = false
-      AND lower(trim(network_name)) = lower(trim(v_campaign.network_name))
-      AND lower(trim(plan_name)) = lower(trim(v_plan.plan_name))
-      AND data_size_mb = v_plan.plan_size_mb
-      AND data_plan_id IS NOT NULL;
+  SELECT count(*) INTO v_product_matches
+  FROM public.vtu_products
+  WHERE provider_id = v_provider.id
+    AND service = 'data' AND active = true AND archived = false
+    AND lower(trim(network_name)) = lower(trim(v_campaign.network_name))
+    AND lower(trim(plan_name)) = lower(trim(v_plan.plan_name))
+    AND data_size_mb = v_plan.plan_size_mb
+    AND data_plan_id IS NOT NULL;
+  IF v_product_matches <> 1 THEN
+    RAISE EXCEPTION 'Exactly one active provider plan must match this campaign plan. Resolve duplicate or missing mappings first.';
+  END IF;
+
+  SELECT * INTO v_product
+  FROM public.vtu_products
+  WHERE provider_id = v_provider.id
+    AND service = 'data' AND active = true AND archived = false
+    AND lower(trim(network_name)) = lower(trim(v_campaign.network_name))
+    AND lower(trim(plan_name)) = lower(trim(v_plan.plan_name))
+    AND data_size_mb = v_plan.plan_size_mb
+    AND data_plan_id IS NOT NULL;
+
+  IF v_plan.product_id IS NOT NULL AND v_product.id <> v_plan.product_id THEN
+    RAISE EXCEPTION 'The selected provider product no longer matches this campaign plan.';
   END IF;
 
   v_reference := 'DATA-CAMPAIGN-' || v_purchase_id::text;
