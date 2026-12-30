@@ -108,7 +108,10 @@ BEGIN
   IF _starts_at IS NULL OR _ends_at IS NULL OR _ends_at <= _starts_at THEN
     RAISE EXCEPTION 'Sale end time must be later than its start time.';
   END IF;
-  IF jsonb_typeof(_plans) <> 'array' OR jsonb_array_length(_plans) NOT BETWEEN 1 AND 3 THEN
+  IF _plans IS NULL OR jsonb_typeof(_plans) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'A campaign must contain between one and three plans.';
+  END IF;
+  IF jsonb_array_length(_plans) NOT BETWEEN 1 AND 3 THEN
     RAISE EXCEPTION 'A campaign must contain between one and three plans.';
   END IF;
 
