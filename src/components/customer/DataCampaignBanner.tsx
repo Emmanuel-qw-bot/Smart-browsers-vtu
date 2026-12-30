@@ -54,7 +54,6 @@ export function DataCampaignBanner() {
   }, []);
 
   const campaigns = useMemo(() => (query.data ?? []).filter((item: any) =>
-    networkLabel(item.network_name) === "MTN" &&
     new Date(item.ends_at).getTime() > now &&
     Number(item.claimed_slots) < Number(item.total_slots)
   ), [query.data, now]);
