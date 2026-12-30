@@ -145,9 +145,10 @@ BEGIN
       RAISE EXCEPTION 'Each normal price must be greater than or equal to its campaign price.';
     END IF;
     IF EXISTS (
-      SELECT 1 FROM jsonb_array_elements(_plans) x
-      WHERE x.value->>'productId' = v_product_id::text
-        AND x.ordinality < v_order
+      SELECT 1
+      FROM jsonb_array_elements(_plans) WITH ORDINALITY AS prior(value, ordinality)
+      WHERE prior.value->>'productId' = v_product_id::text
+        AND prior.ordinality < v_order
     ) THEN
       RAISE EXCEPTION 'A provider data plan can only be added once to a campaign.';
     END IF;
