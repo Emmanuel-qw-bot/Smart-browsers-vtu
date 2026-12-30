@@ -57,6 +57,7 @@ function SectionPageContent() {
   const { slug } = Route.useLoaderData();
   const queryClient=useQueryClient();
   const notificationsQuery=useQuery({queryKey:["user-notifications"],queryFn:async()=>{const {data,error}=await supabase.from("user_notifications").select("id,notification_type,title,message,created_at,read_at,action_path").order("created_at",{ascending:false}).limit(100);if(error)throw error;return (data??[]) as {id:string;notification_type:string;title:string;message:string;created_at:string;read_at:string|null;action_path:string|null}[];},refetchInterval:30000});
+  const weeklyCompetitionSettingsQuery=useQuery({queryKey:["weekly-referral-competition-enabled"],queryFn:async()=>{const {data,error}=await supabase.from("weekly_referral_competition_settings").select("enabled").eq("id",true).single();if(error)throw error;return data.enabled;},refetchInterval:15000});
   const notifications=notificationsQuery.data??[];
   const unread=notifications.filter(n=>!n.read_at);
   const badgeTypes:Record<string,string[]>={wallet:["wallet_credit"],"weekend-rush":["weekend_rush"],"mini-shop":["mini_shop_order"]};
@@ -123,7 +124,7 @@ function SectionPageContent() {
       <InstallAppButton />
       <PushNotificationBanner />
       <BalanceCard />
-      <WeeklyReferralCompetitionCard />
+      {weeklyCompetitionSettingsQuery.data !== false && <WeeklyReferralCompetitionCard />}
       <DataCampaignBanner />
       <FeaturedMarketDeals />
       <CustomerAnnouncementPopup />
