@@ -56,9 +56,20 @@ export const getActiveCampaign = createServerFn({ method: "GET" })
       .order("created_at", { ascending: false })
       .limit(20);
     if (error) throw new Error("Could not load the active data campaign.");
-    return (data ?? []).filter((campaign: any) =>
+    const campaigns = (data ?? []).filter((campaign: any) =>
       Number(campaign.claimed_slots) < Number(campaign.total_slots)
     );
+    if (!campaigns.length) return [];
+    const { data: plans, error: plansError } = await (context.supabase as any)
+      .from("data_campaign_plans")
+      .select("id,campaign_id,product_id,plan_name,plan_size_mb,promo_price_kobo,normal_price_kobo,sort_order")
+      .in("campaign_id", campaigns.map((campaign: any) => campaign.id))
+      .order("sort_order");
+    if (plansError) throw new Error("Could not load campaign plans.");
+    return campaigns.map((campaign: any) => ({
+      ...campaign,
+      plans: (plans ?? []).filter((plan: any) => plan.campaign_id === campaign.id),
+    }));
   });
 
 export const getAdminCampaignData = createServerFn({ method: "GET" })
@@ -66,7 +77,7 @@ export const getAdminCampaignData = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await requireAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [campaigns, providers, products, purchases] = await Promise.all([
+    const [campaigns, providers, products, purchases, plans] = await Promise.all([
       (supabaseAdmin as any).from("data_campaigns").select("*").order("created_at", { ascending: false }).limit(30),
       (supabaseAdmin as any).from("vtu_providers")
         .select("id,name,adapter,enabled,data_enabled,connection_status,api_token_encrypted,transaction_pin_encrypted")
@@ -77,12 +88,16 @@ export const getAdminCampaignData = createServerFn({ method: "GET" })
       (supabaseAdmin as any).from("data_campaign_purchases")
         .select("id,campaign_id,created_at,phone,network_name,amount_kobo,status,provider_reference,provider_message")
         .order("created_at", { ascending: false }).limit(100),
+      (supabaseAdmin as any).from("data_campaign_plans").select("*").order("sort_order"),
     ]);
-    if (campaigns.error || providers.error || products.error || purchases.error) {
-      throw new Error("Could not load campaign administration data.");
+    if (campaigns.error || providers.error || products.error || purchases.error || plans.error) {
+      throw new Error("Could not load campaign administration data. Confirm the multi-plan campaign migration has been applied.");
     }
     return {
-      campaigns: campaigns.data ?? [],
+      campaigns: (campaigns.data ?? []).map((campaign: any) => ({
+        ...campaign,
+        plans: (plans.data ?? []).filter((plan: any) => plan.campaign_id === campaign.id),
+      })),
       providers: (providers.data ?? []).map(({ api_token_encrypted, transaction_pin_encrypted, ...provider }) => ({
         ...provider,
         has_api_token: Boolean(api_token_encrypted),
@@ -97,17 +112,18 @@ const campaignSaveSchema = z.object({
   id: z.string().uuid().optional(),
   isActive: z.boolean(),
   networkName: z.string().trim().min(2).max(40),
-  planName: z.string().trim().min(2).max(100),
-  planSizeMb: z.number().int().min(1).max(1_000_000),
   providerId: z.string().uuid(),
-  promoPriceKobo: z.number().int().positive().max(10_000_000),
-  normalPriceKobo: z.number().int().positive().max(10_000_000),
+  plans: z.array(z.object({
+    productId: z.string().uuid(),
+    promoPriceKobo: z.number().int().positive().max(10_000_000),
+    normalPriceKobo: z.number().int().positive().max(10_000_000),
+  }).refine((plan) => plan.normalPriceKobo >= plan.promoPriceKobo, {
+    message: "Normal price must be at least the campaign price.",
+    path: ["normalPriceKobo"],
+  })).min(1).max(3),
   totalSlots: z.number().int().min(1).max(100_000),
   startsAt: z.string().datetime(),
   endsAt: z.string().datetime(),
-}).refine((value) => value.normalPriceKobo >= value.promoPriceKobo, {
-  message: "Normal price must be at least the promotional price.",
-  path: ["normalPriceKobo"],
 });
 
 export const saveAdminCampaign = createServerFn({ method: "POST" })
@@ -121,46 +137,44 @@ export const saveAdminCampaign = createServerFn({ method: "POST" })
     if (data.isActive && new Date(data.endsAt).getTime() <= Date.now()) {
       throw new Error("An active campaign must have an end time in the future.");
     }
+    if (new Set(data.plans.map((plan) => plan.productId)).size !== data.plans.length) {
+      throw new Error("A provider data plan can only be added once to a campaign.");
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: provider, error: providerError } = await (supabaseAdmin as any).from("vtu_providers")
-      .select("id,adapter,enabled,data_enabled,connection_status").eq("id", data.providerId).maybeSingle();
+      .select("id,adapter,enabled,data_enabled,connection_status")
+      .eq("id", data.providerId).maybeSingle();
     if (providerError || !provider || !provider.enabled || !provider.data_enabled ||
         !["arewabundle", "bigisub"].includes(provider.adapter) ||
         (provider.adapter === "bigisub" && provider.connection_status !== "authenticated")) {
       throw new Error("Choose an enabled Arewabundle or Bigisub provider with data purchases enabled.");
     }
-    const { data: matchingProducts, error: productError } = await (supabaseAdmin as any).from("vtu_products")
-      .select("id")
-      .eq("provider_id", data.providerId)
-      .eq("service", "data")
-      .eq("network_name", data.networkName)
-      .eq("plan_name", data.planName)
-      .eq("data_size_mb", data.planSizeMb)
-      .eq("active", true).eq("archived", false);
-    if (productError || matchingProducts?.length !== 1) {
-      throw new Error("Exactly one active provider plan must match this network, plan name and size.");
+    const { data: products, error: productError } = await (supabaseAdmin as any).from("vtu_products")
+      .select("id,provider_id,service,network_name,active,archived,data_plan_id,data_size_mb")
+      .in("id", data.plans.map((plan) => plan.productId));
+    if (productError || products?.length !== data.plans.length ||
+        products.some((product: any) => product.provider_id !== data.providerId ||
+          product.service !== "data" || !product.active || product.archived ||
+          !product.data_plan_id || !product.data_size_mb ||
+          product.network_name.trim().toLowerCase() !== data.networkName.trim().toLowerCase())) {
+      throw new Error("All selected plans must be active data plans on the same provider and network.");
     }
 
-    const values = {
-      is_active: data.isActive,
-      network_name: data.networkName,
-      plan_name: data.planName,
-      plan_size_mb: data.planSizeMb,
-      provider_id: data.providerId,
-      promo_price_kobo: data.promoPriceKobo,
-      normal_price_kobo: data.normalPriceKobo,
-      total_slots: data.totalSlots,
-      starts_at: data.startsAt,
-      ends_at: data.endsAt,
-      updated_at: new Date().toISOString(),
-    };
-    const result = data.id
-      ? await (supabaseAdmin as any).from("data_campaigns").update(values).eq("id", data.id).select("*").single()
-      : await (supabaseAdmin as any).from("data_campaigns").insert(values).select("*").single();
-    if (result.error) throw new Error("Could not save the data campaign. Check that total slots are not below already claimed slots.");
-    return result.data;
+    const { data: saved, error } = await (supabaseAdmin as any).rpc("admin_save_data_campaign", {
+      _campaign_id: data.id ?? null,
+      _is_active: data.isActive,
+      _network_name: data.networkName,
+      _provider_id: data.providerId,
+      _total_slots: data.totalSlots,
+      _starts_at: data.startsAt,
+      _ends_at: data.endsAt,
+      _plans: data.plans,
+    });
+    if (error || !saved) {
+      throw new Error(error?.message || "Could not save the data campaign.");
+    }
+    return saved;
   });
-
 
 export const deleteAdminCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -187,14 +201,16 @@ export const purchaseCampaignData = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({
     campaignId: z.string().uuid(),
+    campaignPlanId: z.string().uuid(),
     phone: z.string().min(10).max(20),
     requestId: z.string().uuid(),
   }).parse(input))
   .handler(async ({ data, context }): Promise<CampaignPurchaseResult> => {
     const phone = normalizeNigerianPhone(data.phone);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: initialized, error: initError } = await (context.supabase as any).rpc("data_campaign_init_purchase", {
+    const { data: initialized, error: initError } = await (context.supabase as any).rpc("data_campaign_init_plan_purchase", {
       _campaign_id: data.campaignId,
+      _campaign_plan_id: data.campaignPlanId,
       _phone: phone,
       _request_id: data.requestId,
     });
