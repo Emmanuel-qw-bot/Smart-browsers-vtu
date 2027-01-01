@@ -82,12 +82,12 @@ export const claimReferralDataReward = createServerFn({ method: "POST" })
         await db.from("referral_reward_claims").update({status:"failed",failure_reason:String(body.message??"Provider confirmed failure").slice(0,500),updated_at:new Date().toISOString()}).eq("id",claim);
         return {success:false,status:"failed",claimId:claim,message:"The provider confirmed delivery failed. Your reward claim is retained; contact support before retrying."};
       }
-      await db.from("referral_reward_claims").update({status:"pending",failure_reason:"Provider outcome ambiguous. Do not retry until reconciled.",updated_at:new Date().toISOString()}).eq("id",claim);
+      await db.from("referral_reward_claims").update({status:"pending",failure_reason:("No final answer from provider: "+String(body?.message??body?.response??("Arewabundle HTTP "+response.status))).slice(0,500),updated_at:new Date().toISOString()}).eq("id",claim);
       return {success:false,status:"pending",claimId:claim,message:"Delivery status is uncertain. Do not retry. Contact support with claim reference "+claim};
     }catch(error){
       const msg=error instanceof Error?error.message:"Provider error";
       if(!sent)await db.from("referral_reward_claims").update({status:"failed",failure_reason:"Request not sent: "+msg.slice(0,300),updated_at:new Date().toISOString()}).eq("id",claim);
-      else await db.from("referral_reward_claims").update({status:"pending",failure_reason:"Provider response uncertain. Do not retry.",updated_at:new Date().toISOString()}).eq("id",claim);
+      else await db.from("referral_reward_claims").update({status:"pending",failure_reason:("No reply from provider after sending: "+msg).slice(0,500),updated_at:new Date().toISOString()}).eq("id",claim);
       throw new Error(sent?"Provider outcome uncertain. Do not retry. Contact support with claim reference "+claim:msg);
     }
   });
