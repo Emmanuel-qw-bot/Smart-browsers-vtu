@@ -2726,6 +2726,7 @@ export type Database = {
           created_at: string
           cycle_id: string
           data_plan_id: number
+          dispatched_at: string | null
           id: string
           network_id: number
           network_name: string
@@ -2754,6 +2755,7 @@ export type Database = {
           created_at?: string
           cycle_id: string
           data_plan_id: number
+          dispatched_at?: string | null
           id?: string
           network_id: number
           network_name: string
@@ -2781,6 +2783,7 @@ export type Database = {
           created_at?: string
           cycle_id?: string
           data_plan_id?: number
+          dispatched_at?: string | null
           id?: string
           network_id?: number
           network_name?: string
@@ -3500,7 +3503,46 @@ export type Database = {
         Args: { _network: string; _phone: string }
         Returns: Json
       }
+      weekly_flash_admin_report: { Args: { _cycle_id: string }; Returns: Json }
       weekly_flash_buy_pass: { Args: { _request_id: string }; Returns: Json }
+      weekly_flash_buy_pass_base: {
+        Args: { _request_id: string }
+        Returns: Json
+      }
+      weekly_flash_claim_dispatch: {
+        Args: { _purchase_id: string; _user_id: string }
+        Returns: boolean
+      }
+      weekly_flash_current_cycle_base: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          claimed_slots: number
+          created_at: string
+          drop_opens_at: string
+          flash_allowances_per_winner: number
+          guaranteed_buys_per_pass: number
+          guaranteed_cost_kobo: number
+          guaranteed_price_kobo: number
+          id: string
+          max_loss_per_winner_kobo: number
+          pass_fee_kobo: number
+          pass_opens_at: string
+          passes_sold: number
+          promo_pool_kobo: number
+          promo_share_kobo: number
+          total_cash_kobo: number
+          total_slots: number
+          updated_at: string
+          week_closes_at: string
+          week_start_date: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "weekly_flash_cycles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       weekly_flash_finalize_success: {
         Args: { _message?: string; _provider_txn: string; _purchase_id: string }
         Returns: Json
@@ -3544,6 +3586,15 @@ export type Database = {
         }
         Returns: Json
       }
+      weekly_flash_init_purchase_base: {
+        Args: {
+          _phone: string
+          _plan_id: string
+          _purchase_type: string
+          _request_id: string
+        }
+        Returns: Json
+      }
       weekly_flash_mark_uncertain: {
         Args: { _message?: string; _purchase_id: string }
         Returns: Json
@@ -3551,6 +3602,18 @@ export type Database = {
       weekly_flash_refund_purchase: {
         Args: { _message?: string; _purchase_id: string }
         Returns: Json
+      }
+      weekly_flash_refund_purchase_base: {
+        Args: { _message?: string; _purchase_id: string }
+        Returns: Json
+      }
+      weekly_flash_safety_version: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      weekly_flash_validate_configuration: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       welcome_airtime_finalize_claim: {
         Args: {
