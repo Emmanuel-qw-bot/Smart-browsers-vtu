@@ -27,3 +27,5 @@
 
 - Homepage rotating pictures live in `homepage_slides` + private `homepage-slides` bucket (anon read policy, signed URLs); bundled Data Vault image is the fallback. Why: workspace blocks public buckets.
 - Weekly Flash uses `weekly-flash.functions.ts` for authenticated RPC endpoints and `weekly-flash.server.ts` for durable one-shot delivery; manual safety SQL is in `docs/weekly-flash-step2.sql`. Why: isolate the new offer, prevent redispatch, and preserve owner-controlled migrations.
+
+- Web Push RPC declarations stay in `push-notifications.functions.ts`; signing and encryption use request-local Web Crypto in `web-push.server.ts`, and phone registration reads the same configured public key. Why: avoid stale keys, secret leakage and deployment-only signing failures.

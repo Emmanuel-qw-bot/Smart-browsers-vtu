@@ -46,3 +46,9 @@
 - [ ] Owner applies `docs/weekly-flash-step2.sql`; no migration is executed automatically.
 - [ ] Admin settings screen and clear, prominent customer promo experience (Steps 3 and 4; waits for owner to apply safety SQL and proceed).
 - [ ] Approved low-value live delivery test before enabling the offer; pending outcomes require review, never resend automatically.
+
+## Phone push notification repair — current request
+- [x] Repair request-time signing configuration and encrypted push delivery; keep private keys server-only.
+- [x] Synchronize registered phones with the configured public key and show accurate send failures.
+- [x] Run 24 encryption, delivery, registration, and permission regression checks; verify real admin/customer screens and matching keys.
+- [ ] Confirm receipt on the owner's physical phone after publishing (requires the owner).

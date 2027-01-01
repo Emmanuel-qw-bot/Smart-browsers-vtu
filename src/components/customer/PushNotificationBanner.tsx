@@ -4,20 +4,9 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
-// Smart Browsers VAPID public key. The matching private key must remain server-side.
-const VAPID_PUBLIC_KEY =
-  "BLlY1bytNbDkCjYQPMG1BYC2hlOlVz7tQP7IXGsQoNTspcCHz3ufHsCi2H8AKpH7fN5jM2mm4dCUgBvD1QmHcv0";
-
-function urlBase64ToUint8Array(base64String: string) {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const rawData = window.atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
-  for (let i = 0; i < rawData.length; ++i) {
-    outputArray[i] = rawData.charCodeAt(i);
-  }
-  return outputArray;
-}
+import { useServerFn } from "@tanstack/react-start";
+import { getPushConfiguration } from "@/lib/push-notifications.functions";
+import { notificationWorker, pushKeyBytes, subscriptionMatchesKey } from "@/lib/push-registration";
 
 function arrayBufferToBase64(buffer: ArrayBuffer | null) {
   if (!buffer) return "";
@@ -29,12 +18,26 @@ function arrayBufferToBase64(buffer: ArrayBuffer | null) {
   return window.btoa(binary);
 }
 
+async function savePhoneSubscription(subscription: PushSubscription) {
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) throw new Error("Please sign in before registering this phone for notifications.");
+  const p256dh = arrayBufferToBase64(subscription.getKey("p256dh"));
+  const auth = arrayBufferToBase64(subscription.getKey("auth"));
+  if (!p256dh || !auth) throw new Error("This browser cannot register phone alerts. Try Chrome on your phone.");
+  const { error } = await (supabase.from("push_subscriptions" as any) as any).upsert({
+    user_id: user.id, endpoint: subscription.endpoint, p256dh, auth, updated_at: new Date().toISOString(),
+  }, { onConflict: "endpoint" });
+  if (error) throw new Error("Permission is allowed, but this phone could not be saved. Sign in again and tap Register This Phone.");
+}
+
 export function PushNotificationBanner() {
+  const getConfiguration = useServerFn(getPushConfiguration);
   const [supported, setSupported] = useState(false);
   const [permission, setPermission] = useState<NotificationPermission>("default");
   const [dismissed, setDismissed] = useState(false);
   const [requesting, setRequesting] = useState(false);
-  const [needsRegistration, setNeedsRegistration] = useState(false);
+  const [needsRegistration, setNeedsRegistration] = useState(true);
+  const [registrationError, setRegistrationError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -58,25 +61,38 @@ export function PushNotificationBanner() {
 
       if (Notification.permission === "granted") {
         try {
-          const registration = await navigator.serviceWorker.ready;
+          const config = await getConfiguration();
+          if (!config.publicKey) throw new Error(config.error);
+          const registration = await notificationWorker();
           const subscription = await registration.pushManager.getSubscription();
-          if (active) setNeedsRegistration(!subscription);
-        } catch {
-          if (active) setNeedsRegistration(true);
+          if (subscription && subscriptionMatchesKey(subscription, config.publicKey)) {
+            // Browser permission alone is not proof that this account's subscription was saved.
+            await savePhoneSubscription(subscription);
+            if (active) setNeedsRegistration(false);
+          } else if (active) {
+            setNeedsRegistration(true);
+          }
+        } catch (error) {
+          if (active) {
+            setNeedsRegistration(true);
+            setRegistrationError(error instanceof Error ? error.message : "Please register this phone again.");
+          }
         }
       }
     }
 
     void checkSupportAndSubscription();
     return () => { active = false; };
-  }, []);
+  }, [getConfiguration]);
 
   if (!supported || dismissed || (permission === "granted" && !needsRegistration)) {
     return null;
   }
 
   async function handleEnable() {
+    if (requesting) return;
     setRequesting(true);
+    setRegistrationError("");
     try {
       const result = permission === "granted"
         ? "granted"
@@ -88,44 +104,30 @@ export function PushNotificationBanner() {
         return;
       }
 
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError) throw userError;
-      if (!user) {
-        toast.error("Please sign in before registering this phone for notifications.");
-        return;
-      }
-
-      const registration = await navigator.serviceWorker.ready;
+      const config = await getConfiguration();
+      if (!config.publicKey) throw new Error(config.error);
+      const registration = await notificationWorker();
       let subscription = await registration.pushManager.getSubscription();
-
+      let oldEndpoint: string | null = null;
+      if (subscription && !subscriptionMatchesKey(subscription, config.publicKey)) {
+        oldEndpoint = subscription.endpoint;
+        if (!await subscription.unsubscribe()) throw new Error("Could not renew this phone registration. Reload and try again.");
+        subscription = null;
+      }
       if (!subscription) {
         subscription = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+          userVisibleOnly: true, applicationServerKey: new Uint8Array(pushKeyBytes(config.publicKey)).buffer,
         });
       }
-
-      const p256dh = arrayBufferToBase64(subscription.getKey("p256dh"));
-      const auth = arrayBufferToBase64(subscription.getKey("auth"));
-      if (!p256dh || !auth) {
-        throw new Error("This browser did not provide the required push encryption keys.");
+      await savePhoneSubscription(subscription);
+      if (oldEndpoint && oldEndpoint !== subscription.endpoint) {
+        // RLS limits cleanup to the signed-in owner's old registration.
+        await (supabase.from("push_subscriptions" as any) as any).delete().eq("endpoint", oldEndpoint);
       }
-
-      const { error: saveError } = await (supabase.from("push_subscriptions" as any) as any).upsert(
-        {
-          user_id: user.id,
-          endpoint: subscription.endpoint,
-          p256dh,
-          auth,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "endpoint" }
-      );
-
-      if (saveError) throw saveError;
 
       setNeedsRegistration(false);
       toast.success("Notifications enabled and this phone registered!");
+      // This local confirmation is not a remote-delivery test.
       await registration.showNotification("Smart Browsers Notifications Active", {
         body: "This phone is registered for Smart Browsers alerts.",
         icon: "/smart-browsers-icon.svg",
@@ -134,8 +136,10 @@ export function PushNotificationBanner() {
         data: { url: "/app/wallet" },
       });
     } catch (err) {
-      console.error("Push notification registration failed:", err);
-      toast.error("Could not register this phone. Please try again.");
+      setNeedsRegistration(true);
+      const message = err instanceof Error ? err.message : "Could not register this phone. Please try again.";
+      setRegistrationError(message);
+      toast.error(message);
     } finally {
       setRequesting(false);
     }
@@ -169,8 +173,10 @@ export function PushNotificationBanner() {
         </button>
       </div>
 
+      {registrationError && <p role="alert" className="mt-2 text-xs text-destructive">{registrationError}</p>}
+      {permission === "denied" && <p className="mt-2 text-xs text-muted-foreground">Notifications are blocked. Allow them in your browser's site settings, then reload.</p>}
       <div className="mt-3 flex items-center gap-2">
-        <Button size="sm" onClick={handleEnable} disabled={requesting} className="gap-1.5 text-xs">
+        <Button size="sm" onClick={handleEnable} disabled={requesting || permission === "denied"} className="gap-1.5 text-xs">
           <Check className="size-3.5" />
           {requesting ? "Registering…" : permission === "granted" ? "Register This Phone" : "Turn on Notifications"}
         </Button>

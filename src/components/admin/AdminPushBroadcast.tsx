@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -22,6 +22,8 @@ export function AdminPushBroadcast() {
     queryFn: () => getStats(),
   });
 
+  const sending = useRef(false);
+  const [report, setReport] = useState("");
   const [testing, setTesting] = useState(false);
   const [broadcasting, setBroadcasting] = useState(false);
   const [title, setTitle] = useState("");
@@ -29,18 +31,29 @@ export function AdminPushBroadcast() {
   const [targetUrl, setTargetUrl] = useState("/app/dashboard");
 
   async function handleTest() {
+    if (sending.current) return;
+    sending.current = true;
     setTesting(true);
+    setReport("");
     try {
       const result = await testPush();
       if (result.sent > 0) {
-        toast.success(`Test alert sent to ${result.sent} of ${result.total} registered phone(s).`);
+        const summary = `Push service accepted ${result.sent} of ${result.total} test alerts. Check your phone to confirm receipt.`;
+        setReport([summary, ...result.errors].join(" "));
+        toast.success(summary);
       } else {
-        toast.error("The push service could not deliver to your registered phone. Check the VAPID secrets and subscription.");
+        const reason = result.errors.join(" ") || "No test alerts were accepted. Register this phone again.";
+        setReport(reason);
+        toast.error(reason);
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not send test notification.");
+      const reason = error instanceof Error ? error.message : "Could not send test notification.";
+      setReport(reason);
+      toast.error(reason);
     } finally {
+      sending.current = false;
       setTesting(false);
+      void queryClient.invalidateQueries({ queryKey: ["admin", "push-stats"] });
     }
   }
 
@@ -50,20 +63,41 @@ export function AdminPushBroadcast() {
       toast.error("Enter a notification title and message.");
       return;
     }
+    if (sending.current) return;
+    sending.current = true;
     setBroadcasting(true);
+    setReport("");
+    let total = 0, accepted = 0, expired = 0, failed = 0;
+    const errors = new Set<string>();
     try {
-      const result = await broadcastPush({
-        data: { title: title.trim(), body: message.trim(), url: targetUrl.trim() || "/app/dashboard" },
-      });
-      toast.success(`Broadcast processed: ${result.delivered} of ${result.total} phones accepted it.`);
-      if (result.expired) toast.info(`${result.expired} expired device subscription(s) were removed.`);
-      setTitle("");
-      setMessage("");
-      await queryClient.invalidateQueries({ queryKey: ["admin", "push-stats"] });
+      let cursor: string | undefined;
+      do {
+        const result = await broadcastPush({ data: {
+          title: title.trim(), body: message.trim(), url: targetUrl.trim() || "/app/dashboard",
+          ...(cursor ? { cursor } : {}),
+        } });
+        total += result.total;
+        accepted += result.delivered;
+        expired += result.expired;
+        failed += result.failed;
+        result.errors.forEach(error => errors.add(error));
+        cursor = result.nextCursor ?? undefined;
+        setReport(`Sending: ${accepted} accepted, ${failed} not accepted, ${total} attempted. Keep this page open.`);
+      } while (cursor);
+      const summary = `${accepted} of ${total} alerts accepted by the push service; ${failed} not accepted. ${expired} expired registrations removed.`;
+      setReport([summary, ...errors].join(" "));
+      if (accepted > 0) toast.success(summary);
+      else toast.error([...errors].join(" ") || "No alerts were accepted.");
+      // Keep the message when every delivery fails, so it is not lost.
+      if (accepted > 0) { setTitle(""); setMessage(""); }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Broadcast failed.");
+      const reason = error instanceof Error ? error.message : "Broadcast failed.";
+      setReport(`${reason} ${total ? `${accepted} alerts were already accepted. Do not immediately resend to everyone.` : ""}`);
+      toast.error(reason);
     } finally {
+      sending.current = false;
       setBroadcasting(false);
+      void queryClient.invalidateQueries({ queryKey: ["admin", "push-stats"] });
     }
   }
 
@@ -83,12 +117,16 @@ export function AdminPushBroadcast() {
         </div>
       </div>
 
+      {stats.isError && <p role="alert" className="text-sm text-destructive">Could not load phone registration status. Reload and try again.</p>}
+      {stats.data?.configurationError && <p role="alert" className="text-sm text-destructive">{stats.data.configurationError}</p>}
+      {report && <p role="status" className="rounded-xl border bg-muted p-3 text-sm">{report}</p>}
+      <p className="text-xs text-muted-foreground">Accepted means the push service received the alert, not that the phone displayed it. Confirm with the test on your phone.</p>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
         <div>
           <p className="text-sm font-medium">Test your admin phone</p>
           <p className="text-xs text-muted-foreground">Register this phone from your customer dashboard first.</p>
         </div>
-        <Button type="button" size="sm" variant="outline" onClick={handleTest} disabled={testing} className="gap-2">
+        <Button type="button" size="sm" variant="outline" onClick={handleTest} disabled={testing || broadcasting || !!stats.data?.configurationError} className="gap-2">
           <Bell className="size-4" />{testing ? "Sending…" : "Send Test Push"}
         </Button>
       </div>
@@ -96,18 +134,18 @@ export function AdminPushBroadcast() {
       <form onSubmit={handleBroadcast} className="space-y-4">
         <div>
           <label className="text-xs font-medium text-muted-foreground" htmlFor="push-title">Notification title</label>
-          <Input id="push-title" className="mt-1" placeholder="e.g. Smart Browsers service update" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={80} required />
+          <Input id="push-title" className="mt-1" placeholder="e.g. Smart Browsers service update" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={80} disabled={broadcasting} required />
         </div>
         <div>
           <label className="text-xs font-medium text-muted-foreground" htmlFor="push-message">Message</label>
-          <Textarea id="push-message" className="mt-1 resize-none" placeholder="Write a short message for customers…" value={message} onChange={(event) => setMessage(event.target.value)} rows={3} maxLength={200} required />
+          <Textarea id="push-message" className="mt-1 resize-none" placeholder="Write a short message for customers…" value={message} onChange={(event) => setMessage(event.target.value)} rows={3} maxLength={200} disabled={broadcasting} required />
         </div>
         <div>
           <label className="text-xs font-medium text-muted-foreground" htmlFor="push-url">Tap action path</label>
-          <Input id="push-url" className="mt-1 font-mono text-xs" value={targetUrl} onChange={(event) => setTargetUrl(event.target.value)} maxLength={300} placeholder="/app/dashboard" />
+          <Input id="push-url" className="mt-1 font-mono text-xs" value={targetUrl} onChange={(event) => setTargetUrl(event.target.value)} maxLength={300} disabled={broadcasting} placeholder="/app/dashboard" />
           <p className="mt-1 text-[11px] text-muted-foreground">Use a same-site path such as /app/buy-data or /app/wallet.</p>
         </div>
-        <Button type="submit" disabled={broadcasting} className="w-full gap-2 sm:w-auto">
+        <Button type="submit" disabled={broadcasting || testing || !!stats.data?.configurationError} className="w-full gap-2 sm:w-auto">
           <Send className="size-4" />{broadcasting ? "Sending broadcast…" : "Broadcast to All Registered Phones"}
         </Button>
       </form>
