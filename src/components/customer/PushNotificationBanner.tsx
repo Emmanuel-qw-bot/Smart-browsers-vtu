@@ -38,6 +38,7 @@ export function PushNotificationBanner() {
   const [requesting, setRequesting] = useState(false);
   const [needsRegistration, setNeedsRegistration] = useState(true);
   const [registrationError, setRegistrationError] = useState("");
+  const [justEnabled, setJustEnabled] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -85,7 +86,7 @@ export function PushNotificationBanner() {
     return () => { active = false; };
   }, [getConfiguration]);
 
-  if (!supported || dismissed || (permission === "granted" && !needsRegistration)) {
+  if (!supported || dismissed || (permission === "granted" && !needsRegistration && !justEnabled)) {
     return null;
   }
 
@@ -126,6 +127,7 @@ export function PushNotificationBanner() {
       }
 
       setNeedsRegistration(false);
+      setJustEnabled(true);
       toast.success("Notifications enabled and this phone registered!");
       // This local confirmation is not a remote-delivery test.
       await registration.showNotification("Smart Browsers Notifications Active", {
@@ -154,6 +156,33 @@ export function PushNotificationBanner() {
     }
   }
 
+  if (justEnabled) {
+    return (
+      <div className="relative overflow-hidden rounded-2xl border border-primary/30 bg-primary/10 p-4 shadow-sm">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+              <Check className="size-5" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-primary">Notifications turned on</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                This phone is registered. You will get alerts for new data drops and wallet updates.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setJustEnabled(false)}
+            className="px-2 py-1 text-xs font-medium text-primary hover:underline"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
@@ -162,9 +191,9 @@ export function PushNotificationBanner() {
             <Bell className="size-4 animate-bounce" />
           </div>
           <div>
-            <p className="text-sm font-semibold">Enable Instant Phone Alerts</p>
+            <p className="text-sm font-semibold">Turn on Phone Alerts</p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Register this phone to receive status-bar alerts for wallet and service updates.
+              Tap the button below, then tap <strong>Allow</strong> when Chrome asks so you never miss cheap data drops or wallet updates.
             </p>
           </div>
         </div>
