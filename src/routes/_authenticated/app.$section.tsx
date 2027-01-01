@@ -21,6 +21,8 @@ import { FundingAccountCard } from "@/components/customer/FundingAccountCard";
 import { FeaturedMarketDeals } from "@/components/customer/FeaturedMarketDeals";
 import { DataCampaignBanner } from "@/components/customer/DataCampaignBanner";
 import { WeeklyReferralCompetitionCard } from "@/components/customer/WeeklyReferralCompetitionCard";
+import { CustomerWeeklyFlash } from "@/components/customer/CustomerWeeklyFlash";
+import { WeeklyFlashCard } from "@/components/customer/WeeklyFlashCard";
 import { WelcomeAirtimeModal } from "@/components/customer/WelcomeAirtimeModal";
 import { InstallAppButton } from "@/components/customer/InstallAppButton";
 import { PushNotificationBanner } from "@/components/customer/PushNotificationBanner";
@@ -76,6 +78,7 @@ function SectionPageContent() {
 
         if (slug === "referrals") return <PageScaffold item={item} live><CustomerReferrals /></PageScaffold>;
   if (slug === "weekly-competition") return <PageScaffold item={item} live><CustomerWeeklyReferralCompetition /></PageScaffold>;
+  if (slug === "weekly-flash") return <PageScaffold item={item} live><CustomerWeeklyFlash /></PageScaffold>;
 
       if (slug === "transactions") {
           return <PageScaffold item={item} live><TransactionList limit={200} /></PageScaffold>;
@@ -125,6 +128,7 @@ function SectionPageContent() {
       <PushNotificationBanner />
       <BalanceCard />
       {weeklyCompetitionSettingsQuery.data !== false && <WeeklyReferralCompetitionCard />}
+      <WeeklyFlashCard />
       <DataCampaignBanner />
       <FeaturedMarketDeals />
       <CustomerAnnouncementPopup />
