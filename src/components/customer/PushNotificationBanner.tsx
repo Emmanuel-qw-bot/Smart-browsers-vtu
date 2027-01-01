@@ -24,7 +24,7 @@ function arrayBufferToBase64(buffer: ArrayBuffer | null) {
   const bytes = new Uint8Array(buffer);
   let binary = "";
   for (let i = 0; i < bytes.length; i += 1) {
-    binary += String.fromCharCode(bytes[i]);
+    binary += String.fromCharCode(bytes[i] ?? 0);
   }
   return window.btoa(binary);
 }
@@ -130,7 +130,7 @@ export function PushNotificationBanner() {
         body: "This phone is registered for Smart Browsers alerts.",
         icon: "/smart-browsers-icon.svg",
         badge: "/smart-browsers-icon.svg",
-        vibrate: [200, 100, 200],
+        ...{ vibrate: [200, 100, 200] },
         data: { url: "/app/wallet" },
       });
     } catch (err) {

@@ -80,7 +80,7 @@ export function AdminDataCampaign() {
     [products, form.providerId],
   );
   const networkOptions = useMemo(
-    () => [...new Set(selectedProducts.map((product: any) => campaignNetworkKey(product.network_name)).filter(Boolean))],
+    () => [...new Set<string>(selectedProducts.map((product: any) => campaignNetworkKey(product.network_name)).filter(Boolean))],
     [selectedProducts],
   );
   const networkProducts = selectedProducts.filter((product: any) =>

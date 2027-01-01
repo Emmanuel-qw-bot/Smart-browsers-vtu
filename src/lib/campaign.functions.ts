@@ -98,7 +98,7 @@ export const getAdminCampaignData = createServerFn({ method: "GET" })
         ...campaign,
         plans: (plans.data ?? []).filter((plan: any) => plan.campaign_id === campaign.id),
       })),
-      providers: (providers.data ?? []).map(({ api_token_encrypted, transaction_pin_encrypted, ...provider }) => ({
+      providers: (providers.data ?? []).map(({ api_token_encrypted, transaction_pin_encrypted, ...provider }: { api_token_encrypted?: string | null; transaction_pin_encrypted?: string | null; [key: string]: unknown }) => ({
         ...provider,
         has_api_token: Boolean(api_token_encrypted),
         has_transaction_pin: Boolean(transaction_pin_encrypted),

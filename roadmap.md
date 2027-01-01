@@ -38,3 +38,11 @@
 - [ ] Show the private webhook URL and Account Settings → Webhook instructions to administrators only.
 - [ ] Add and run focused transaction safety tests; fix the existing Data Drop type errors without changing its approved design.
 - [ ] Verify the preview, review security results, and leave final live enablement pending SQL application and an approved controlled test.
+
+## Weekly Flash Drop — current request
+- [x] Prepare authenticated customer/admin server functions and durable one-shot provider dispatch.
+- [x] Prepare manual Step 2 safety SQL (frozen paid-week rules, cost checks, serialized mutations, report aggregates).
+- [x] Run regression tests and resolve all reported type errors (22 tests; offline SQL concurrency/refund tests; desktop/phone homepage check).
+- [ ] Owner applies `docs/weekly-flash-step2.sql`; no migration is executed automatically.
+- [ ] Admin settings screen and clear, prominent customer promo experience (Steps 3 and 4; waits for owner to apply safety SQL and proceed).
+- [ ] Approved low-value live delivery test before enabling the offer; pending outcomes require review, never resend automatically.

@@ -123,7 +123,7 @@ export async function sendWebPush(
         TTL: "86400",
         Urgency: "normal",
       },
-      body,
+      body: new Uint8Array(body).buffer,
       signal: AbortSignal.timeout(15000),
     });
     return { success: response.status >= 200 && response.status < 300, status: response.status };

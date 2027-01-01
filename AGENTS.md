@@ -26,3 +26,4 @@
 - PaymentPoint account parsing accepts documented account aliases and inherited response metadata, rejects conflicting bank/type/amount values, and permits retries only after explicit no-account rejection; timeouts and unsaved issued accounts remain held to prevent duplicate provisioning.
 
 - Homepage rotating pictures live in `homepage_slides` + private `homepage-slides` bucket (anon read policy, signed URLs); bundled Data Vault image is the fallback. Why: workspace blocks public buckets.
+- Weekly Flash uses `weekly-flash.functions.ts` for authenticated RPC endpoints and `weekly-flash.server.ts` for durable one-shot delivery; manual safety SQL is in `docs/weekly-flash-step2.sql`. Why: isolate the new offer, prevent redispatch, and preserve owner-controlled migrations.

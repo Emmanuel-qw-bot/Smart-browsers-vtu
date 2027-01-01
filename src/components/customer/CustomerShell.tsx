@@ -36,7 +36,7 @@ export function CustomerShell({ children }: { children: ReactNode }) {
                   body: payload.new?.message || "You have a new update.",
                   icon: "/smart-browsers-icon.svg",
                   badge: "/smart-browsers-icon.svg",
-                  vibrate: [200, 100, 200],
+                  ...{ vibrate: [200, 100, 200] },
                   data: { url: payload.new?.action_path || "/app/notifications" },
                 })
               ).catch(() => {
