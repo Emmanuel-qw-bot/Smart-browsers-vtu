@@ -4,8 +4,10 @@ import { CalendarClock, Coins, Loader2, Plus, RefreshCw, Sparkles, Users } from 
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { canResolveWeeklyPurchase } from "@/lib/weekly-flash";
 import {
   getAdminWeeklyFlash,
+  resolveWeeklyFlashPurchase,
   saveWeeklyFlashPlan,
   saveWeeklyFlashSettings,
 } from "@/lib/weekly-flash.functions";
@@ -45,6 +47,8 @@ export function AdminWeeklyFlash() {
   const loadAdmin = useServerFn(getAdminWeeklyFlash);
   const saveSettings = useServerFn(saveWeeklyFlashSettings);
   const savePlan = useServerFn(saveWeeklyFlashPlan);
+  const resolvePurchase = useServerFn(resolveWeeklyFlashPurchase);
+  const [resolvingId, setResolvingId] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
@@ -152,6 +156,24 @@ export function AdminWeeklyFlash() {
   useEffect(() => {
     void refresh();
   }, []);
+
+  async function settlePurchase(p: { id: string; phone: string; amount_kobo: number }, outcome: "delivered" | "refunded") {
+    if (resolvingId) return;
+    const question = outcome === "delivered"
+      ? `Confirm the data reached ${p.phone} on your Arewabundle dashboard? The customer will NOT be refunded.`
+      : `Confirm Arewabundle did NOT deliver to ${p.phone}? ${naira(p.amount_kobo)} will go back to the customer's wallet.`;
+    if (!window.confirm(question)) return;
+    setResolvingId(p.id);
+    try {
+      await resolvePurchase({ data: { purchaseId: p.id, outcome } });
+      toast.success(outcome === "delivered" ? "Marked as delivered." : "Customer refunded.");
+      await refresh(selectedCycleId);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not settle this purchase.");
+    } finally {
+      setResolvingId("");
+    }
+  }
 
   async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
@@ -563,7 +585,22 @@ export function AdminWeeklyFlash() {
                         <td className="py-1.5 pr-2 font-mono text-[11px]">{p.phone}</td>
                         <td className="py-1.5 pr-2">{p.network_name} {p.plan_name}</td>
                         <td className="py-1.5 pr-2">{naira(p.amount_kobo)}</td>
-                        <td className="py-1.5 capitalize">{p.status}</td>
+                        <td className="py-1.5">
+                          <span className="capitalize">{p.status === "uncertain" ? "Needs checking" : p.status}</span>
+                          {p.provider_message && (
+                            <p className="mt-0.5 max-w-[14rem] break-words text-[11px] text-muted-foreground">{p.provider_message}</p>
+                          )}
+                          {canResolveWeeklyPurchase(p.status, p.updated_at ?? p.created_at) && (
+                            <div className="mt-1.5 flex flex-wrap gap-1.5">
+                              {p.dispatched_at && (
+                                <Button size="sm" variant="outline" className="h-7 px-2 text-[11px]" disabled={resolvingId === p.id}
+                                  onClick={() => settlePurchase(p, "delivered")}>Mark delivered</Button>
+                              )}
+                              <Button size="sm" variant="outline" className="h-7 px-2 text-[11px]" disabled={resolvingId === p.id}
+                                onClick={() => settlePurchase(p, "refunded")}>Refund customer</Button>
+                            </div>
+                          )}
+                        </td>
                       </tr>
                     ))}
                     {!purchases.length && (

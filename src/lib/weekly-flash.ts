@@ -29,7 +29,21 @@ export function weeklyFlashStage(enabled: boolean, opens: string, drop: string, 
 export function readWeeklyDelivery(httpOk: boolean, body: unknown): "successful" | "failed" | "uncertain" {
   if (!body || typeof body !== "object" || !("status" in body)) return "uncertain";
   if (httpOk && body.status === "success") return "successful";
-  // Conflicting/transport errors are never evidence of a final failure.
-  if (httpOk && body.status === "fail") return "failed";
+  // An explicit "fail" is the provider's final rejection whatever the HTTP code
+  // (same rule as Data Campaign). Anything else is never evidence of a final result.
+  if (body.status === "fail") return "failed";
   return "uncertain";
+}
+
+// Only the provider's short human message is kept; never the whole reply.
+export function weeklyProviderMessage(httpStatus: number, body: unknown) {
+  const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
+  const text = [record["message"], record["response"]].find(v => typeof v === "string" && v.trim().length > 0);
+  return (typeof text === "string" ? text.trim() : `Arewabundle HTTP ${httpStatus}`).slice(0, 300);
+}
+
+// "uncertain" is held for the owner; "pending" only counts once it has been stuck for 10 minutes.
+export function canResolveWeeklyPurchase(status: string, updatedAt: string, now = Date.now()) {
+  if (status === "uncertain") return true;
+  return status === "pending" && now - Date.parse(updatedAt) >= 10 * 60 * 1000;
 }

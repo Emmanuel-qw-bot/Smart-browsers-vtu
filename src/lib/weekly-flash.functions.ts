@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { weeklyFlashPurchaseSchema, weeklyFlashStage } from "./weekly-flash";
+import { canResolveWeeklyPurchase, weeklyFlashPurchaseSchema, weeklyFlashStage } from "./weekly-flash";
 import type { Database } from "@/integrations/supabase/types";
 
 type Purchase = Database["public"]["Tables"]["weekly_flash_purchases"]["Row"];
@@ -99,9 +99,9 @@ export const purchaseWeeklyFlashData = createServerFn({ method:"POST" })
         headers:{Authorization:`Token ${token}`,"Content-Type":"application/json",Accept:"application/json"},
         body:JSON.stringify({network:p.network_id,phone:p.phone,data_plan:p.data_plan_id,bypass:false,"request-id":p.reference}),
       }),
-      settle: async outcome => {
+      settle: async (outcome, message) => {
         const rpc = outcome === "successful" ? "weekly_flash_finalize_success" : outcome === "refunded" ? "weekly_flash_refund_purchase" : "weekly_flash_mark_uncertain";
-        const args = {_purchase_id:p.id,_message:outcome === "successful" ? "Provider confirmed delivery." : outcome === "refunded" ? "Confirmed failure or request not sent." : "Provider result is not confirmed; manual review required.",
+        const args = {_purchase_id:p.id,_message:message,
           ...(outcome === "successful" ? {_provider_txn:p.reference} : {})};
         const {data:settled,error} = await db.rpc(rpc,args);
         return !error && settled?.success === true;
@@ -127,10 +127,29 @@ export const getAdminWeeklyFlash = createServerFn({method:"POST"})
     const [report,passes,purchases] = await Promise.all([
       db.rpc("weekly_flash_admin_report",{_cycle_id:cycleId}),
       db.from("weekly_flash_passes").select("id,user_id,created_at,amount_paid_kobo,flash_slot_claimed,flash_buys_used,guaranteed_buys_used",{count:"exact"}).eq("cycle_id",cycleId).order("created_at",{ascending:false}).order("id").range(data.page*50,data.page*50+49),
-      db.from("weekly_flash_purchases").select("id,user_id,created_at,phone,plan_name,network_name,amount_kobo,cost_kobo,status,purchase_type,reference",{count:"exact"}).eq("cycle_id",cycleId).order("created_at",{ascending:false}).order("id").range(data.page*50,data.page*50+49),
+      db.from("weekly_flash_purchases").select("id,user_id,created_at,phone,plan_name,network_name,amount_kobo,cost_kobo,status,purchase_type,reference,provider_message,dispatched_at,updated_at",{count:"exact"}).eq("cycle_id",cycleId).order("created_at",{ascending:false}).order("id").range(data.page*50,data.page*50+49),
     ]);
     if (report.error||passes.error||purchases.error) throw new Error("Could not load the full weekly report. Apply Step 2 safety SQL first.");
     return {settings:settings.data,plans:plans.data??[],cycles:cycles.data??[],report:report.data,passes:passes.data??[],purchases:purchases.data??[],passCount:passes.count??0,purchaseCount:purchases.count??0};
+  });
+
+// The owner settles a held purchase only after checking the provider dashboard.
+export const resolveWeeklyFlashPurchase = createServerFn({method:"POST"})
+  .middleware([requireSupabaseAuth])
+  .inputValidator(input => z.object({purchaseId:z.string().uuid(),outcome:z.enum(["delivered","refunded"])}).parse(input))
+  .handler(async ({context,data}) => {
+    await requireAdmin(context);
+    const {supabaseAdmin} = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const {data:p,error} = await db.from("weekly_flash_purchases").select("id,status,reference,dispatched_at,updated_at").eq("id",data.purchaseId).single();
+    if (error || !p) throw new Error("Purchase not found.");
+    if (!canResolveWeeklyPurchase(p.status, p.updated_at)) throw new Error("Only a purchase that is held for checking can be settled here.");
+    if (data.outcome === "delivered" && !p.dispatched_at) throw new Error("This request was never sent to the provider, so it can only be refunded.");
+    const {data:settled,error:settleError} = data.outcome === "delivered"
+      ? await db.rpc("weekly_flash_finalize_success",{_purchase_id:p.id,_provider_txn:p.reference,_message:"Administrator confirmed delivery on the provider dashboard."})
+      : await db.rpc("weekly_flash_refund_purchase",{_purchase_id:p.id,_message:"Administrator confirmed no delivery on the provider dashboard."});
+    if (settleError || settled?.success !== true) throw new Error(settleError?.message || "Could not settle this purchase.");
+    return {success:true,status:data.outcome};
   });
 
 const settingsSchema = z.object({
